@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { MockControls } from "@/dev/MockControls";
-import { Toaster } from "@/ui";
+import { LookGate, Toaster } from "@/ui";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,6 +15,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full">
+        <LookGate />
         {children}
         <Suspense fallback={null}>
           <MockControls />

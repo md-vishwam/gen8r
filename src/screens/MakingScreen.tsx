@@ -22,7 +22,7 @@ export function MakingScreen() {
         const firstWaiting = pieces.findIndex((piece) => !piece.isReady);
         return (
           <Screen
-            eyebrow={words.common.step(4, TOTAL_STEPS)}
+            context={words.common.step(4, TOTAL_STEPS)}
             progress={4 / TOTAL_STEPS}
             title={copy.title}
             lead={copy.lead}

@@ -20,5 +20,5 @@ export function Grid({ columns, gap = "sm", children }: { columns: 2 | 3 | 4; ga
 
 export function Surface({ children, tone = "card", className }: { children: ReactNode; tone?: "card" | "soft" | "signal"; className?: string }) {
   const tones = { card: "bg-card ring-1 ring-border", soft: "bg-muted", signal: "bg-signal-soft" } as const;
-  return <div className={cn("rounded-2xl p-4", tones[tone], className)}>{children}</div>;
+  return <div className={cn("rounded-panel p-4", tones[tone], className)}>{children}</div>;
 }

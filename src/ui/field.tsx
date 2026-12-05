@@ -27,12 +27,12 @@ export function Field({ label, example, error, htmlFor, children }: FieldProps) 
   );
 }
 
-const CONTROL = "h-13 rounded-2xl bg-card px-4 text-base md:text-base";
+const CONTROL = "h-14.5 rounded-panel border-transparent bg-muted px-4 text-base font-medium md:text-base";
 
 export function TextInput({ className, ...props }: React.ComponentProps<typeof Input>) {
   return <Input className={cn(CONTROL, className)} {...props} />;
 }
 
 export function TextArea({ className, ...props }: React.ComponentProps<typeof Textarea>) {
-  return <Textarea className={cn("min-h-28 rounded-2xl bg-card px-4 py-3 text-base md:text-base", className)} {...props} />;
+  return <Textarea className={cn("min-h-28 rounded-panel border-transparent bg-muted px-4 py-3 text-base font-medium md:text-base", className)} {...props} />;
 }

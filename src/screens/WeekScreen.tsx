@@ -42,6 +42,7 @@ export function WeekScreen() {
 
         return (
           <Screen
+            home
             title={copy.title}
             lead={copy.lead}
             back={{ href: paths.set(brandId), label: words.common.backToSet }}

@@ -29,7 +29,7 @@ export function KeepScreen() {
 
   return (
     <Screen
-      eyebrow={words.common.step(6, TOTAL_STEPS)}
+      context={words.common.step(6, TOTAL_STEPS)}
       progress={6 / TOTAL_STEPS}
       title={copy.title}
       lead={copy.lead}

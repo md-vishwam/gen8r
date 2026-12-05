@@ -70,3 +70,14 @@ src/screens   the screens
 src/dev       mock controls, step log view, component gallery
 packages/engines   code carried over from the current platform, unchanged
 ```
+
+## The look
+
+The look follows the Gen8r design system: black and white by default
+(light or dark with the device), or the customer's own colour.
+
+- The values live in `src/app/globals.css` as nine colour roles.
+- `src/core/look.ts` works out the My colour theme from one brand colour.
+- To try it, open the Mock panel at the top of any screen and change "App look".
+  The choice is kept on the device only; it becomes a brand setting when the
+  settings screen is built.

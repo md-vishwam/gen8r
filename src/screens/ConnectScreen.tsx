@@ -50,7 +50,7 @@ export function ConnectScreen() {
 
         return (
           <Screen
-            eyebrow={words.common.step(7, TOTAL_STEPS)}
+            context={words.common.step(7, TOTAL_STEPS)}
             progress={7 / TOTAL_STEPS}
             title={copy.title}
             lead={copy.lead}

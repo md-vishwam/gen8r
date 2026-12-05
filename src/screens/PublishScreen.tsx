@@ -55,7 +55,7 @@ export function PublishScreen() {
 
         return (
           <Screen
-            eyebrow={words.common.step(8, TOTAL_STEPS)}
+            context={words.common.step(8, TOTAL_STEPS)}
             progress={1}
             title={copy.title}
             lead={copy.lead}

@@ -10,7 +10,6 @@ const ROLE = {
   body: "type-body",
   label: "type-label",
   caption: "type-caption",
-  eyebrow: "type-eyebrow",
 } as const;
 
 const TONE = {

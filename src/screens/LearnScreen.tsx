@@ -64,7 +64,7 @@ export function LearnScreen() {
         const progress = readingProgress(brand);
         return (
           <Screen
-            eyebrow={words.common.step(2, TOTAL_STEPS)}
+            context={words.common.step(2, TOTAL_STEPS)}
             progress={2 / TOTAL_STEPS}
             title={brand.isLearned ? copy.titleDone(brand.name) : copy.titleWaiting}
             lead={brand.isLearned ? copy.leadDone : copy.leadWaiting}

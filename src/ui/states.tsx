@@ -12,7 +12,7 @@ export function LoadingState({ label }: { label: string }) {
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-5 pt-20" aria-busy="true" aria-label={label}>
       <Skeleton className="h-9 w-3/4" />
       <Skeleton className="h-5 w-full" />
-      <Skeleton className="aspect-[4/5] w-full rounded-2xl" />
+      <Skeleton className="aspect-[4/5] w-full rounded-picture" />
     </div>
   );
 }
@@ -43,7 +43,7 @@ export function Notice({ tone = "info", children, action }: { tone?: keyof typeo
   const style = NOTICE[tone];
   const Icon = style.icon;
   return (
-    <div className={cn("flex items-start gap-3 rounded-2xl p-4", style.box)}>
+    <div className={cn("flex items-start gap-3 rounded-panel p-4", style.box)}>
       <Icon className={cn("mt-0.5 size-5 shrink-0", style.color)} />
       <div className="flex flex-1 flex-col gap-2">
         <Text role="label">{children}</Text>

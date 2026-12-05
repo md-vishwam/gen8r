@@ -34,7 +34,7 @@ export function SetScreen() {
         const first = pieces[0];
         return (
           <Screen
-            eyebrow={words.common.step(5, TOTAL_STEPS)}
+            context={words.common.step(5, TOTAL_STEPS)}
             progress={5 / TOTAL_STEPS}
             title={copy.title}
             lead={copy.lead}

@@ -9,6 +9,7 @@ export { toast } from "sonner";
 export { Choices, Swatches } from "./choices";
 export { Field, TextArea, TextInput } from "./field";
 export { Grid, Row, Stack, Surface } from "./layout";
+export { LookGate, useLook } from "./look";
 export { LookPreview, PhotoTile, PickTile, PieceCard, PieceImage, Slide, SlideStrip, Tick } from "./media";
 export { Screen } from "./screen";
 export { ErrorState, LoadingState, Notice, Spinner } from "./states";

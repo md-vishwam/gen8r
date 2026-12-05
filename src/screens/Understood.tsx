@@ -34,7 +34,7 @@ export function Understood({ brand, offers, onOffers, onRename }: UnderstoodProp
           <Surface key={item.key}>
             <Stack gap="xs">
               <Row className="justify-between">
-                <Text role="eyebrow" tone="muted">
+                <Text role="caption" tone="muted">
                   {item.label}
                 </Text>
                 <Text role="caption" tone={item.basis === "assumed" ? "caution" : "positive"}>
