@@ -1,0 +1,106 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { api } from "@/client/api";
+import { paths } from "@/client/paths";
+import { useLoaded } from "@/client/useLoaded";
+import { words } from "@/copy/words";
+import { CHANNELS, type Channel } from "@/core/vocabulary";
+import { Button, Notice, Row, Screen, Spinner, Stack, Surface, Text } from "@/ui";
+import { TOTAL_STEPS, useIds, WhenLoaded } from "./shared";
+
+async function loadConnect(brandId: string) {
+  const [channels, pieces] = await Promise.all([api.channels(brandId), api.pieces(brandId, 1)]);
+  return { channels, first: pieces[0] ?? null };
+}
+
+export function ConnectScreen() {
+  const router = useRouter();
+  const { brandId } = useIds();
+  const state = useLoaded(() => loadConnect(brandId));
+  const [connecting, setConnecting] = useState<Channel | null>(null);
+  const [downloaded, setDownloaded] = useState(false);
+  const copy = words.connect;
+
+  return (
+    <WhenLoaded state={state}>
+      {({ channels, first }) => {
+        const connected = channels.length > 0;
+
+        async function connect(channel: Channel) {
+          setConnecting(channel);
+          state.replace({ channels: await api.connect(brandId, channel), first });
+          setConnecting(null);
+        }
+
+        async function download() {
+          if (!first?.imageUrl) return;
+          await api.download(first.id);
+          const link = document.createElement("a");
+          link.href = first.imageUrl;
+          link.download = "gen8r-post.jpg";
+          link.click();
+          setDownloaded(true);
+        }
+
+        function carryOn() {
+          router.push(connected && first ? paths.publish(brandId, first.id) : paths.plan(brandId));
+        }
+
+        return (
+          <Screen
+            eyebrow={words.common.step(7, TOTAL_STEPS)}
+            progress={7 / TOTAL_STEPS}
+            title={copy.title}
+            lead={copy.lead}
+            back={{ href: paths.set(brandId), label: words.common.backToSet }}
+            next={connected ? copy.next : undefined}
+            action={
+              <Button size="touch" variant={connected || downloaded ? "default" : "outline"} onClick={carryOn}>
+                {connected || downloaded ? copy.action : copy.actionSkip}
+              </Button>
+            }
+          >
+            <Stack gap="md">
+              {CHANNELS.map((channel) => {
+                const link = channels.find((item) => item.channel === channel);
+                const name = copy.channels[channel];
+                return (
+                  <Surface key={channel}>
+                    <Row className="justify-between">
+                      <Stack gap="xs">
+                        <Text role="heading">{name}</Text>
+                        {link && (
+                          <Text role="caption" tone="positive">
+                            {copy.connected(link.handle)}
+                          </Text>
+                        )}
+                      </Stack>
+                      {!link && (
+                        <Button size="touch-inline" disabled={connecting !== null} onClick={() => connect(channel)}>
+                          {connecting === channel && <Spinner className="text-primary-foreground" />}
+                          {copy.connect(name)}
+                        </Button>
+                      )}
+                    </Row>
+                  </Surface>
+                );
+              })}
+              <Text role="caption" tone="muted">
+                {copy.privacy}
+              </Text>
+              {downloaded ? (
+                <Notice tone="positive">{copy.downloaded}</Notice>
+              ) : (
+                <Button size="touch" variant="ghost" onClick={download}>
+                  {copy.download}
+                </Button>
+              )}
+            </Stack>
+          </Screen>
+        );
+      }}
+    </WhenLoaded>
+  );
+}

@@ -1,0 +1,88 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { asc, eq } from "drizzle-orm";
+import sharp from "sharp";
+import type { PhotoRecord } from "@/core/contracts";
+import { getDb } from "@/core/db";
+import { AppError } from "@/core/errors";
+import { newId } from "@/core/ids";
+import { photos } from "@/core/schema";
+import { engine } from "@/engine";
+import { waitSeconds } from "@/engine/pace";
+import { logStep } from "../steps";
+import { fileUrl, putFile } from "../storage";
+import { loadBrand } from "./brands";
+
+type PhotoRow = typeof photos.$inferSelect;
+
+export const MAX_FIRST_RUN_PHOTOS = 10;
+const LONGEST_SIDE = 1620;
+const SAMPLE_NAME = /^[a-z-]+\.jpg$/;
+
+function view(row: PhotoRow): PhotoRecord {
+  return { ...row, url: fileUrl(row.storageKey) };
+}
+
+export async function listPhotos(brandId: string): Promise<PhotoRecord[]> {
+  const db = await getDb();
+  const rows = await db.select().from(photos).where(eq(photos.brandId, brandId)).orderBy(asc(photos.createdAt));
+  return rows.map(view);
+}
+
+async function wait(realSeconds: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, waitSeconds(realSeconds) * 1000));
+}
+
+// One photo in, one verdict out, so the screen can tick photos off as they
+// are checked instead of waiting on the whole batch.
+export async function addPhoto(brandId: string, fileName: string, bytes: Buffer): Promise<PhotoRecord> {
+  const db = await getDb();
+  await loadBrand(brandId);
+  const existing = await listPhotos(brandId);
+  if (existing.length >= MAX_FIRST_RUN_PHOTOS) throw new AppError("too_many_photos", "Ten photos is the most for a first set");
+
+  const normalised = await sharp(bytes)
+    .rotate()
+    .resize(LONGEST_SIDE, LONGEST_SIDE, { fit: "inside", withoutEnlargement: true })
+    .jpeg({ quality: 88 })
+    .toBuffer({ resolveWithObject: true })
+    .catch(() => {
+      throw new AppError("unreadable_photo", "That file is not a photo we can read");
+    });
+
+  const id = newId("photo");
+  const storageKey = `brands/${brandId}/photos/${id}.jpg`;
+  await putFile(storageKey, normalised.data);
+
+  const { width, height } = normalised.info;
+  const check = await engine.checkPhoto({ fileName, width, height, position: existing.length });
+  await wait(check.takesSeconds);
+
+  const [row] = await db
+    .insert(photos)
+    .values({ id, brandId, fileName, storageKey, width, height, verdict: check.value.verdict, rejectReason: check.value.rejectReason })
+    .returning();
+  return view(row);
+}
+
+export async function addSamplePhoto(brandId: string, sampleName: string): Promise<PhotoRecord> {
+  if (!SAMPLE_NAME.test(sampleName)) throw new AppError("invalid_input", "Unknown sample photo");
+  const bytes = await readFile(join(process.cwd(), "public", "samples", sampleName)).catch(() => {
+    throw new AppError("invalid_input", "Unknown sample photo");
+  });
+  return addPhoto(brandId, sampleName, bytes);
+}
+
+export async function finishPhotos(brandId: string): Promise<PhotoRecord[]> {
+  const db = await getDb();
+  const all = await listPhotos(brandId);
+  const usable = all.filter((photo) => photo.verdict === "usable");
+  if (usable.length > 0) {
+    await logStep(db, brandId, "photos_added", { usable: usable.length, rejected: all.length - usable.length });
+    return all;
+  }
+  await addSamplePhoto(brandId, "floral-arch.jpg");
+  await addSamplePhoto(brandId, "table-setting.jpg");
+  await logStep(db, brandId, "photos_skipped");
+  return listPhotos(brandId);
+}

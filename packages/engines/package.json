@@ -1,0 +1,9 @@
+{
+  "name": "@gen8r/engines",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./overlay": { "types": "./overlay.d.ts", "default": "./overlay.js" }
+  }
+}

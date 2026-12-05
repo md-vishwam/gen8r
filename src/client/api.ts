@@ -1,0 +1,91 @@
+import type {
+  AnswerInput,
+  Brand,
+  ChannelLink,
+  EditPieceInput,
+  FocusInput,
+  Funnel,
+  HelpRequest,
+  HelpRequestInput,
+  Photo,
+  Piece,
+  StartRunInput,
+  StepEvent,
+} from "@/core/contracts";
+import type { ErrorCode } from "@/core/errors";
+import type { Channel, ReviewMode } from "@/core/vocabulary";
+
+// The browser's only door to the server. Each function names one route, and
+// its types come from the same contracts the route validates against.
+
+export class ApiError extends Error {
+  constructor(
+    public readonly code: ErrorCode,
+    message: string,
+    public readonly field?: string,
+  ) {
+    super(message);
+  }
+}
+
+async function call<Data>(path: string, init?: RequestInit): Promise<Data> {
+  const response = await fetch(`/api/v1${path}`, init);
+  const body = await response.json().catch(() => null);
+  if (!response.ok || !body) {
+    throw new ApiError(body?.error?.code ?? "internal", body?.error?.message ?? "Request failed", body?.error?.field);
+  }
+  return body.data as Data;
+}
+
+function send<Data>(method: "POST" | "PATCH", path: string, payload?: unknown): Promise<Data> {
+  return call<Data>(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload ?? {}) });
+}
+
+function sendForm<Data>(path: string, form: FormData): Promise<Data> {
+  return call<Data>(path, { method: "POST", body: form });
+}
+
+export type Scenario = {
+  speed: "real" | "fast" | "instant";
+  website: "readable" | "chaotic" | "none";
+  photos: "all_usable" | "some_rejected";
+  publish: "confirmed" | "rejected";
+};
+
+export const api = {
+  startRun: (input: StartRunInput) => send<Brand>("POST", "/brands", input),
+  brand: (brandId: string) => call<Brand>(`/brands/${brandId}`),
+  answer: (brandId: string, input: AnswerInput) => send<Brand>("PATCH", `/brands/${brandId}`, input),
+  confirm: (brandId: string, offers?: string) => send<Brand>("POST", `/brands/${brandId}/confirm`, { offers }),
+  photos: (brandId: string) => call<Photo[]>(`/brands/${brandId}/photos`),
+  addPhoto: (brandId: string, file: File) => {
+    const form = new FormData();
+    form.set("file", file);
+    return sendForm<Photo>(`/brands/${brandId}/photos`, form);
+  },
+  addSamplePhoto: (brandId: string, sampleName: string) => {
+    const form = new FormData();
+    form.set("sampleName", sampleName);
+    return sendForm<Photo>(`/brands/${brandId}/photos`, form);
+  },
+  finishPhotos: (brandId: string) => send<Photo[]>("POST", `/brands/${brandId}/photos/finish`),
+  makeSet: (brandId: string, week: number) => send<Piece[]>("POST", `/brands/${brandId}/pieces`, { week }),
+  pieces: (brandId: string, week: number) => call<Piece[]>(`/brands/${brandId}/pieces?week=${week}`),
+  piece: (pieceId: string) => call<Piece>(`/pieces/${pieceId}`),
+  pickLook: (pieceId: string, lookId: string) => send<Piece>("POST", `/pieces/${pieceId}/look`, { lookId }),
+  editPiece: (pieceId: string, input: EditPieceInput) => send<Piece>("PATCH", `/pieces/${pieceId}`, input),
+  createAccount: (brandId: string, accountEmail: string) => send<Brand>("POST", `/brands/${brandId}/account`, { accountEmail }),
+  channels: (brandId: string) => call<ChannelLink[]>(`/brands/${brandId}/channels`),
+  connect: (brandId: string, channel: Channel) => send<ChannelLink[]>("POST", `/brands/${brandId}/channels`, { channel }),
+  publish: (pieceId: string, channel: Channel) => send<Piece>("POST", `/pieces/${pieceId}/publish`, { channel }),
+  download: (pieceId: string) => send<Piece>("POST", `/pieces/${pieceId}/download`),
+  subscribe: (brandId: string) => send<Brand>("POST", `/brands/${brandId}/subscribe`),
+  answerMonthlyQuestion: (brandId: string, input: FocusInput) => send<Brand>("POST", `/brands/${brandId}/focus`, input),
+  setReviewMode: (brandId: string, reviewMode: ReviewMode) => send<Brand>("POST", `/brands/${brandId}/review-mode`, { reviewMode }),
+  approve: (brandId: string, week: number, pieceId?: string) => send<Piece[]>("POST", `/brands/${brandId}/approve`, { week, pieceId }),
+  brandSteps: (brandId: string) => call<StepEvent[]>(`/brands/${brandId}/steps`),
+  askForHelp: (brandId: string, input: HelpRequestInput) => send<HelpRequest>("POST", `/brands/${brandId}/help-requests`, input),
+  funnel: () => call<Funnel>("/funnel"),
+  scenario: () => call<Scenario>("/mock/scenario"),
+  setScenario: (patch: Partial<Scenario>) => send<Scenario>("POST", "/mock/scenario", patch),
+};

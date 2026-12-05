@@ -1,15 +1,72 @@
-# Gen8r
+# Gen8r mock
 
-A week of social posts made from a small business's own photos.
+A working mock of the first-run path, built to test the stack picks before they are fixed:
+TypeScript, Next.js, Tailwind, shadcn/ui and Postgres, with a fake engine behind a real interface.
 
-This repository is the clean rebuild. The older platform lives in
-`md-vishwam/instagrammer` and keeps running for existing customers.
+## Run it
 
-## Branches
+```bash
+npm install
+npm run build && npm start      # or: npm run dev
+```
 
-| Branch | What it holds |
-| --- | --- |
-| `main` | Work that has been agreed. Changes arrive by pull request. |
-| `prototype` | The working prototype: real screens and rules on a pretend engine. Nothing in it talks to a real service. Used to try the experience before it is agreed. |
+Open http://localhost:3000 at phone width. The **Mock** button (top right) switches the fake
+engine between real time, 20x faster and instant, and turns failures on: an unreadable website,
+rejected photos, a rejected publish.
 
-Start with the `prototype` branch and its README.
+Data lives in `.data/` (an in-process Postgres and uploaded files). Delete the folder to start clean.
+
+## What is real and what is fake
+
+| Part | State |
+|---|---|
+| Screens, design tokens, components | Real |
+| Schema, migrations, API routes, validation | Real, on in-process Postgres |
+| Look rendering (four looks, carousel slides, reel frames) | Real: resvg and sharp, bundled fonts |
+| The old platform's overlay renderer | Real, copied unchanged into `packages/engines` |
+| Business research, photo check, copy writing | Fake, with real job durations |
+| Reel video, publishing, sign-in, payment | Fake |
+
+## The ground rules, and what enforces each
+
+```bash
+npm run check    # lint + types + schema check + comment check
+```
+
+| Rule | Enforced by |
+|---|---|
+| Screens set type through `<Text role>` only | `eslint.config.mjs` |
+| No one-off sizes, raw colours or inline styles in a screen | `eslint.config.mjs` |
+| No words in a screen; all copy in `src/copy/words.ts` | `eslint.config.mjs` |
+| Screens use parts from `src/ui` only | `eslint.config.mjs` |
+| Layers: `core` < `engine` < `server` < routes; the browser reaches the server through `src/client/api` | `eslint.config.mjs` |
+| No file over 300 lines | `eslint.config.mjs` |
+| A field is named once, in `src/core/schema.ts` | TypeScript, `drizzle-zod` |
+| Table and field naming, real references, a brand on every row, no unread field | `scripts/check-schema.ts` |
+| Comments are short, say why, and cite no ticket or history | `scripts/check-comments.mjs` |
+| One route helper, one error shape | `src/server/route.ts` |
+| Every funnel step is logged | `src/server/steps.ts`, read at `/dev/steps` |
+
+## Add a screen
+
+```bash
+npm run new:screen -- Help help "Need a hand?"
+```
+
+Creates the screen, its page, its address and its words. A new table goes in `src/core/schema.ts`,
+then `npm run db:generate` writes the migration.
+
+## Layout
+
+```
+src/core      names, schema, contracts, shared drawing code. Depends on nothing.
+src/engine    the engine interface, the fake engine, the renderer
+src/server    route helper, services, storage, step log, entitlements
+src/app       pages and API routes
+src/client    typed API client, data hook, address table
+src/ui        tokens, components and the screen template
+src/copy      every word a customer reads
+src/screens   the screens
+src/dev       mock controls, step log view, component gallery
+packages/engines   code carried over from the current platform, unchanged
+```
