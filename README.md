@@ -1,6 +1,7 @@
 # Gen8r
 
-A week of social posts made from a small business's own photos.
+Gen8r is a social media content generation platform. The user puts in their
+thought and Gen8r brings it alive for marketing.
 
 This repository is the clean rebuild. The older platform lives in
 `md-vishwam/instagrammer` and keeps running for existing customers.
