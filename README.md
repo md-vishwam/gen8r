@@ -90,8 +90,8 @@ Local work needs nothing: the database runs in-process and files go to
 | Setting | What it does |
 | --- | --- |
 | `DATABASE_URL` | Address of a hosted Postgres. The build brings it up to date before the app is built. |
-| `BLOB_READ_WRITE_TOKEN` | Sends files to Vercel Blob storage. |
-| `BLOB_ACCESS` | `private` unless set to `public`. Must match how the Blob store was created. |
+| `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` | Either one sends files to Vercel Blob storage. Vercel sets them when a Blob store is connected. |
+| `BLOB_ACCESS` | Optional: `private` or `public`, matching how the store was created. Left out, the app finds out by trying. |
 
 The pretend engine's settings (the Mock panel) are kept in memory, so on a
 host that runs several copies of the app they may not stick.
