@@ -32,7 +32,9 @@ export function Screen({ context, progress, title, home = false, lead, back, act
               </Text>
             </Link>
           ) : (
-            <span className="type-wordmark">gen8r</span>
+            <span className="type-wordmark flex items-center gap-0.5">
+              gen<span className="type-wordmark-eight">8</span>r
+            </span>
           )}
           {context && (
             <Text role="label" as="span" tone="muted">

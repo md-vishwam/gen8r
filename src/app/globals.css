@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/bricolage-grotesque/opsz.css";
+@import "@fontsource-variable/jetbrains-mono";
 
 /* The same font files the renderer draws with, under their real names, so a
    preview in the browser matches the rendered image. */
@@ -18,6 +19,7 @@
   --color-foreground: var(--foreground);
   --font-sans: "Bricolage Grotesque Variable", "Trebuchet MS", sans-serif;
   --font-heading: var(--font-sans);
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --color-signal: var(--signal);
   --color-signal-soft: var(--signal-soft);
   --color-positive: var(--positive);
@@ -152,9 +154,16 @@
   line-height: 1.125rem;
   font-weight: 500;
 }
+/* The wordmark as gen8r.ai draws it, in one colour: mono type, the 8 larger
+   and bold. */
 @utility type-wordmark {
+  font-family: var(--font-mono);
   font-size: 1.375rem;
   line-height: 1;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+}
+@utility type-wordmark-eight {
+  font-size: 1.625rem;
+  font-weight: 700;
 }
