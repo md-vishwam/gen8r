@@ -17,7 +17,7 @@ export function GalleryScreen() {
         <Stack gap="sm">
           <Text role="label" tone="muted">Type roles</Text>
           {ROLES.map((role) => (
-            <Text key={role} role={role}>{`${role}: A week of posts`}</Text>
+            <Text key={role} role={role}>{`${role}: Posts for your business`}</Text>
           ))}
         </Stack>
         <Stack gap="sm">

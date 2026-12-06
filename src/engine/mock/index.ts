@@ -74,10 +74,10 @@ function withNextAction(caption: string, nextAction: string | null): string {
   return nextAction ? `${caption} ${nextAction} to find out more.` : caption;
 }
 
-function makeSet(brand: BrandBrief, photoIds: string[], weekNumber: number): PieceDraft[] {
+function makeSet(brand: BrandBrief, photoIds: string[], runNumber: number): PieceDraft[] {
   const category = categoryByLabel(brand.category);
   const looks = TREATMENTS.map((treatment) => lookFor(treatment, category, brand));
-  const lead = (weekNumber - 1) % Math.max(photoIds.length, 1);
+  const lead = (runNumber - 1) % Math.max(photoIds.length, 1);
 
   const drafts: PieceDraft[] = [
     { kind: "photo_post", caption: withNextAction(category.captions[0], brand.nextAction), photoIndex: lead, looks, storyboard: null, videoTakesSeconds: null, takesSeconds: SECONDS.photoPost },
@@ -108,8 +108,8 @@ export const mockEngine: Engine = {
     return { value: { verdict: "usable", rejectReason: null }, takesSeconds: SECONDS.checkPhoto };
   },
 
-  async makeSet({ brand, photoIds, weekNumber }) {
-    return makeSet(brand, photoIds, weekNumber);
+  async makeSet({ brand, photoIds, runNumber }) {
+    return makeSet(brand, photoIds, runNumber);
   },
 
   async publish() {

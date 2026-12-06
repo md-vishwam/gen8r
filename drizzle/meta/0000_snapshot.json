@@ -1,5 +1,5 @@
 {
-  "id": "d2a90eff-3416-4aa3-8d19-95264a41e06a",
+  "id": "b4d0a1d5-6492-436c-b53b-9f17f06e9988",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -113,14 +113,14 @@
           "notNull": true,
           "default": "'each_post'"
         },
-        "monthly_focus": {
-          "name": "monthly_focus",
+        "focus": {
+          "name": "focus",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "monthly_focus_note": {
-          "name": "monthly_focus_note",
+        "focus_note": {
+          "name": "focus_note",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -295,6 +295,65 @@
           "tableTo": "pieces",
           "columnsFrom": [
             "piece_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.help_requests": {
+      "name": "help_requests",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "brand_id": {
+          "name": "brand_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_call_requested": {
+          "name": "is_call_requested",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "help_requests_brand_id_brands_id_fk": {
+          "name": "help_requests_brand_id_brands_id_fk",
+          "tableFrom": "help_requests",
+          "tableTo": "brands",
+          "columnsFrom": [
+            "brand_id"
           ],
           "columnsTo": [
             "id"
@@ -511,8 +570,8 @@
           "notNull": true,
           "default": "'draft'"
         },
-        "week_number": {
-          "name": "week_number",
+        "run_number": {
+          "name": "run_number",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,

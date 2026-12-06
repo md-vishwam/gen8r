@@ -1,7 +1,7 @@
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { brands, channels, deliveries, helpRequests, looks, photos, pieces, stepEvents } from "./schema";
-import { CHANNELS, MONTHLY_FOCUSES, REVIEW_MODES } from "./vocabulary";
+import { CHANNELS, FOCUSES, REVIEW_MODES } from "./vocabulary";
 
 // API inputs are picked from the table definitions, so a field is validated
 // under the name and type the schema gave it.
@@ -52,8 +52,8 @@ export const connectInput = z.object({ channel: z.enum(CHANNELS) });
 export const publishInput = z.object({ channel: z.enum(CHANNELS) });
 
 export const focusInput = z.object({
-  monthlyFocus: z.enum(MONTHLY_FOCUSES),
-  monthlyFocusNote: z.string().trim().max(200).optional(),
+  focus: z.enum(FOCUSES),
+  focusNote: z.string().trim().max(200).optional(),
 });
 
 export const reviewModeInput = z.object({ reviewMode: z.enum(REVIEW_MODES) });

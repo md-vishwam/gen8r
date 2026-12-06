@@ -29,7 +29,7 @@ export function pieceStatus(piece: Piece): { label: string; tone: Tone } | null 
   if (piece.status === "published") return { label: words.set.published, tone: "positive" };
   if (piece.status === "publishing") return { label: words.set.publishing, tone: "signal" };
   if (piece.status === "publish_failed") return { label: words.set.failed, tone: "danger" };
-  if (piece.status === "approved") return { label: words.week.approved, tone: "positive" };
+  if (piece.status === "approved") return { label: words.home.approved, tone: "positive" };
   if (piece.videoStatus === "rendering") return { label: words.set.videoRendering(secondsUntil(piece.videoReadyAt)), tone: "signal" };
   if (piece.videoStatus === "ready") return { label: words.set.videoReady, tone: "positive" };
   return null;

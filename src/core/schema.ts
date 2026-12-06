@@ -2,7 +2,7 @@ import { boolean, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/p
 import {
   CHANNELS,
   DELIVERY_STATUSES,
-  MONTHLY_FOCUSES,
+  FOCUSES,
   PHOTO_VERDICTS,
   PIECE_KINDS,
   PIECE_STATUSES,
@@ -40,8 +40,8 @@ export const brands = pgTable("brands", {
   accountEmail: text(),
   plan: text({ enum: PLANS }).notNull().default("free"),
   reviewMode: text({ enum: REVIEW_MODES }).notNull().default("each_post"),
-  monthlyFocus: text({ enum: MONTHLY_FOCUSES }),
-  monthlyFocusNote: text(),
+  focus: text({ enum: FOCUSES }),
+  focusNote: text(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -63,7 +63,7 @@ export const pieces = pgTable("pieces", {
   brandId: text().notNull().references(() => brands.id),
   kind: text({ enum: PIECE_KINDS }).notNull(),
   status: text({ enum: PIECE_STATUSES }).notNull().default("draft"),
-  weekNumber: integer().notNull().default(1),
+  runNumber: integer().notNull().default(1),
   caption: text().notNull(),
   photoId: text().references(() => photos.id),
   storyboard: jsonb().$type<StoryboardFrame[]>(),

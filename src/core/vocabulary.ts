@@ -24,7 +24,7 @@ export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
 export const PLANS = ["free", "paid"] as const;
 export type Plan = (typeof PLANS)[number];
 
-export const REVIEW_MODES = ["each_post", "whole_week"] as const;
+export const REVIEW_MODES = ["each_post", "all_at_once"] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number];
 
 export const UNDERSTANDING_SOURCES = ["website", "one_line", "similar_businesses"] as const;
@@ -33,8 +33,8 @@ export type UnderstandingSource = (typeof UNDERSTANDING_SOURCES)[number];
 export const PHOTO_VERDICTS = ["usable", "rejected"] as const;
 export type PhotoVerdict = (typeof PHOTO_VERDICTS)[number];
 
-export const MONTHLY_FOCUSES = ["launch", "event", "best_work", "stay_visible"] as const;
-export type MonthlyFocus = (typeof MONTHLY_FOCUSES)[number];
+export const FOCUSES = ["launch", "event", "best_work", "stay_visible"] as const;
+export type Focus = (typeof FOCUSES)[number];
 
 // Funnel steps, in path order. The drop-off report reads this order.
 export const STEPS = [
@@ -50,7 +50,7 @@ export const STEPS = [
   "piece_downloaded",
   "first_publish",
   "subscribed",
-  "week_approved",
+  "all_approved",
   "question_answered",
 ] as const;
 export type Step = (typeof STEPS)[number];

@@ -56,22 +56,22 @@ export async function getPiece(pieceId: string): Promise<PieceRecord> {
   return view;
 }
 
-export async function listPieces(brandId: string, weekNumber: number): Promise<PieceRecord[]> {
+export async function listPieces(brandId: string, runNumber?: number): Promise<PieceRecord[]> {
   const db = await getDb();
   const rows = await db
     .select()
     .from(pieces)
-    .where(and(eq(pieces.brandId, brandId), eq(pieces.weekNumber, weekNumber)))
+    .where(and(eq(pieces.brandId, brandId), runNumber === undefined ? undefined : eq(pieces.runNumber, runNumber)))
     .orderBy(asc(pieces.createdAt));
   for (const row of rows) await settleDeliveries(db, row.id);
   return toViews(db, rows);
 }
 
-// Makes one week's set. Calling it again for the same week returns the set
-// that exists, so a double tap or a reload never makes a second one.
-export async function makeSet(brandId: string, weekNumber: number): Promise<PieceRecord[]> {
+// Makes the posts for one run. Calling it again for the same run returns the
+// posts that exist, so a double tap or a reload never makes a second lot.
+export async function makeSet(brandId: string, runNumber: number): Promise<PieceRecord[]> {
   const db = await getDb();
-  const existing = await listPieces(brandId, weekNumber);
+  const existing = await listPieces(brandId, runNumber);
   if (existing.length > 0) return existing;
 
   const brand = await loadBrand(brandId);
@@ -80,7 +80,7 @@ export async function makeSet(brandId: string, weekNumber: number): Promise<Piec
   const drafts = await engine.makeSet({
     brand: { name: brand.name, category: brand.category, offers, voice: brand.voice, nextAction: brand.nextAction, primaryColor: brand.primaryColor, accentColor: brand.accentColor },
     photoIds: usable.map((photo) => photo.id),
-    weekNumber,
+    runNumber,
   });
 
   const hasGen8rMark = entitlementsFor(brand.plan).publishesWithMark;
@@ -93,7 +93,7 @@ export async function makeSet(brandId: string, weekNumber: number): Promise<Piec
       id: pieceId,
       brandId,
       kind: draft.kind,
-      weekNumber,
+      runNumber,
       caption: draft.caption,
       photoId: usable[draft.photoIndex]?.id ?? null,
       storyboard: draft.storyboard,
@@ -103,8 +103,8 @@ export async function makeSet(brandId: string, weekNumber: number): Promise<Piec
     });
     if (lookRows.length > 0) await db.insert(looks).values(lookRows);
   }
-  if (weekNumber === 1) await logStep(db, brandId, "first_set_shown", { pieces: drafts.length });
-  return listPieces(brandId, weekNumber);
+  if (runNumber === 1) await logStep(db, brandId, "first_set_shown", { pieces: drafts.length });
+  return listPieces(brandId, runNumber);
 }
 
 async function touch(db: Db, pieceId: string, patch: Partial<PieceRow>): Promise<void> {
@@ -135,12 +135,12 @@ export async function editPiece(pieceId: string, input: EditPieceInput): Promise
   return getPiece(pieceId);
 }
 
-export async function approvePieces(brandId: string, weekNumber: number, pieceId?: string): Promise<PieceRecord[]> {
+export async function approvePieces(brandId: string, pieceId?: string): Promise<PieceRecord[]> {
   const db = await getDb();
-  const scope = pieceId ? and(eq(pieces.brandId, brandId), eq(pieces.id, pieceId)) : and(eq(pieces.brandId, brandId), eq(pieces.weekNumber, weekNumber));
+  const scope = pieceId ? and(eq(pieces.brandId, brandId), eq(pieces.id, pieceId)) : eq(pieces.brandId, brandId);
   await db.update(pieces).set({ status: "approved", updatedAt: new Date() }).where(and(scope, eq(pieces.status, "draft")));
-  const all = await listPieces(brandId, weekNumber);
-  if (all.every((piece) => piece.status !== "draft")) await logStep(db, brandId, "week_approved", { week: weekNumber });
+  const all = await listPieces(brandId);
+  if (all.every((piece) => piece.status !== "draft")) await logStep(db, brandId, "all_approved", { pieces: all.length });
   return all;
 }
 

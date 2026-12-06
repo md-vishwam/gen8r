@@ -34,8 +34,8 @@ export function PlanScreen() {
             next={paid ? undefined : copy.next}
             action={
               paid ? (
-                <Button size="touch" onClick={() => router.push(paths.week(brandId))}>
-                  {copy.toWeek}
+                <Button size="touch" onClick={() => router.push(paths.home(brandId))}>
+                  {copy.toHome}
                 </Button>
               ) : (
                 <Stack gap="sm">

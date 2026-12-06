@@ -16,10 +16,10 @@ export async function subscribe(brandId: string): Promise<BrandRecord> {
   return brand;
 }
 
-export async function answerMonthlyQuestion(brandId: string, input: FocusInput): Promise<BrandRecord> {
+export async function answerFocus(brandId: string, input: FocusInput): Promise<BrandRecord> {
   const db = await getDb();
-  const brand = await updateBrand(brandId, { monthlyFocus: input.monthlyFocus, monthlyFocusNote: input.monthlyFocusNote ?? null });
-  await logStep(db, brandId, "question_answered", { focus: input.monthlyFocus });
+  const brand = await updateBrand(brandId, { focus: input.focus, focusNote: input.focusNote ?? null });
+  await logStep(db, brandId, "question_answered", { focus: input.focus });
   return brand;
 }
 

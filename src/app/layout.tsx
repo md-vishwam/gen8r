@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Gen8r",
-  description: "A week of posts from your own photos",
+  description: "Social posts made from your ideas and photos",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
