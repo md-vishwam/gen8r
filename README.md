@@ -81,3 +81,17 @@ The look follows the Gen8r design system: black and white by default
 - To try it, open the Mock panel at the top of any screen and change "App look".
   The choice is kept on the device only; it becomes a brand setting when the
   settings screen is built.
+
+## Hosting a preview
+
+Local work needs nothing: the database runs in-process and files go to
+`.data/`. A host that keeps no disk needs two settings.
+
+| Setting | What it does |
+| --- | --- |
+| `DATABASE_URL` | Address of a hosted Postgres. The build brings it up to date before the app is built. |
+| `BLOB_READ_WRITE_TOKEN` | Sends files to Vercel Blob storage. |
+| `BLOB_ACCESS` | `private` unless set to `public`. Must match how the Blob store was created. |
+
+The pretend engine's settings (the Mock panel) are kept in memory, so on a
+host that runs several copies of the app they may not stick.

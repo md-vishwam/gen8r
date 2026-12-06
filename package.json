@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run db:migrate && next build",
     "start": "next start",
     "lint": "eslint --max-warnings 0",
     "types": "tsc --noEmit",
@@ -13,7 +13,8 @@
     "check:comments": "node scripts/check-comments.mjs",
     "check": "npm run lint && npm run types && npm run check:schema && npm run check:comments",
     "new:screen": "node scripts/new-screen.mjs",
-    "samples": "node scripts/make-samples.mjs"
+    "samples": "node scripts/make-samples.mjs",
+    "db:migrate": "tsx scripts/migrate.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -22,6 +23,7 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@gen8r/engines": "file:packages/engines",
     "@resvg/resvg-js": "^2.6.2",
+    "@vercel/blob": "^2.9.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
@@ -29,6 +31,7 @@
     "lucide-react": "^1.87.0",
     "next": "16.5.0",
     "next-themes": "^0.4.6",
+    "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "shadcn": "^4.24.0",
@@ -40,6 +43,7 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.11",
