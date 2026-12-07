@@ -1,4 +1,4 @@
-# Gen8r mock
+# Gen8r Prototype
 
 A working mock of the first-run path, built to test the stack picks before they are fixed:
 TypeScript, Next.js, Tailwind, shadcn/ui and Postgres, with a fake engine behind a real interface.
