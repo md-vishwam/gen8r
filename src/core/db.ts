@@ -20,13 +20,13 @@ const CONNECTIONS_PER_COPY = 3;
 
 // The driver already checks the certificate fully when an address says
 // "require", and warns on every start until the address says so itself.
-function strict(url: string): string {
+export function withStrictSsl(url: string): string {
   return url.replace(/([?&]sslmode=)require\b/, "$1verify-full");
 }
 
 async function open(): Promise<Db> {
   const url = process.env.DATABASE_URL;
-  if (url) return hosted(new Pool({ connectionString: strict(url), max: CONNECTIONS_PER_COPY }), OPTIONS);
+  if (url) return hosted(new Pool({ connectionString: withStrictSsl(url), max: CONNECTIONS_PER_COPY }), OPTIONS);
 
   const dataDir = join(process.cwd(), ".data", "pg");
   mkdirSync(dataDir, { recursive: true });
