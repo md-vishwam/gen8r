@@ -17,6 +17,7 @@ type PhotoRow = typeof photos.$inferSelect;
 
 export const MAX_FIRST_RUN_PHOTOS = 10;
 const LONGEST_SIDE = 1620;
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const SAMPLE_NAME = /^[a-z-]+\.jpg$/;
 
 function view(row: PhotoRow): PhotoRecord {
@@ -40,6 +41,7 @@ export async function addPhoto(brandId: string, fileName: string, bytes: Buffer)
   await loadBrand(brandId);
   const existing = await listPhotos(brandId);
   if (existing.length >= MAX_FIRST_RUN_PHOTOS) throw new AppError("too_many_photos", "Ten photos is the most for a first set");
+  if (bytes.length > MAX_UPLOAD_BYTES) throw new AppError("too_large", "That photo is too large to send");
 
   const normalised = await sharp(bytes)
     .rotate()

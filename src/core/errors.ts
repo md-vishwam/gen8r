@@ -8,6 +8,7 @@ export const ERROR_CODES = {
   account_required: 401,
   too_many_photos: 422,
   unreadable_photo: 422,
+  too_large: 413,
   internal: 500,
 } as const;
 

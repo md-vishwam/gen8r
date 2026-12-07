@@ -32,7 +32,9 @@ async function call<Data>(path: string, init?: RequestInit): Promise<Data> {
   const response = await fetch(`/api/v1${path}`, init);
   const body = await response.json().catch(() => null);
   if (!response.ok || !body) {
-    throw new ApiError(body?.error?.code ?? "internal", body?.error?.message ?? "Request failed", body?.error?.field);
+    // A host that refuses an upload for its size answers in its own words.
+    const fallback = response.status === 413 ? "too_large" : "internal";
+    throw new ApiError(body?.error?.code ?? fallback, body?.error?.message ?? "Request failed", body?.error?.field);
   }
   return body.data as Data;
 }
