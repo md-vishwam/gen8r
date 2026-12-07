@@ -29,7 +29,7 @@ export function SetScreen() {
   return (
     <WhenLoaded state={state}>
       {({ brand, pieces, usesStandIns }) => {
-        const signedIn = Boolean(brand.accountEmail);
+        const signedIn = Boolean(brand.accountId);
         const postPath = (pieceId: string) => (signedIn ? paths.publish(brandId, pieceId) : paths.keep(brandId));
         const first = pieces[0];
         return (

@@ -22,6 +22,15 @@ const moment = () => timestamp({ withTimezone: true });
 const createdAt = () => moment().notNull().defaultNow();
 const updatedAt = () => moment().notNull().defaultNow();
 
+// A person, known by the email address they proved they own. An account is
+// only ever made by keeping a brand, and it sits above its brands.
+export const accounts = pgTable("accounts", {
+  id: id(),
+  email: text().notNull().unique(),
+  lastSignedInAt: moment(),
+  createdAt: createdAt(),
+});
+
 export const brands = pgTable("brands", {
   id: id(),
   name: text().notNull(),
@@ -37,7 +46,7 @@ export const brands = pgTable("brands", {
   accentColor: text().notNull(),
   learnedAt: moment().notNull(),
   isUnderstandingConfirmed: boolean().notNull().default(false),
-  accountEmail: text(),
+  accountId: text().references(() => accounts.id),
   plan: text({ enum: PLANS }).notNull().default("free"),
   reviewMode: text({ enum: REVIEW_MODES }).notNull().default("each_post"),
   focus: text({ enum: FOCUSES }),
@@ -120,5 +129,29 @@ export const helpRequests = pgTable("help_requests", {
   brandId: text().notNull().references(() => brands.id),
   note: text().notNull(),
   isCallRequested: boolean().notNull().default(false),
+  createdAt: createdAt(),
+});
+
+// The cookie holds a random token and this table holds only its hash. A
+// session belongs to an account, or, before the brand is kept, to the one
+// brand its browser started.
+export const sessions = pgTable("sessions", {
+  id: id(),
+  accountId: text().references(() => accounts.id, { onDelete: "cascade" }),
+  brandId: text().references(() => brands.id, { onDelete: "cascade" }),
+  expiresAt: moment().notNull(),
+  createdAt: createdAt(),
+});
+
+// An emailed link, stored as the hash of its token. A link with a brandId
+// keeps that brand; one without signs an existing account in.
+export const signInLinks = pgTable("sign_in_links", {
+  id: id(),
+  email: text().notNull(),
+  brandId: text().references(() => brands.id, { onDelete: "cascade" }),
+  returnTo: text(),
+  requestedFrom: text().notNull(),
+  expiresAt: moment().notNull(),
+  usedAt: moment(),
   createdAt: createdAt(),
 });

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 
 // Prefixed ids read at a glance in logs and URLs, and sort by creation time.
 const PREFIXES = {
+  account: "acc",
   brand: "brd",
   photo: "pho",
   piece: "pce",

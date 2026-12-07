@@ -25,7 +25,7 @@ export async function getBrand(brandId: string): Promise<BrandRecord> {
   return view(await loadBrand(brandId));
 }
 
-export async function startRun(input: StartRunInput): Promise<BrandRecord> {
+export async function startRun(input: StartRunInput, accountId: string | null): Promise<BrandRecord> {
   const db = await getDb();
   const websiteUrl = input.websiteUrl || null;
   const oneLine = input.oneLine || null;
@@ -43,6 +43,7 @@ export async function startRun(input: StartRunInput): Promise<BrandRecord> {
       primaryColor: value.primaryColor,
       accentColor: value.accentColor,
       learnedAt: readyAt(takesSeconds),
+      accountId,
     })
     .returning();
   await logStep(db, row.id, "run_started", { source: value.source });
@@ -77,13 +78,6 @@ export async function confirmUnderstanding(brandId: string, offers?: string): Pr
     : current.understood;
   const row = await patchBrand(brandId, { understood, isUnderstandingConfirmed: true });
   await logStep(db, brandId, "brand_learned", { corrected: Boolean(offers) });
-  return view(row);
-}
-
-export async function createAccount(brandId: string, accountEmail: string): Promise<BrandRecord> {
-  const db = await getDb();
-  const row = await patchBrand(brandId, { accountEmail });
-  await logStep(db, brandId, "account_created");
   return view(row);
 }
 

@@ -15,7 +15,7 @@ type ScreenProps = {
   back?: { href: string; label: string };
   action?: ReactNode;
   next?: string;
-  children: ReactNode;
+  children?: ReactNode;
 };
 
 export function Screen({ context, progress, title, home = false, lead, back, action, next, children }: ScreenProps) {

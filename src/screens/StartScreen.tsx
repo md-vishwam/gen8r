@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/client/api";
@@ -63,6 +64,11 @@ export function StartScreen() {
             </Tick>
           ))}
         </ul>
+        <div>
+          <Button variant="link" size="sm" className="px-0" render={<Link href={paths.signIn()} />}>
+            {copy.signIn}
+          </Button>
+        </div>
       </Stack>
     </Screen>
   );

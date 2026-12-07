@@ -64,6 +64,27 @@ R2_SECRET_ACCESS_KEY=...
 npm run check:r2    # writes a small file, reads it back, never prints a key
 ```
 
+### Sign-in
+
+Customers sign in with an emailed link; there are no passwords. Whoever starts
+a run can use it in that browser until they give an email at "Keep your set".
+The link then ties the brand to their account, and from then on only that
+account can open it.
+
+Without a mail key, emails are not sent: each one is printed in the terminal
+and saved in `.data/outbox`, so the link can be opened from there. To send real
+email:
+
+```bash
+# .env
+RESEND_API_KEY=...
+EMAIL_FROM=Gen8r <hello@gen8r.ai>
+EMAIL_ALLOWLIST=you@example.com,other@example.com   # "*" sends to anyone
+```
+
+Until `EMAIL_ALLOWLIST` is `*`, mail goes only to the addresses on it, so a
+test copy never writes to a stranger.
+
 The **Mock** button at the top of each screen changes how fast the pretend
 engine works and turns failures on: an unreadable website, rejected photos, a
 rejected publish.
@@ -132,6 +153,12 @@ Local work needs nothing: the database runs in-process and files go to
 | --- | --- |
 | `DATABASE_URL` | Address of a hosted Postgres. The build brings it up to date before the app is built. |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Send files to Cloudflare R2. All four or none; they win over Vercel Blob. |
+| `APP_URL` | The site's own address, used in emailed links. Required in production. With `https://`, the session cookie is sent over https only. |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_ALLOWLIST` | Send email through Resend, to the allowlisted addresses only (`*` for anyone). |
+| `GEN8R_DEV_TOOLS` | `on` shows the Mock panel and the step counts in a production build. Off by default there. |
+
+Behind a proxy, set `X-Real-IP` to the visitor's address and overwrite any
+value the visitor sent. The sign-in limits count requests by that address.
 | `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` | Either one sends files to Vercel Blob storage. Vercel sets them when a Blob store is connected. |
 | `BLOB_ACCESS` | Optional: `private` or `public`, matching how the store was created. Left out, the app finds out by trying. |
 

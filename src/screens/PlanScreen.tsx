@@ -16,6 +16,11 @@ export function PlanScreen() {
   const [busy, setBusy] = useState(false);
   const copy = words.plan;
 
+  async function signOut() {
+    await api.signOut();
+    router.replace(paths.start());
+  }
+
   async function subscribe() {
     setBusy(true);
     state.replace(await api.subscribe(brandId));
@@ -65,6 +70,13 @@ export function PlanScreen() {
                   </ul>
                 </Stack>
               </Surface>
+              {brand.accountId && (
+                <div>
+                  <Button variant="link" size="sm" className="px-0" onClick={signOut}>
+                    {copy.signOut}
+                  </Button>
+                </div>
+              )}
             </Stack>
           </Screen>
         );

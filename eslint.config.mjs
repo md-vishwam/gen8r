@@ -45,7 +45,21 @@ export default defineConfig([
   // Layers. Each folder may only reach the ones beneath it.
   { files: ["src/core/**"], rules: { "no-restricted-imports": ["error", { patterns: [block(within("engine", "server", "client", "ui", "screens", "dev", "app", "components", "copy"), "core depends on nothing else in the app.")] }] } },
   { files: ["src/engine/**"], rules: { "no-restricted-imports": ["error", { patterns: [block(within("server", "client", "ui", "screens", "dev", "app", "components", "copy"), "The engine knows core only.")] }] } },
-  { files: ["src/server/**", "src/app/api/**"], rules: { "no-restricted-imports": ["error", { patterns: [block(within("client", "ui", "screens", "dev", "components", "copy"), "Server code never imports screen code.")] }] } },
+  // The server may read the words of its emails, and no other copy.
+  {
+    files: ["src/server/**", "src/app/api/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            block(within("client", "ui", "screens", "dev", "components"), "Server code never imports screen code."),
+            { regex: "^@/copy(/(?!email$).*)?$", message: "Server code reads the words of its emails only." },
+          ],
+        },
+      ],
+    },
+  },
   {
     files: ["src/client/**", "src/ui/**", "src/screens/**", "src/dev/**", "src/copy/**"],
     rules: {

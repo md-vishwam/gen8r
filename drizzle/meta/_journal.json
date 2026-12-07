@@ -15,6 +15,20 @@
       "when": 1796607758315,
       "tag": "0001_add_thought",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796626332329,
+      "tag": "0002_drop_account_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796626342532,
+      "tag": "0003_sign_in",
+      "breakpoints": true
     }
   ]
 }

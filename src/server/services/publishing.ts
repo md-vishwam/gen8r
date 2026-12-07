@@ -18,7 +18,7 @@ export async function listChannels(brandId: string): Promise<ChannelRecord[]> {
 export async function connectChannel(brandId: string, channel: Channel): Promise<ChannelRecord[]> {
   const db = await getDb();
   const brand = await loadBrand(brandId);
-  if (!brand.accountEmail) throw new AppError("account_required", "Sign in before connecting a channel");
+  if (!brand.accountId) throw new AppError("account_required", "Keep your posts before connecting a channel");
   const existing = await listChannels(brandId);
   if (!existing.some((link) => link.channel === channel)) {
     const handle = `@${brand.name.toLowerCase().replace(/[^a-z0-9]+/g, "")}`;
@@ -51,7 +51,7 @@ export async function publishPiece(pieceId: string, channel: Channel, load: (id:
   const db = await getDb();
   const piece = await load(pieceId);
   const brand = await loadBrand(piece.brandId);
-  if (!brand.accountEmail) throw new AppError("account_required", "Sign in before publishing");
+  if (!brand.accountId) throw new AppError("account_required", "Keep your posts before publishing");
   const linked = await listChannels(piece.brandId);
   if (!linked.some((link) => link.channel === channel)) throw new AppError("channel_not_connected", "Connect this channel first");
   if (!piece.isReady) throw new AppError("not_ready", "This piece is still being made");

@@ -45,7 +45,11 @@ export const editPieceInput = z.object({
   spec: lookSpecFields.partial().optional(),
 });
 
-export const accountInput = z.object({ accountEmail: z.email() });
+export const keepInput = z.object({ email: z.email().max(200) });
+
+export const signInInput = z.object({ email: z.email().max(200), returnTo: z.string().max(200).optional() });
+
+export const confirmLinkInput = z.object({ token: z.string().min(20).max(100) });
 
 export const connectInput = z.object({ channel: z.enum(CHANNELS) });
 
