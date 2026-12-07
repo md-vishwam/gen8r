@@ -46,5 +46,6 @@ export interface Engine {
   understandBusiness(input: { websiteUrl: string | null; oneLine: string | null }): Promise<Timed<BusinessUnderstanding>>;
   checkPhoto(input: { fileName: string; width: number; height: number; position: number }): Promise<Timed<PhotoCheck>>;
   makeSet(input: { brand: BrandBrief; photoIds: string[]; runNumber: number }): Promise<PieceDraft[]>;
+  makeFromThought(input: { brand: BrandBrief; thought: string; photoIds: string[] }): Promise<PieceDraft[]>;
   publish(input: { channel: string }): Promise<PublishReceipt>;
 }

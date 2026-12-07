@@ -3,6 +3,7 @@ import { TREATMENTS, type Treatment } from "@/core/vocabulary";
 import type { BrandBrief, BusinessUnderstanding, Engine, PieceDraft } from "../port";
 import { categoryByLabel, findCategory, type CategoryEntry } from "./catalogue";
 import { getScenario } from "./scenario";
+import { shapeThought } from "./thought";
 
 // Real job durations, in seconds, taken from the current platform and plan.
 const SECONDS = {
@@ -18,6 +19,9 @@ const SECONDS = {
 const REJECT_REASONS = ["Too blurry to use", "Mostly text, not a photo", "Too dark to show detail"];
 const MIN_PHOTO_SIDE = 600;
 const MIN_REEL_PHOTOS = 4;
+const MIN_CAROUSEL_PHOTOS = 2;
+const MOST_MIDDLE_SLIDES = 3;
+const LABEL_ROOM = 40;
 
 function nameFromWebsite(websiteUrl: string): string {
   const host = websiteUrl.replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0];
@@ -91,6 +95,41 @@ function makeSet(brand: BrandBrief, photoIds: string[], runNumber: number): Piec
   return drafts;
 }
 
+// The same kinds of post as a first set, carrying the customer's own words on
+// the photos they picked. The first photo leads.
+function makeFromThought(brand: BrandBrief, thought: string, photoIds: string[]): PieceDraft[] {
+  const category = categoryByLabel(brand.category);
+  const shaped = shapeThought(thought);
+  const book = brand.nextAction ? `${brand.nextAction} to book` : "Get in touch to book";
+  const looks = TREATMENTS.map((treatment): LookSpec => {
+    const base = lookFor(treatment, category, brand);
+    const words = { ...base, headline: shaped.headline, emphasis: shaped.emphasis };
+    if (treatment === "statement") return { ...words, subline: "", label: shaped.headline.length <= LABEL_ROOM ? shaped.headline.toUpperCase() : brand.name.toUpperCase() };
+    return { ...words, subline: treatment === "grounded" ? book : shaped.rest || base.subline };
+  });
+
+  const drafts: PieceDraft[] = [
+    { kind: "photo_post", caption: withNextAction(shaped.said, brand.nextAction), photoIndex: 0, looks, storyboard: null, videoTakesSeconds: null, takesSeconds: SECONDS.photoPost },
+  ];
+
+  if (photoIds.length >= MIN_CAROUSEL_PHOTOS) {
+    const spare = brand.offers.split(",").map((part) => part.trim()).filter(Boolean);
+    const lines = [...shaped.lines, ...spare, category.label];
+    const storyboard: StoryboardFrame[] = photoIds
+      .filter((_, index) => index !== 1)
+      .slice(0, MOST_MIDDLE_SLIDES)
+      .map((photoId, index) => ({ photoId, line: lines[index] ?? category.label, seconds: 0 }));
+    drafts.push({ kind: "carousel", caption: withNextAction(`${shaped.said} Swipe to see more.`, brand.nextAction), photoIndex: 1, looks: [looks[1], looks[0], looks[2]], storyboard, videoTakesSeconds: null, takesSeconds: SECONDS.carousel });
+  }
+
+  if (photoIds.length >= MIN_REEL_PHOTOS) {
+    const lines = [shaped.headline, ...category.reelLines.slice(1)];
+    const storyboard: StoryboardFrame[] = lines.map((line, index) => ({ photoId: photoIds[index % photoIds.length], line, seconds: 3 }));
+    drafts.push({ kind: "reel", caption: withNextAction(`${shaped.said} Here is a quick look.`, brand.nextAction), photoIndex: 0, looks: [], storyboard, videoTakesSeconds: SECONDS.reelVideo, takesSeconds: SECONDS.reelStoryboard });
+  }
+  return drafts;
+}
+
 export const mockEngine: Engine = {
   async understandBusiness({ websiteUrl, oneLine }) {
     const usableSite = getScenario().website === "none" ? null : websiteUrl;
@@ -110,6 +149,10 @@ export const mockEngine: Engine = {
 
   async makeSet({ brand, photoIds, runNumber }) {
     return makeSet(brand, photoIds, runNumber);
+  },
+
+  async makeFromThought({ brand, thought, photoIds }) {
+    return makeFromThought(brand, thought, photoIds);
   },
 
   async publish() {

@@ -2,49 +2,21 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { api, ApiError } from "@/client/api";
+import { api } from "@/client/api";
 import { paths } from "@/client/paths";
+import { checkInTurn, NO_FAILURES, type PhotoFailures, type PhotoJob } from "@/client/photoJobs";
 import { shrinkPhoto } from "@/client/shrinkPhoto";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import type { Photo } from "@/core/contracts";
 import { Button, Grid, Notice, PhotoTile, Screen, Spinner, Stack, Text } from "@/ui";
+import { PhotoFailureNotices } from "./PhotoFailureNotices";
 import { TOTAL_STEPS, useIds, WhenLoaded } from "./shared";
 
 const MAX_PHOTOS = 10;
 const CHECK_BUDGET_MS = 20_000;
 const REEL_MINIMUM = 4;
 const SAMPLE_NAMES = ["garland-swing.jpg", "floral-arch.jpg", "table-setting.jpg", "evening-lights.jpg", "sweet-tray.jpg"];
-
-type Job = { run: () => Promise<Photo>; preview: string };
-type Failures = { unreadable: number; tooLarge: number; notSent: number };
-
-const NO_FAILURES: Failures = { unreadable: 0, tooLarge: 0, notSent: 0 };
-
-// Every photo that fails is counted under a reason the screen can explain.
-function reasonFor(error: unknown): keyof Failures {
-  if (error instanceof ApiError && error.code === "unreadable_photo") return "unreadable";
-  if (error instanceof ApiError && error.code === "too_large") return "tooLarge";
-  return "notSent";
-}
-
-// Photos go up one at a time so each gets its verdict as it lands, and the
-// batch stops when the time allowed for a first run is spent.
-async function checkInTurn(jobs: Job[], already: Photo[], onProgress: (photos: Photo[], remaining: Job[]) => void) {
-  const started = Date.now();
-  const failures = { ...NO_FAILURES };
-  let photos = already;
-  for (const [index, job] of jobs.entries()) {
-    if (Date.now() - started > CHECK_BUDGET_MS) return { stoppedAt: index, failures };
-    try {
-      photos = [...photos, await job.run()];
-    } catch (error) {
-      failures[reasonFor(error)] += 1;
-    }
-    onProgress(photos, jobs.slice(index + 1));
-  }
-  return { stoppedAt: null, failures };
-}
 
 export function PhotosScreen() {
   const router = useRouter();
@@ -53,14 +25,14 @@ export function PhotosScreen() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [checking, setChecking] = useState<string[]>([]);
   const [outOfTime, setOutOfTime] = useState<number | null>(null);
-  const [failures, setFailures] = useState<Failures>(NO_FAILURES);
+  const [failures, setFailures] = useState<PhotoFailures>(NO_FAILURES);
   const [busy, setBusy] = useState(false);
   const copy = words.photos;
 
-  async function runJobs(jobs: Job[], already: Photo[]) {
+  async function runJobs(jobs: PhotoJob[], already: Photo[]) {
     setChecking(jobs.map((job) => job.preview));
     setFailures(NO_FAILURES);
-    const result = await checkInTurn(jobs, already, (photos, remaining) => {
+    const result = await checkInTurn(jobs, already, CHECK_BUDGET_MS, (photos, remaining) => {
       state.replace(photos);
       setChecking(remaining.map((job) => job.preview));
     });
@@ -130,9 +102,7 @@ export function PhotosScreen() {
                 </Grid>
               )}
               {photos.length > 0 && !working && usable === 0 && <Notice tone="caution">{copy.noneUsable}</Notice>}
-              {failures.tooLarge > 0 && <Notice tone="caution">{copy.tooLarge(failures.tooLarge)}</Notice>}
-              {failures.unreadable > 0 && <Notice tone="caution">{copy.unreadable(failures.unreadable)}</Notice>}
-              {failures.notSent > 0 && <Notice tone="caution">{copy.notSent(failures.notSent)}</Notice>}
+              <PhotoFailureNotices failures={failures} />
               {outOfTime !== null && <Notice>{copy.outOfTime(outOfTime)}</Notice>}
               {usable > 0 && (
                 <Stack gap="xs">

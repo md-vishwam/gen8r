@@ -9,6 +9,8 @@ import { loadBrand } from "./brands";
 import { listPhotos } from "./photos";
 import { loadPiece } from "./pieces";
 
+const LAST_SLIDE = 3;
+
 // Renders are made on first request and kept under a key built from their
 // inputs, so an edit gets a new image and an unchanged piece is never redrawn.
 async function cached(inputs: unknown, draw: () => Promise<Buffer>): Promise<Buffer> {
@@ -57,11 +59,19 @@ export async function slideImage(pieceId: string, index: number): Promise<Buffer
     if (picked) return lookImage(picked.id);
   }
 
-  const offers = (brand.understood.find((item) => item.key === "offers")?.value ?? "").split(",").map((part) => part.trim()).filter(Boolean);
-  if (index === 3) {
+  const frames = piece.storyboard;
+  if (index === (frames ? frames.length + 1 : LAST_SLIDE)) {
     const line = brand.nextAction ? `${brand.nextAction} to book` : "Get in touch to book";
     return cached({ end: brand.name, line, ground: brand.primaryColor }, () => renderEndCard(brand.name, line, brand.primaryColor));
   }
+  if (frames) {
+    const frame = frames[index - 1];
+    if (!frame) throw new AppError("not_found", "No such slide");
+    const photo = await photoBytes(frame.photoId);
+    return cached({ slide: frame.line, photo: photo.key, mark }, () => renderCaptioned(photo.bytes, frame.line, "", mark));
+  }
+
+  const offers = (brand.understood.find((item) => item.key === "offers")?.value ?? "").split(",").map((part) => part.trim()).filter(Boolean);
 
   const usable = (await listPhotos(piece.brandId)).filter((photo) => photo.verdict === "usable");
   const lead = Math.max(usable.findIndex((photo) => photo.id === piece.photoId), 0);

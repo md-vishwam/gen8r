@@ -52,5 +52,6 @@ export const STEPS = [
   "subscribed",
   "all_approved",
   "question_answered",
+  "idea_given",
 ] as const;
 export type Step = (typeof STEPS)[number];

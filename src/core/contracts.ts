@@ -58,6 +58,11 @@ export const focusInput = z.object({
 
 export const reviewModeInput = z.object({ reviewMode: z.enum(REVIEW_MODES) });
 
+export const ideaInput = z.object({
+  thought: z.string().trim().min(3).max(280),
+  photoIds: z.array(z.string().max(40)).max(10),
+});
+
 export const helpRequestInput = createInsertSchema(helpRequests, { note: (field) => field.trim().min(1).max(500) }).pick({ note: true, isCallRequested: true });
 export type HelpRequestInput = z.infer<typeof helpRequestInput>;
 export type HelpRequest = Wire<typeof helpRequests.$inferSelect>;
@@ -66,6 +71,7 @@ export type StartRunInput = z.infer<typeof startRunInput>;
 export type AnswerInput = z.infer<typeof answerInput>;
 export type EditPieceInput = z.infer<typeof editPieceInput>;
 export type FocusInput = z.infer<typeof focusInput>;
+export type IdeaInput = z.infer<typeof ideaInput>;
 
 // Server shapes: the stored row plus what the server works out on read.
 export type BrandRecord = typeof brands.$inferSelect & { isLearned: boolean };

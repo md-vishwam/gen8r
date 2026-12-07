@@ -76,6 +76,21 @@ export function PhotoTile({ src, alt, verdict, reason }: { src: string; alt: str
   );
 }
 
+// A library photo the customer can choose. The ring and the tick together
+// say chosen, so it reads without relying on colour.
+export function PhotoPick({ src, label, picked, onPick }: { src: string; label: string; picked: boolean; onPick: () => void }) {
+  return (
+    <button type="button" aria-pressed={picked} aria-label={label} onClick={onPick} className={cn("relative aspect-square rounded-thumb bg-muted outline-none ring-offset-2 ring-offset-background focus-visible:ring-3 focus-visible:ring-ring/50", picked && "ring-3 ring-foreground")}>
+      <img src={src} alt="" className="size-full rounded-thumb object-cover" />
+      {picked && (
+        <span className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-positive text-primary-foreground">
+          <Check className="size-4" />
+        </span>
+      )}
+    </button>
+  );
+}
+
 export function Tick({ done, children }: { done: boolean; children: ReactNode }) {
   return (
     <li className="flex items-center gap-3">

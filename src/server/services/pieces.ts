@@ -1,10 +1,11 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
-import type { EditPieceInput, LookRecord, PieceRecord } from "@/core/contracts";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import type { EditPieceInput, IdeaInput, LookRecord, PhotoRecord, PieceRecord } from "@/core/contracts";
 import { getDb, type Db } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { newId } from "@/core/ids";
-import { deliveries, looks, pieces } from "@/core/schema";
+import { brands, deliveries, looks, pieces } from "@/core/schema";
 import { engine } from "@/engine";
+import type { BrandBrief, PieceDraft } from "@/engine/port";
 import { readyAt } from "@/engine/pace";
 import { entitlementsFor } from "../entitlements";
 import { logStep } from "../steps";
@@ -12,10 +13,13 @@ import { loadBrand } from "./brands";
 import { listPhotos } from "./photos";
 import { settleDeliveries } from "./publishing";
 
+type BrandRow = typeof brands.$inferSelect;
 type PieceRow = typeof pieces.$inferSelect;
 type LookRow = typeof looks.$inferSelect;
 
 const CAROUSEL_SLIDES = 4;
+// A carousel with its own frames adds a cover before them and a card after.
+const CAROUSEL_ENDS = 2;
 
 function lookView(row: LookRow, withMark: boolean): LookRecord {
   const version = `${row.updatedAt.getTime()}${withMark ? "m" : ""}`;
@@ -34,7 +38,8 @@ async function toViews(db: Db, rows: PieceRow[]): Promise<PieceRecord[]> {
     const pieceLooks = isReady ? allLooks.filter((look) => look.pieceId === row.id).map((look) => lookView(look, row.hasGen8rMark)) : [];
     const picked = pieceLooks.find((look) => look.isPicked) ?? pieceLooks[0];
     const version = `${row.updatedAt.getTime()}${row.hasGen8rMark ? "m" : ""}`;
-    const slideCount = row.kind === "carousel" ? CAROUSEL_SLIDES : (row.storyboard?.length ?? 0);
+    const frames = row.storyboard?.length ?? 0;
+    const slideCount = row.kind !== "carousel" ? frames : row.storyboard ? frames + CAROUSEL_ENDS : CAROUSEL_SLIDES;
     const slideUrls = isReady && row.kind !== "photo_post" ? Array.from({ length: slideCount }, (_, index) => `/api/v1/pieces/${row.id}/slides/${index}?v=${version}`) : [];
     const videoStatus = row.kind !== "reel" ? "none" : row.videoReadyAt && row.videoReadyAt.getTime() <= now ? "ready" : "rendering";
     const imageUrl = !isReady ? null : row.kind === "reel" ? (slideUrls[0] ?? null) : (picked?.imageUrl ?? null);
@@ -76,26 +81,34 @@ export async function makeSet(brandId: string, runNumber: number): Promise<Piece
 
   const brand = await loadBrand(brandId);
   const usable = (await listPhotos(brandId)).filter((photo) => photo.verdict === "usable");
-  const offers = brand.understood.find((item) => item.key === "offers")?.value ?? "";
-  const drafts = await engine.makeSet({
-    brand: { name: brand.name, category: brand.category, offers, voice: brand.voice, nextAction: brand.nextAction, primaryColor: brand.primaryColor, accentColor: brand.accentColor },
-    photoIds: usable.map((photo) => photo.id),
-    runNumber,
-  });
+  const drafts = await engine.makeSet({ brand: briefFor(brand), photoIds: usable.map((photo) => photo.id), runNumber });
+  await saveDrafts(db, brand, { runNumber, drafts, photos: usable, thought: null });
+  if (runNumber === 1) await logStep(db, brandId, "first_set_shown", { pieces: drafts.length });
+  return listPieces(brandId, runNumber);
+}
 
+function briefFor(brand: BrandRow): BrandBrief {
+  const offers = brand.understood.find((item) => item.key === "offers")?.value ?? "";
+  return { name: brand.name, category: brand.category, offers, voice: brand.voice, nextAction: brand.nextAction, primaryColor: brand.primaryColor, accentColor: brand.accentColor };
+}
+
+// Each draft is stored with the moment it becomes visible, one after another,
+// so the screen can show posts landing as the engine finishes them.
+async function saveDrafts(db: Db, brand: BrandRow, lot: { runNumber: number; drafts: PieceDraft[]; photos: PhotoRecord[]; thought: string | null }): Promise<void> {
   const hasGen8rMark = entitlementsFor(brand.plan).publishesWithMark;
   let elapsed = 0;
-  for (const draft of drafts) {
+  for (const draft of lot.drafts) {
     elapsed += draft.takesSeconds;
     const pieceId = newId("piece");
-    const lookRows = draft.looks.map((spec, index) => ({ id: newId("look"), brandId, pieceId, treatment: spec.treatment, spec, isPicked: index === 0 }));
+    const lookRows = draft.looks.map((spec, index) => ({ id: newId("look"), brandId: brand.id, pieceId, treatment: spec.treatment, spec, isPicked: index === 0 }));
     await db.insert(pieces).values({
       id: pieceId,
-      brandId,
+      brandId: brand.id,
       kind: draft.kind,
-      runNumber,
+      runNumber: lot.runNumber,
       caption: draft.caption,
-      photoId: usable[draft.photoIndex]?.id ?? null,
+      thought: lot.thought,
+      photoId: lot.photos[draft.photoIndex]?.id ?? null,
       storyboard: draft.storyboard,
       readyAt: readyAt(elapsed),
       videoReadyAt: draft.videoTakesSeconds ? readyAt(elapsed + draft.videoTakesSeconds) : null,
@@ -103,7 +116,27 @@ export async function makeSet(brandId: string, runNumber: number): Promise<Piece
     });
     if (lookRows.length > 0) await db.insert(looks).values(lookRows);
   }
-  if (runNumber === 1) await logStep(db, brandId, "first_set_shown", { pieces: drafts.length });
+}
+
+// Posts made from what the customer typed, on the photos they picked. With no
+// photos picked the engine gets the library, starting from a different photo
+// each time so two ideas do not open on the same picture.
+export async function makeFromIdea(brandId: string, input: IdeaInput): Promise<PieceRecord[]> {
+  const db = await getDb();
+  const brand = await loadBrand(brandId);
+  const [latest] = await db.select({ runNumber: pieces.runNumber }).from(pieces).where(eq(pieces.brandId, brandId)).orderBy(desc(pieces.runNumber)).limit(1);
+  const runNumber = (latest?.runNumber ?? 0) + 1;
+  if (runNumber > entitlementsFor(brand.plan).runsIncluded) throw new AppError("plan_required", "More posts are part of the plan");
+
+  const usable = (await listPhotos(brandId)).filter((photo) => photo.verdict === "usable");
+  const picked = input.photoIds.flatMap((id) => usable.filter((photo) => photo.id === id));
+  const start = (runNumber - 1) % Math.max(usable.length, 1);
+  const photos = picked.length > 0 ? picked : [...usable.slice(start), ...usable.slice(0, start)];
+  if (photos.length === 0) throw new AppError("invalid_input", "A photo is needed", "photoIds");
+
+  const drafts = await engine.makeFromThought({ brand: briefFor(brand), thought: input.thought, photoIds: photos.map((photo) => photo.id) });
+  await saveDrafts(db, brand, { runNumber, drafts, photos, thought: input.thought });
+  await logStep(db, brandId, "idea_given", { photos: picked.length, pieces: drafts.length });
   return listPieces(brandId, runNumber);
 }
 

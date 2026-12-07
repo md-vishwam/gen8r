@@ -6,8 +6,7 @@ import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import type { Brand, Piece } from "@/core/contracts";
-import { Button, Notice, PieceCard, Screen, Stack, Text } from "@/ui";
-import { FocusQuestion } from "./FocusQuestion";
+import { AskLink, Button, Notice, PieceCard, Screen, Stack, Surface, Text } from "@/ui";
 import { PieceMedia, pieceStatus } from "./PieceMedia";
 import { useIds, WhenLoaded } from "./shared";
 
@@ -30,9 +29,11 @@ export function HomeScreen() {
     <WhenLoaded state={state}>
       {({ brand, pieces }) => {
         const locked = brand.plan !== "paid";
-        const ready = pieces.filter((piece) => piece.status === "draft");
-        const coming = pieces.filter((piece) => piece.status === "approved");
-        const canApproveAll = ready.length > 0 && ready.every((piece) => piece.isReady);
+        const ready = newestFirst(pieces.filter((piece) => piece.status === "draft"));
+        const coming = newestFirst(pieces.filter((piece) => piece.status === "approved"));
+        const making = ready.some((piece) => !piece.isReady);
+        const canApproveAll = ready.length > 0 && !making;
+        const canAsk = !locked && !making;
 
         async function approve(pieceId?: string) {
           state.replace({ brand, pieces: await api.approve(brandId, pieceId) });
@@ -49,6 +50,10 @@ export function HomeScreen() {
                 <Button size="touch" onClick={() => approve()}>
                   {copy.approveAll}
                 </Button>
+              ) : canAsk ? (
+                <Button size="touch" render={<Link href={paths.idea(brandId)} />}>
+                  {copy.newIdea}
+                </Button>
               ) : undefined
             }
           >
@@ -64,7 +69,7 @@ export function HomeScreen() {
                   {copy.locked}
                 </Notice>
               ) : (
-                <FocusQuestion brand={brand} onSaved={(saved) => state.replace({ brand: saved, pieces })} />
+                <AskLink href={paths.idea(brandId)}>{copy.ask}</AskLink>
               )}
               <PieceList title={copy.ready} empty={copy.nothingReady} pieces={ready} onApprove={approve} />
               <PieceList title={copy.comingUp} empty={copy.nothingComing} pieces={coming} />
@@ -74,6 +79,11 @@ export function HomeScreen() {
       }}
     </WhenLoaded>
   );
+}
+
+// The latest lot of posts leads, in the order it was made.
+function newestFirst(pieces: Piece[]): Piece[] {
+  return [...pieces].sort((a, b) => b.runNumber - a.runNumber);
 }
 
 // One list on home. Posts waiting for a yes can be approved here; posts with
@@ -89,14 +99,27 @@ function PieceList({ title, empty, pieces, onApprove }: { title: string; empty: 
       {pieces.map((piece, index) => {
         const time = copy.slots[index % copy.slots.length];
         const status = onApprove ? pieceStatus(piece) : null;
+        const opensIdea = piece.thought !== null && pieces[index - 1]?.runNumber !== piece.runNumber;
         return (
-          <PieceCard key={piece.id} kind={words.kinds[piece.kind]} status={status?.label ?? time} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption}>
-            {onApprove && piece.isReady && (
-              <Button size="touch-inline" variant="secondary" onClick={() => onApprove(piece.id)}>
-                {copy.approve}
-              </Button>
+          <Stack key={piece.id} gap="md">
+            {opensIdea && (
+              <Surface tone="soft">
+                <Text role="caption" tone="muted">
+                  {copy.yourIdea}
+                </Text>
+                <Text role="label" clamp={3}>
+                  {piece.thought}
+                </Text>
+              </Surface>
             )}
-          </PieceCard>
+            <PieceCard kind={words.kinds[piece.kind]} status={status?.label ?? time} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption}>
+              {onApprove && piece.isReady && (
+                <Button size="touch-inline" variant="secondary" onClick={() => onApprove(piece.id)}>
+                  {copy.approve}
+                </Button>
+              )}
+            </PieceCard>
+          </Stack>
         );
       })}
     </Stack>

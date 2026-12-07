@@ -13,6 +13,7 @@ export const paths = {
   plan: (brandId: string) => `/b/${brandId}/plan`,
   home: (brandId: string) => `/b/${brandId}/home`,
   help: (brandId: string) => `/b/${brandId}/help`,
+  idea: (brandId: string) => `/b/${brandId}/idea`,
   steps: () => "/dev/steps",
   gallery: () => "/dev/gallery",
 };
