@@ -78,12 +78,12 @@ email:
 ```bash
 # .env
 RESEND_API_KEY=...
-EMAIL_FROM=Gen8r <hello@gen8r.ai>
 EMAIL_ALLOWLIST=you@example.com,other@example.com   # "*" sends to anyone
 ```
 
 Until `EMAIL_ALLOWLIST` is `*`, mail goes only to the addresses on it, so a
-test copy never writes to a stranger.
+test copy never writes to a stranger. Mail comes from `Gen8r <hello@gen8r.ai>`
+unless `EMAIL_FROM` says otherwise.
 
 The **Mock** button at the top of each screen changes how fast the pretend
 engine works and turns failures on: an unreadable website, rejected photos, a
@@ -154,7 +154,7 @@ Local work needs nothing: the database runs in-process and files go to
 | `DATABASE_URL` | Address of a hosted Postgres. The build brings it up to date before the app is built. |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Send files to Cloudflare R2. All four or none; they win over Vercel Blob. |
 | `APP_URL` | The site's own address, used in emailed links. Required in production. With `https://`, the session cookie is sent over https only. |
-| `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_ALLOWLIST` | Send email through Resend, to the allowlisted addresses only (`*` for anyone). |
+| `RESEND_API_KEY`, `EMAIL_ALLOWLIST` | Send email through Resend, to the allowlisted addresses only (`*` for anyone). `EMAIL_FROM` changes the sender. |
 | `GEN8R_DEV_TOOLS` | `on` shows the Mock panel and the step counts in a production build. Off by default there. |
 
 Behind a proxy, set `X-Real-IP` to the visitor's address and overwrite any
