@@ -51,6 +51,19 @@ DATABASE_URL=postgresql://...
 npm run db:migrate
 ```
 
+Files go to Cloudflare R2 when its four settings are in `.env`. The bucket
+stays private and the app serves every file itself.
+
+```bash
+# .env
+R2_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
+R2_BUCKET=<bucket name>
+R2_ACCESS_KEY_ID=...
+R2_SECRET_ACCESS_KEY=...
+
+npm run check:r2    # writes a small file, reads it back, never prints a key
+```
+
 The **Mock** button at the top of each screen changes how fast the pretend
 engine works and turns failures on: an unreadable website, rejected photos, a
 rejected publish.
@@ -118,6 +131,7 @@ Local work needs nothing: the database runs in-process and files go to
 | Setting | What it does |
 | --- | --- |
 | `DATABASE_URL` | Address of a hosted Postgres. The build brings it up to date before the app is built. |
+| `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Send files to Cloudflare R2. All four or none; they win over Vercel Blob. |
 | `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` | Either one sends files to Vercel Blob storage. Vercel sets them when a Blob store is connected. |
 | `BLOB_ACCESS` | Optional: `private` or `public`, matching how the store was created. Left out, the app finds out by trying. |
 
