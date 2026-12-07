@@ -1,5 +1,9 @@
-import { accountInput } from "@/core/contracts";
+import { keepInput } from "@/core/contracts";
+import { requestKeep } from "@/server/auth/links";
 import { defineRoute } from "@/server/route";
-import { createAccount } from "@/server/services/brands";
 
-export const POST = defineRoute({ input: accountInput, handler: ({ params, input }) => createAccount(params.brandId, input.accountEmail) });
+export const POST = defineRoute({
+  access: ({ brandId }) => brandId,
+  input: keepInput,
+  handler: ({ params, input, requester }) => requestKeep(params.brandId, input.email, requester),
+});

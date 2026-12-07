@@ -11,5 +11,5 @@ const scenarioInput = z
   })
   .partial();
 
-export const GET = defineRoute({ handler: async () => getScenario() });
-export const POST = defineRoute({ input: scenarioInput, handler: async ({ input }) => setScenario(input) });
+export const GET = defineRoute({ access: "dev", handler: async () => getScenario() });
+export const POST = defineRoute({ access: "dev", input: scenarioInput, handler: async ({ input }) => setScenario(input) });

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { MockControls } from "@/dev/MockControls";
+import { devToolsOn } from "@/server/settings";
 import { LookGate, Toaster } from "@/ui";
 import "./globals.css";
 
@@ -17,9 +18,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         <LookGate />
         {children}
-        <Suspense fallback={null}>
-          <MockControls />
-        </Suspense>
+        {devToolsOn() && (
+          <Suspense fallback={null}>
+            <MockControls />
+          </Suspense>
+        )}
         <Toaster position="top-center" />
       </body>
     </html>

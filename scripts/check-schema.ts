@@ -7,7 +7,8 @@ import * as schema from "../src/core/schema";
 
 const SOURCE_ROOT = join(process.cwd(), "src");
 const SCHEMA_FILE = join(SOURCE_ROOT, "core", "schema.ts");
-const TENANT_ROOT = "brands";
+// Brands are the tenant. An account sits above the brands it owns.
+const ABOVE_TENANT = new Set(["brands", "accounts"]);
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -31,7 +32,7 @@ for (const [exportName, table] of Object.entries(schema)) {
   if (!/^[a-z]+(_[a-z]+)*s$/.test(config.name)) at("table names are snake_case and plural");
   if (!keys.includes("id")) at("needs an id");
   if (!keys.includes("createdAt")) at("needs createdAt");
-  if (config.name !== TENANT_ROOT && !keys.includes("brandId")) at("needs brandId, so every row belongs to one brand");
+  if (!ABOVE_TENANT.has(config.name) && !keys.includes("brandId")) at("needs brandId, so every row belongs to one brand");
 
   const references = new Set(config.foreignKeys.flatMap((key) => key.reference().columns.map((column) => column.name)));
 

@@ -29,9 +29,18 @@ export class ApiError extends Error {
   }
 }
 
+// A signed-out visitor is sent to sign in, and brought back here afterwards.
+function toSignIn(): void {
+  if (typeof window === "undefined" || window.location.pathname.startsWith("/sign-in")) return;
+  const signIn = new URL("/sign-in", window.location.origin);
+  signIn.searchParams.set("next", window.location.pathname);
+  window.location.replace(signIn);
+}
+
 async function call<Data>(path: string, init?: RequestInit): Promise<Data> {
   const response = await fetch(`/api/v1${path}`, init);
   const body = await response.json().catch(() => null);
+  if (body?.error?.code === "signed_out") toSignIn();
   if (!response.ok || !body) {
     // A host that refuses an upload for its size answers in its own words.
     const fallback = response.status === 413 ? "too_large" : "internal";
@@ -78,7 +87,10 @@ export const api = {
   piece: (pieceId: string) => call<Piece>(`/pieces/${pieceId}`),
   pickLook: (pieceId: string, lookId: string) => send<Piece>("POST", `/pieces/${pieceId}/look`, { lookId }),
   editPiece: (pieceId: string, input: EditPieceInput) => send<Piece>("PATCH", `/pieces/${pieceId}`, input),
-  createAccount: (brandId: string, accountEmail: string) => send<Brand>("POST", `/brands/${brandId}/account`, { accountEmail }),
+  keep: (brandId: string, email: string) => send<{ sentTo: string }>("POST", `/brands/${brandId}/account`, { email }),
+  signIn: (email: string, returnTo?: string) => send<{ sentTo: string }>("POST", "/sign-in", { email, returnTo }),
+  confirmLink: (token: string) => send<{ next: string }>("POST", "/sign-in/confirm", { token }),
+  signOut: () => send<null>("POST", "/sign-out"),
   channels: (brandId: string) => call<ChannelLink[]>(`/brands/${brandId}/channels`),
   connect: (brandId: string, channel: Channel) => send<ChannelLink[]>("POST", `/brands/${brandId}/channels`, { channel }),
   publish: (pieceId: string, channel: Channel) => send<Piece>("POST", `/pieces/${pieceId}/publish`, { channel }),
