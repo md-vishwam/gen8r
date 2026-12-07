@@ -14,7 +14,8 @@
     "check": "npm run lint && npm run types && npm run check:schema && npm run check:comments",
     "new:screen": "node scripts/new-screen.mjs",
     "samples": "node scripts/make-samples.mjs",
-    "db:migrate": "tsx scripts/migrate.mts"
+    "db:migrate": "tsx scripts/migrate.mts",
+    "check:r2": "tsx scripts/check-r2.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -24,6 +25,7 @@
     "@gen8r/engines": "file:packages/engines",
     "@resvg/resvg-js": "^2.6.2",
     "@vercel/blob": "^2.9.0",
+    "aws4fetch": "^1.0.20",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
