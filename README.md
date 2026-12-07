@@ -1,31 +1,59 @@
-# Gen8r Prototype
+# Gen8r
 
-A working mock of the first-run path, built to test the stack picks before they are fixed:
-TypeScript, Next.js, Tailwind, shadcn/ui and Postgres, with a fake engine behind a real interface.
+Gen8r is a social media content generation platform. The user puts in their
+thought and Gen8r brings it alive for marketing.
+
+This repository is the clean rebuild. The older platform lives in
+`md-vishwam/instagrammer` and keeps running for existing customers.
+
+## Branches
+
+| Branch | What it holds |
+| --- | --- |
+| `main` | The app. Work that has been agreed, arriving by pull request. |
+| `prototype` | A place to try the experience on the pretend engine before it is agreed. Nothing in it talks to a real service. |
+
+## Where it stands
+
+The whole customer path runs end to end on a pretend engine, in the agreed
+look. Real parts replace the pretend ones one at a time, behind the same
+interface, so no screen, route or table changes when one is swapped.
+
+| Part | State |
+|---|---|
+| Screens, design values, components | Real |
+| Schema, migrations, API routes, validation | Real, on Postgres |
+| Look rendering (four looks, carousel slides, reel frames) | Real: resvg and sharp, bundled fonts |
+| The old platform's overlay renderer | Real, copied unchanged into `packages/engines` |
+| Business research, photo check, writing | Pretend, with real job durations |
+| Sign-in, reel video, publishing, payment | Pretend |
+
+The pretend engine stays after the real one arrives: tests and screen work
+run against it, so nothing is published or paid for by accident.
 
 ## Run it
 
 ```bash
 npm install
-npm run build && npm start      # or: npm run dev
+npm run dev
 ```
 
-Open http://localhost:3000 at phone width. The **Mock** button (top right) switches the fake
-engine between real time, 20x faster and instant, and turns failures on: an unreadable website,
-rejected photos, a rejected publish.
+Open http://localhost:3000 at phone width. With no settings the database runs
+in-process and files go to `.data/`; delete that folder to start clean.
 
-Data lives in `.data/` (an in-process Postgres and uploaded files). Delete the folder to start clean.
+To use a hosted database, put its address in a file named `.env` (git ignores
+it) and bring the database up to date:
 
-## What is real and what is fake
+```bash
+# .env
+DATABASE_URL=postgresql://...
 
-| Part | State |
-|---|---|
-| Screens, design tokens, components | Real |
-| Schema, migrations, API routes, validation | Real, on in-process Postgres |
-| Look rendering (four looks, carousel slides, reel frames) | Real: resvg and sharp, bundled fonts |
-| The old platform's overlay renderer | Real, copied unchanged into `packages/engines` |
-| Business research, photo check, copy writing | Fake, with real job durations |
-| Reel video, publishing, sign-in, payment | Fake |
+npm run db:migrate
+```
+
+The **Mock** button at the top of each screen changes how fast the pretend
+engine works and turns failures on: an unreadable website, rejected photos, a
+rejected publish.
 
 ## The ground rules, and what enforces each
 
