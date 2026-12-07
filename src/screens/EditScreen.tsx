@@ -1,0 +1,100 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { api } from "@/client/api";
+import { paths } from "@/client/paths";
+import { useLoaded } from "@/client/useLoaded";
+import { words } from "@/copy/words";
+import type { Brand, Piece } from "@/core/contracts";
+import { lookSvg } from "@/core/lookSvg";
+import type { LookSpec } from "@/core/shapes";
+import { Button, Choices, Field, LookPreview, Screen, Stack, Swatches, Text, TextArea, TextInput, toast } from "@/ui";
+import { PieceMedia } from "./PieceMedia";
+import { useIds, WhenLoaded } from "./shared";
+
+const INK = "#2A2420";
+const NO_EMPHASIS = "";
+
+async function loadEditor(brandId: string, pieceId: string) {
+  const [brand, piece, photos] = await Promise.all([api.brand(brandId), api.piece(pieceId), api.photos(brandId)]);
+  return { brand, piece, photoUrl: photos.find((photo) => photo.id === piece.photoId)?.url ?? null };
+}
+
+function emphasisOptions(headline: string) {
+  const unique = Array.from(new Set(headline.split(/\s+/).map((word) => word.replace(/[^\p{L}\p{N}]/gu, "")).filter((word) => word.length > 2)));
+  return [{ value: NO_EMPHASIS, label: words.edit.none }, ...unique.map((word) => ({ value: word, label: word }))];
+}
+
+function Editor({ brand, piece, photoUrl }: { brand: Brand; piece: Piece; photoUrl: string | null }) {
+  const router = useRouter();
+  const picked = piece.looks.find((look) => look.id === piece.pickedLookId) ?? null;
+  const [spec, setSpec] = useState<LookSpec | null>(picked?.spec ?? null);
+  const [caption, setCaption] = useState(piece.caption);
+  const [busy, setBusy] = useState(false);
+  const copy = words.edit;
+  const change = (patch: Partial<LookSpec>) => setSpec((current) => (current ? { ...current, ...patch } : current));
+
+  async function save() {
+    setBusy(true);
+    await api.editPiece(piece.id, { caption, spec: spec ?? undefined });
+    toast.success(copy.saved);
+    router.push(paths.set(brand.id));
+  }
+
+  return (
+    <Screen
+      title={copy.title}
+      lead={copy.lead}
+      back={{ href: paths.set(brand.id), label: words.common.backToSet }}
+      next={copy.next}
+      action={
+        <Button size="touch" disabled={busy || (spec !== null && !spec.headline.trim())} onClick={save}>
+          {copy.action}
+        </Button>
+      }
+    >
+      <Stack gap="lg">
+        {spec && photoUrl ? <LookPreview photoUrl={photoUrl} overlaySvg={lookSvg(spec, { withMark: piece.hasGen8rMark })} alt={words.kinds[piece.kind]} /> : <PieceMedia piece={piece} />}
+        {spec && (
+          <Stack gap="lg">
+            <Field label={copy.headline} example={copy.headlineExample} htmlFor="headline">
+              <TextInput id="headline" maxLength={60} value={spec.headline} onChange={(event) => change({ headline: event.target.value })} />
+            </Field>
+            <Stack gap="sm">
+              <Text role="label">{copy.emphasis}</Text>
+              <Choices label={copy.emphasis} size="compact" options={emphasisOptions(spec.headline)} value={spec.emphasis} onChange={(emphasis) => change({ emphasis })} />
+            </Stack>
+            <Stack gap="sm">
+              <Text role="label">{copy.color}</Text>
+              <Swatches label={copy.color} colors={[brand.primaryColor, brand.accentColor, INK]} value={spec.accentColor} onChange={(accentColor) => change({ accentColor })} />
+            </Stack>
+            <Stack gap="sm">
+              <Text role="label">{copy.placement}</Text>
+              <Choices label={copy.placement} options={[{ value: "top", label: copy.placements.top }, { value: "bottom", label: copy.placements.bottom }]} value={spec.placement} onChange={(placement) => change({ placement })} />
+            </Stack>
+            <Stack gap="sm">
+              <Text role="label">{copy.font}</Text>
+              <Choices label={copy.font} options={[{ value: "serif", label: copy.fonts.serif }, { value: "sans", label: copy.fonts.sans }]} value={spec.font} onChange={(font) => change({ font })} />
+            </Stack>
+            <Field label={copy.label} example={copy.labelExample} htmlFor="label">
+              <TextInput id="label" maxLength={40} value={spec.label} onChange={(event) => change({ label: event.target.value })} />
+            </Field>
+            <Field label={copy.subline} example={copy.sublineExample} htmlFor="subline">
+              <TextInput id="subline" maxLength={70} value={spec.subline} onChange={(event) => change({ subline: event.target.value })} />
+            </Field>
+          </Stack>
+        )}
+        <Field label={copy.caption} example={copy.captionExample} htmlFor="caption">
+          <TextArea id="caption" maxLength={600} value={caption} onChange={(event) => setCaption(event.target.value)} />
+        </Field>
+      </Stack>
+    </Screen>
+  );
+}
+
+export function EditScreen() {
+  const { brandId, pieceId } = useIds();
+  const state = useLoaded(() => loadEditor(brandId, pieceId));
+  return <WhenLoaded state={state}>{(loaded) => <Editor {...loaded} />}</WhenLoaded>;
+}

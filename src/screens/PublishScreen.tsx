@@ -1,0 +1,107 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { api } from "@/client/api";
+import { paths } from "@/client/paths";
+import { useLoaded } from "@/client/useLoaded";
+import { words } from "@/copy/words";
+import type { Channel } from "@/core/vocabulary";
+import { Button, Choices, Notice, Screen, Spinner, Stack, Text } from "@/ui";
+import { PieceMedia } from "./PieceMedia";
+import { TOTAL_STEPS, useIds, WhenLoaded } from "./shared";
+
+async function loadPublish(brandId: string, pieceId: string) {
+  const [piece, channels] = await Promise.all([api.piece(pieceId), api.channels(brandId)]);
+  return { piece, channels };
+}
+
+export function PublishScreen() {
+  const router = useRouter();
+  const { brandId, pieceId } = useIds();
+  const state = useLoaded(() => loadPublish(brandId, pieceId), { pollMs: 1000, until: (loaded) => loaded.piece.status !== "publishing" });
+  const [chosen, setChosen] = useState<Channel | null>(null);
+  const copy = words.publish;
+
+  return (
+    <WhenLoaded state={state}>
+      {({ piece, channels }) => {
+        const channel = chosen ?? channels[0]?.channel ?? null;
+        const channelName = channel ? words.connect.channels[channel] : "";
+        const status = piece.status;
+
+        async function post() {
+          if (!channel) return;
+          state.replace({ piece: await api.publish(pieceId, channel), channels });
+          state.reload();
+        }
+
+        const action =
+          status === "published" ? (
+            <Button size="touch" onClick={() => router.push(paths.plan(brandId))}>
+              {copy.done}
+            </Button>
+          ) : status === "publishing" ? (
+            <Button size="touch" disabled>
+              <Spinner className="text-primary-foreground" />
+              {words.set.publishing}
+            </Button>
+          ) : (
+            <Button size="touch" disabled={!channel} onClick={post}>
+              {status === "publish_failed" ? copy.retry : copy.action(channelName)}
+            </Button>
+          );
+
+        return (
+          <Screen
+            context={words.common.step(8, TOTAL_STEPS)}
+            progress={1}
+            title={copy.title}
+            lead={copy.lead}
+            back={{ href: paths.set(brandId), label: words.common.backToSet }}
+            next={status === "publishing" ? copy.next : undefined}
+            action={action}
+          >
+            <Stack gap="lg">
+              {status === "publishing" && <Notice>{copy.posting(channelName)}</Notice>}
+              {status === "published" && <Notice tone="positive">{copy.posted(channelName)}</Notice>}
+              {status === "publish_failed" && <Notice tone="danger">{copy.failed(channelName)}</Notice>}
+              <PieceMedia piece={piece} />
+              <Text tone="muted">{piece.hasGen8rMark ? `${piece.caption} ${copy.tag}` : piece.caption}</Text>
+              {channels.length > 1 && status !== "published" && (
+                <Stack gap="sm">
+                  <Text role="label">{copy.where}</Text>
+                  <Choices label={copy.where} options={channels.map((link) => ({ value: link.channel, label: words.connect.channels[link.channel] }))} value={channel} onChange={setChosen} />
+                </Stack>
+              )}
+              {channels.length === 0 && (
+                <Notice
+                  tone="caution"
+                  action={
+                    <Button size="touch-inline" variant="outline" render={<Link href={paths.connect(brandId)} />}>
+                      {words.connect.title}
+                    </Button>
+                  }
+                >
+                  {copy.needChannel}
+                </Notice>
+              )}
+              {piece.hasGen8rMark && status !== "published" && (
+                <Notice
+                  action={
+                    <Button size="sm" variant="link" className="justify-start px-0" render={<Link href={paths.plan(brandId)} />}>
+                      {words.set.removeMark}
+                    </Button>
+                  }
+                >
+                  {copy.markNotice}
+                </Notice>
+              )}
+            </Stack>
+          </Screen>
+        );
+      }}
+    </WhenLoaded>
+  );
+}

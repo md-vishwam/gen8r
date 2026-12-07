@@ -1,0 +1,169 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* The same font files the renderer draws with, under their real names, so a
+   preview in the browser matches the rendered image. */
+@font-face { font-family: "DM Sans"; font-weight: 400; font-display: swap; src: url("../../assets/fonts/DMSans-400.ttf") format("truetype"); }
+@font-face { font-family: "DM Sans"; font-weight: 500; font-display: swap; src: url("../../assets/fonts/DMSans-500.ttf") format("truetype"); }
+@font-face { font-family: "DM Sans"; font-weight: 700; font-display: swap; src: url("../../assets/fonts/DMSans-700.ttf") format("truetype"); }
+@font-face { font-family: "Instrument Serif"; font-weight: 400; font-style: normal; font-display: swap; src: url("../../assets/fonts/InstrumentSerif-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Instrument Serif"; font-weight: 400; font-style: italic; font-display: swap; src: url("../../assets/fonts/InstrumentSerif-Italic.ttf") format("truetype"); }
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Bricolage Grotesque Variable", "Trebuchet MS", sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --color-signal: var(--signal);
+  --color-signal-soft: var(--signal-soft);
+  --color-positive: var(--positive);
+  --color-caution: var(--caution);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-thumb: 12px;
+  --radius-picture: 14px;
+  --radius-panel: 16px;
+  --radius-card: 20px;
+}
+
+:root {
+  /* The five roles and their helpers. A theme changes these and nothing else.
+     Default light is here, Default dark below; My colour sets them from the
+     customer's colour (src/core/look.ts). */
+  --page: #ffffff;
+  --text: #000000;
+  --quiet: #595959;
+  --panel: #f1f1f1;
+  --action: #000000;
+  --action-text: #ffffff;
+  --line: #8c8c8c;
+  --hairline: #d9d9d9;
+  --problem: #b3261e;
+
+  /* The component library's own names, pointed at the roles. */
+  --background: var(--page);
+  --foreground: var(--text);
+  --card: var(--page);
+  --card-foreground: var(--text);
+  --popover: var(--page);
+  --popover-foreground: var(--text);
+  --primary: var(--action);
+  --primary-foreground: var(--action-text);
+  --secondary: var(--panel);
+  --secondary-foreground: var(--text);
+  --muted: var(--panel);
+  --muted-foreground: var(--quiet);
+  --accent: var(--panel);
+  --accent-foreground: var(--text);
+  --destructive: var(--problem);
+  --border: var(--hairline);
+  --input: var(--line);
+  --ring: var(--text);
+  --signal: var(--text);
+  --signal-soft: var(--panel);
+  --positive: var(--text);
+  --caution: var(--problem);
+  --radius: 1rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #000000;
+    --text: #ffffff;
+    --quiet: #b5b5b5;
+    --panel: #1e1e1e;
+    --action: #ffffff;
+    --action-text: #000000;
+    --line: #767676;
+    --hairline: #3a3a3a;
+    --problem: #ff8a80;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light dark;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-weight: 500;
+  }
+}
+
+/* Type styles. Screens choose one through <Text>; they never set a size. */
+@utility type-display {
+  font-size: 2.5rem;
+  line-height: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+@utility type-title {
+  font-size: 2rem;
+  line-height: 2.125rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+@utility type-heading {
+  font-size: 1.1875rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+}
+@utility type-body {
+  font-size: 1rem;
+  line-height: 1.375rem;
+  font-weight: 500;
+}
+@utility type-label {
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+@utility type-caption {
+  font-size: 0.875rem;
+  line-height: 1.125rem;
+  font-weight: 500;
+}
+/* The wordmark as gen8r.ai draws it, in one colour: mono type, the 8 larger
+   and bold. */
+@utility type-wordmark {
+  font-family: var(--font-mono);
+  font-size: 1.375rem;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+}
+@utility type-wordmark-eight {
+  font-size: 1.625rem;
+  font-weight: 700;
+}

@@ -1,0 +1,110 @@
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+import { brands, channels, deliveries, helpRequests, looks, photos, pieces, stepEvents } from "./schema";
+import { CHANNELS, FOCUSES, REVIEW_MODES } from "./vocabulary";
+
+// API inputs are picked from the table definitions, so a field is validated
+// under the name and type the schema gave it.
+
+const brandFields = createInsertSchema(brands, {
+  websiteUrl: (field) => field.trim().max(200),
+  oneLine: (field) => field.trim().max(200),
+});
+
+export const startRunInput = brandFields
+  .pick({ websiteUrl: true, oneLine: true })
+  .refine((value) => Boolean(value.websiteUrl || value.oneLine), {
+    message: "A website or one sentence is needed",
+    path: ["websiteUrl"],
+  });
+
+export const answerInput = brandFields
+  .pick({ audience: true, nextAction: true, voice: true, name: true })
+  .partial();
+
+export const confirmInput = z.object({ offers: z.string().trim().max(200).optional() });
+
+export const samplePhotosInput = z.object({
+  sampleNames: z.array(z.string().max(60)).min(1).max(10),
+});
+
+export const pickLookInput = z.object({ lookId: z.string() });
+
+const lookSpecFields = z.object({
+  label: z.string().trim().max(40),
+  headline: z.string().trim().min(1).max(60),
+  emphasis: z.string().trim().max(30),
+  subline: z.string().trim().max(70),
+  placement: z.enum(["top", "bottom"]),
+  font: z.enum(["serif", "sans"]),
+  accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+});
+
+export const editPieceInput = z.object({
+  caption: z.string().trim().max(600).optional(),
+  spec: lookSpecFields.partial().optional(),
+});
+
+export const accountInput = z.object({ accountEmail: z.email() });
+
+export const connectInput = z.object({ channel: z.enum(CHANNELS) });
+
+export const publishInput = z.object({ channel: z.enum(CHANNELS) });
+
+export const focusInput = z.object({
+  focus: z.enum(FOCUSES),
+  focusNote: z.string().trim().max(200).optional(),
+});
+
+export const reviewModeInput = z.object({ reviewMode: z.enum(REVIEW_MODES) });
+
+export const ideaInput = z.object({
+  thought: z.string().trim().min(3).max(280),
+  photoIds: z.array(z.string().max(40)).max(10),
+});
+
+export const helpRequestInput = createInsertSchema(helpRequests, { note: (field) => field.trim().min(1).max(500) }).pick({ note: true, isCallRequested: true });
+export type HelpRequestInput = z.infer<typeof helpRequestInput>;
+export type HelpRequest = Wire<typeof helpRequests.$inferSelect>;
+
+export type StartRunInput = z.infer<typeof startRunInput>;
+export type AnswerInput = z.infer<typeof answerInput>;
+export type EditPieceInput = z.infer<typeof editPieceInput>;
+export type FocusInput = z.infer<typeof focusInput>;
+export type IdeaInput = z.infer<typeof ideaInput>;
+
+// Server shapes: the stored row plus what the server works out on read.
+export type BrandRecord = typeof brands.$inferSelect & { isLearned: boolean };
+export type PhotoRecord = typeof photos.$inferSelect & { url: string };
+export type LookRecord = typeof looks.$inferSelect & { imageUrl: string };
+export type ChannelRecord = typeof channels.$inferSelect;
+export type DeliveryRecord = typeof deliveries.$inferSelect;
+export type StepEventRecord = typeof stepEvents.$inferSelect;
+export type PieceRecord = typeof pieces.$inferSelect & {
+  isReady: boolean;
+  videoStatus: "none" | "rendering" | "ready";
+  imageUrl: string | null;
+  slideUrls: string[];
+  pickedLookId: string | null;
+  looks: LookRecord[];
+  deliveries: DeliveryRecord[];
+};
+export type FunnelRecord = { step: string; brands: number }[];
+
+// What travels over the wire: the same shapes with dates as ISO strings.
+export type Wire<Value> = Value extends Date
+  ? string
+  : Value extends (infer Item)[]
+    ? Wire<Item>[]
+    : Value extends object
+      ? { [Key in keyof Value]: Wire<Value[Key]> }
+      : Value;
+
+export type Brand = Wire<BrandRecord>;
+export type Photo = Wire<PhotoRecord>;
+export type Look = Wire<LookRecord>;
+export type ChannelLink = Wire<ChannelRecord>;
+export type Delivery = Wire<DeliveryRecord>;
+export type StepEvent = Wire<StepEventRecord>;
+export type Piece = Wire<PieceRecord>;
+export type Funnel = Wire<FunnelRecord>;

@@ -1,0 +1,146 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { api } from "@/client/api";
+import { paths } from "@/client/paths";
+import { checkInTurn, NO_FAILURES, type PhotoFailures } from "@/client/photoJobs";
+import { shrinkPhoto } from "@/client/shrinkPhoto";
+import { useLoaded } from "@/client/useLoaded";
+import { words } from "@/copy/words";
+import type { Brand, Photo } from "@/core/contracts";
+import { Button, Field, Grid, Notice, PhotoPick, PhotoTile, Screen, Spinner, Stack, Text, TextArea } from "@/ui";
+import { PhotoFailureNotices } from "./PhotoFailureNotices";
+import { useIds, WhenLoaded } from "./shared";
+
+const SHORTEST_IDEA = 3;
+const LONGEST_IDEA = 280;
+const UPLOAD_BUDGET_MS = 60_000;
+
+async function loadIdea(brandId: string): Promise<{ brand: Brand; photos: Photo[] }> {
+  const [brand, photos] = await Promise.all([api.brand(brandId), api.photos(brandId)]);
+  return { brand, photos };
+}
+
+// The heart of the product: the customer says the thing in their own words,
+// points at the photos that go with it, and posts come back on home.
+export function IdeaScreen() {
+  const router = useRouter();
+  const { brandId } = useIds();
+  const state = useLoaded(() => loadIdea(brandId));
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [thought, setThought] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [checking, setChecking] = useState<string[]>([]);
+  const [failures, setFailures] = useState<PhotoFailures>(NO_FAILURES);
+  const [rejected, setRejected] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const copy = words.idea;
+
+  function toggle(photoId: string) {
+    setPicked((current) => (current.includes(photoId) ? current.filter((id) => id !== photoId) : [...current, photoId]));
+  }
+
+  // A photo added here is for this idea, so it arrives already picked.
+  async function addFiles(files: FileList | null, brand: Brand, already: Photo[]) {
+    const jobs = Array.from(files ?? []).map((file) => ({ run: async () => api.addPhoto(brandId, await shrinkPhoto(file)), preview: URL.createObjectURL(file) }));
+    setChecking(jobs.map((job) => job.preview));
+    setFailures(NO_FAILURES);
+    setRejected(0);
+    const result = await checkInTurn(jobs, already, UPLOAD_BUDGET_MS, (photos, remaining) => {
+      state.replace({ brand, photos });
+      setChecking(remaining.map((job) => job.preview));
+    });
+    const added = result.photos.filter((photo) => !already.some((known) => known.id === photo.id));
+    setPicked((current) => [...current, ...added.filter((photo) => photo.verdict === "usable").map((photo) => photo.id)]);
+    setRejected(added.filter((photo) => photo.verdict !== "usable").length);
+    setFailures(result.failures);
+    setChecking([]);
+  }
+
+  async function make() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await api.makeFromIdea(brandId, { thought: thought.trim(), photoIds: picked });
+      router.push(paths.home(brandId));
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <WhenLoaded state={state}>
+      {({ brand, photos }) => {
+        const back = { href: paths.home(brandId), label: copy.back };
+        if (brand.plan !== "paid") {
+          return (
+            <Screen context={copy.context} title={copy.title} back={back}>
+              <Notice
+                action={
+                  <Button size="touch-inline" render={<Link href={paths.plan(brandId)} />}>
+                    {copy.toPlan}
+                  </Button>
+                }
+              >
+                {copy.locked}
+              </Notice>
+            </Screen>
+          );
+        }
+
+        const usable = photos.filter((photo) => photo.verdict === "usable");
+        const working = checking.length > 0;
+        return (
+          <Screen
+            context={copy.context}
+            title={copy.title}
+            lead={copy.lead}
+            back={back}
+            next={copy.next}
+            action={
+              <Button size="touch" disabled={thought.trim().length < SHORTEST_IDEA || usable.length === 0 || working || busy} onClick={make}>
+                {busy && <Spinner className="text-primary-foreground" />}
+                {copy.action}
+              </Button>
+            }
+          >
+            <Stack gap="lg">
+              <Field label={copy.field} example={copy.example} htmlFor="idea">
+                <TextArea id="idea" autoFocus maxLength={LONGEST_IDEA} value={thought} onChange={(event) => setThought(event.target.value)} />
+              </Field>
+              <Stack gap="sm">
+                <Stack gap="xs">
+                  <Text role="heading" as="h2">
+                    {copy.photos}
+                  </Text>
+                  <Text tone="muted">{usable.length > 0 ? copy.photosHint : copy.noPhotos}</Text>
+                </Stack>
+                <Grid columns={4}>
+                  {usable.map((photo) => (
+                    <PhotoPick key={photo.id} src={photo.url} label={photo.fileName} picked={picked.includes(photo.id)} onPick={() => toggle(photo.id)} />
+                  ))}
+                  {checking.map((preview) => (
+                    <PhotoTile key={preview} src={preview} alt={words.photos.checking} verdict="checking" />
+                  ))}
+                </Grid>
+                <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(event) => addFiles(event.target.files, brand, photos)} />
+                <div>
+                  <Button size="touch-inline" variant="outline" disabled={working || busy} onClick={() => fileInput.current?.click()}>
+                    {copy.addPhotos}
+                  </Button>
+                </div>
+              </Stack>
+              <PhotoFailureNotices failures={failures} />
+              {rejected > 0 && <Notice tone="caution">{copy.rejected(rejected)}</Notice>}
+              {failed && <Notice tone="caution">{copy.failed}</Notice>}
+            </Stack>
+          </Screen>
+        );
+      }}
+    </WhenLoaded>
+  );
+}
