@@ -41,6 +41,8 @@ export const answerSchema = z.object({
 });
 export type Answer = z.infer<typeof answerSchema>;
 
+const LEADING_COLOURS = 3;
+
 const LABELS: Record<UnderstoodKey, string> = {
   name: "Business name",
   category: "What you do",
@@ -85,8 +87,9 @@ export function toUnderstanding(answer: Answer, reading: SiteReading | null, one
     ...(answer.moments?.value ? [verified("moments", answer.moments)] : []),
   ];
 
-  // Colours come from the site or from the category, never from the model's head.
-  const siteColours = (reading?.colours ?? []).map((colour) => colour.toUpperCase());
+  // Colours come from the site's leading few or from the category, never from
+  // the model's head: further down the list are widget and plugin colours.
+  const siteColours = (reading?.colours ?? []).slice(0, LEADING_COLOURS).map((colour) => colour.toUpperCase());
   const fallback = findCategory(`${answer.category.value} ${answer.category.industry}`);
   const onSite = (colour: string | null) => (colour && siteColours.includes(colour.toUpperCase()) ? colour.toUpperCase() : null);
   const primaryColor = onSite(answer.primaryColor) ?? siteColours[0] ?? fallback.primaryColor;

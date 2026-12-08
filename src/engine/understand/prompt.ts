@@ -49,7 +49,7 @@ export function buildPrompt(reading: SiteReading | null, oneLine: string | null)
     if (reading.name) parts.push(`Name in the site's own markup: ${reading.name}`);
     const card = Object.entries(reading.business).filter(([, value]) => value);
     if (card.length > 0) parts.push(`Business details the site publishes:\n${card.map(([key, value]) => `- ${key}: ${value}`).join("\n")}`);
-    if (reading.colours.length > 0) parts.push(`Site colours, most deliberate first: ${reading.colours.join(", ")}`);
+    if (reading.colours.length > 0) parts.push(`Site colours, most deliberate first: ${reading.colours.slice(0, 3).join(", ")}`);
     for (const page of reading.pages) parts.push(`--- Page ${page.url} (${page.title})\n${page.text}`);
   } else {
     parts.push("There is no readable website. Work from the owner's sentence, and mark everything not in it as assumed.");
