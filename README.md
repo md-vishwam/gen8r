@@ -87,6 +87,23 @@ Until `EMAIL_ALLOWLIST` is `*`, mail goes only to the addresses on it, so a
 test copy never writes to a stranger. Mail comes from `Gen8r <hello@gen8r.ai>`
 unless `EMAIL_FROM` says otherwise.
 
+The two forms that send email, "Keep your set" and "Sign in", run a Cloudflare
+Turnstile check when they are sent, so a bot cannot use them to mail strangers
+from our domain. Most people never see it; someone Cloudflare is unsure about
+gets a box to tick under the email field. Without keys the check is skipped,
+which is safe only while the allowlist keeps mail to our own addresses: a
+production copy with `EMAIL_ALLOWLIST=*` and no secret refuses to send links.
+
+```bash
+# .env — Cloudflare's test keys, which pass on any address including localhost
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+```
+
+The site key is built into the page, so set it before `next build`. If
+Cloudflare cannot be reached the request goes through, and the per-address and
+per-requester limits still hold.
+
 The **Mock** button at the top of each screen changes how fast the pretend
 engine works and turns failures on: an unreadable website, rejected photos, a
 rejected publish.
@@ -157,6 +174,7 @@ Local work needs nothing: the database runs in-process and files go to
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Send files to Cloudflare R2. All four or none; they win over Vercel Blob. |
 | `APP_URL` | The site's own address, used in emailed links. Required in production. With `https://`, the session cookie is sent over https only. |
 | `RESEND_API_KEY`, `EMAIL_ALLOWLIST` | Send email through Resend, to the allowlisted addresses only (`*` for anyone). `EMAIL_FROM` changes the sender. |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | The Cloudflare Turnstile widget's keys, for the bot check on the two email forms. Required in production once `EMAIL_ALLOWLIST` is `*`. The site key is read at build time. |
 | `POSTPROXY_API_KEY`, `POSTPROXY_PROFILES` | Publish for real through Postproxy. `POSTPROXY_PROFILES` lists the only accounts this copy may post to, as `instagram=<profile id>`. Without both, publishing is pretend. |
 | `GEN8R_DEV_TOOLS` | `on` shows the Mock panel and the step counts in a production build. Off by default there. |
 

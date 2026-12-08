@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/client/api";
 import { paths } from "@/client/paths";
+import { useHumanCheck } from "@/client/useHumanCheck";
 import { words } from "@/copy/words";
 import { Button, Field, Row, Screen, Spinner, Stack, Text, TextInput } from "@/ui";
 import { TOTAL_STEPS, useIds } from "./shared";
@@ -18,6 +19,7 @@ export function KeepScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const copy = words.keep;
+  const { slot: checkSlot, token: humanCheck } = useHumanCheck();
 
   // Once the link is tapped on this device the brand has an account, and the
   // next step opens here without the customer coming back to do anything.
@@ -40,10 +42,16 @@ export function KeepScreen() {
     setBusy(true);
     setError(null);
     try {
-      const result = await api.keep(brandId, email.trim());
+      const humanToken = await humanCheck().catch(() => {
+        throw new ApiError("not_human", "The check did not finish");
+      });
+      const result = await api.keep(brandId, email.trim(), humanToken);
       setSentTo(result.sentTo);
     } catch (failure) {
-      setError(failure instanceof ApiError && failure.code === "rate_limited" ? copy.limited : copy.invalid);
+      const code = failure instanceof ApiError ? failure.code : null;
+      if (code === "rate_limited") setError(copy.limited);
+      else if (code === "not_human") setError(copy.notHuman);
+      else setError(copy.invalid);
     } finally {
       setBusy(false);
     }
@@ -92,6 +100,7 @@ export function KeepScreen() {
         <Field label={copy.email} example={copy.emailExample} error={error} htmlFor="email">
           <TextInput id="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={email} onChange={(event) => setEmail(event.target.value)} />
         </Field>
+        <div ref={checkSlot} className="empty:hidden" />
       </Stack>
     </Screen>
   );
