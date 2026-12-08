@@ -12,7 +12,7 @@ import { logStep } from "../steps";
 type BrandRow = typeof brands.$inferSelect;
 
 // What the Learn screen counts down against before the answer is in.
-const EXPECTED_SECONDS = 30;
+const EXPECTED_SECONDS = 20;
 // Shown until the real answer lands, never as an answer.
 const WAITING_COLOURS = { primaryColor: "#1F2937", accentColor: "#9CA3AF" };
 
@@ -101,32 +101,30 @@ export async function answer(brandId: string, input: AnswerInput): Promise<Brand
   return view(await patchBrand(brandId, input));
 }
 
-// A correction is the customer's own word, so it is marked as given by them.
+// A correction is the owner's own word, so it is marked as given by them.
 export async function correctUnderstood(brandId: string, input: CorrectInput): Promise<BrandRecord> {
   const db = await getDb();
   const current = await loadBrand(brandId);
   if (current.understoodAt === null) throw new AppError("not_ready", "Still learning the business");
   const others = current.understood.filter((item) => item.key !== input.key);
   const label = current.understood.find((item) => item.key === input.key)?.label ?? input.key;
-  const understood = [...others, { key: input.key, label, value: input.value, basis: "found" as const }];
+  const understood = [...others, { key: input.key, label, value: input.value, basis: "given" as const }];
   const renamed = input.key === "name" ? { name: input.value } : input.key === "category" ? { category: input.value } : {};
   const row = await patchBrand(brandId, { understood, ...renamed });
   await logStep(db, brandId, "understanding_corrected", { key: input.key });
   return view(row);
 }
 
-// With nothing left to ask, the second pass starts as soon as the owner agrees.
 export async function confirmUnderstanding(brandId: string): Promise<BrandRecord> {
   const db = await getDb();
   const current = view(await loadBrand(brandId));
   if (!current.isLearned) throw new AppError("not_ready", "Still learning the business");
   const row = await patchBrand(brandId, { isUnderstandingConfirmed: true });
   await logStep(db, brandId, "brand_learned", { source: current.understandingSource, questions: current.followUps.length });
-  if (current.followUps.length === 0) after(() => refine(db, brandId));
   return view(row);
 }
 
-// Skipping sends no answers; either way the second pass then runs.
+// The end of the questions step, answered or skipped: the second pass runs.
 export async function answerFollowUps(brandId: string, input: FollowUpsInput): Promise<BrandRecord> {
   const db = await getDb();
   const current = await loadBrand(brandId);

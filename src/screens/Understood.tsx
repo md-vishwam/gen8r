@@ -22,6 +22,7 @@ export function Understood({ brand, onCorrect }: UnderstoodProps) {
   const [saving, setSaving] = useState(false);
   const copy = words.learn;
   const byKey = new Map(brand.understood.map((item) => [item.key, item]));
+  const fromWebsite = brand.understandingSource !== "one_line";
   const shown = UNDERSTOOD_KEYS.filter((key) => CORE_KEYS.has(key) || byKey.get(key)?.value);
 
   function start(key: UnderstoodKey) {
@@ -57,7 +58,7 @@ export function Understood({ brand, onCorrect }: UnderstoodProps) {
                 </Text>
                 {item?.value && (
                   <Text role="caption" tone={item.basis === "assumed" ? "caution" : "positive"}>
-                    {item.basis === "assumed" ? copy.assumed : copy.found}
+                    {item.basis === "found" ? copy.basis.found(fromWebsite) : copy.basis[item.basis]}
                   </Text>
                 )}
               </Row>

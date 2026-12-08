@@ -8,12 +8,9 @@ import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import type { Brand } from "@/core/contracts";
 import type { UnderstoodKey } from "@/core/vocabulary";
-import { Button, Choices, Notice, Screen, Stack, Text, Tick } from "@/ui";
+import { Button, Notice, PageBeingRead, Screen, Stack, Tick } from "@/ui";
 import { TOTAL_STEPS, useIds, WhenLoaded } from "./shared";
 import { Understood } from "./Understood";
-
-type QuestionKey = keyof typeof words.learn.questions;
-const QUESTION_KEYS: QuestionKey[] = ["audience", "nextAction", "voice"];
 
 // The last tick waits for the real answer, however long the estimate said.
 const WAITING_CAP = 0.7;
@@ -25,18 +22,28 @@ function readingProgress(brand: Brand): number {
   return brand.understoodAt ? elapsed : Math.min(elapsed, WAITING_CAP);
 }
 
-function Questions({ brand, onAnswer }: { brand: Brand; onAnswer: (key: QuestionKey, value: string) => void }) {
+// The address as people say it: no scheme, no "www", no trailing slash.
+function plainAddress(websiteUrl: string | null): string | null {
+  return websiteUrl ? websiteUrl.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "") : null;
+}
+
+// Nothing to tap while the business is read, so nothing moves under a finger
+// when the answer lands. Questions come on the next screen.
+function Reading({ brand }: { brand: Brand }) {
+  const copy = words.learn;
+  const address = plainAddress(brand.websiteUrl);
+  const lines = copy.reading(Boolean(address));
+  const progress = readingProgress(brand);
   return (
     <Stack gap="lg">
-      {QUESTION_KEYS.map((key) => {
-        const question = words.learn.questions[key];
-        return (
-          <Stack gap="sm" key={key}>
-            <Text role="label">{question.label}</Text>
-            <Choices label={question.label} options={question.options.map((option) => ({ value: option, label: option }))} value={brand[key]} onChange={(value) => onAnswer(key, value)} />
-          </Stack>
-        );
-      })}
+      <PageBeingRead address={address ?? brand.oneLine ?? ""} />
+      <ul className="flex flex-col gap-3" aria-live="polite">
+        {lines.map((line, index) => (
+          <Tick key={line} done={progress > (index + 1) / (lines.length + 1)}>
+            {line}
+          </Tick>
+        ))}
+      </ul>
     </Stack>
   );
 }
@@ -48,53 +55,45 @@ export function LearnScreen() {
   const [busy, setBusy] = useState(false);
   const copy = words.learn;
 
-  async function answerQuestion(key: QuestionKey, value: string) {
-    state.replace(await api.answer(brandId, { [key]: value }));
-  }
-
   async function correct(key: UnderstoodKey, value: string) {
     state.replace(await api.correct(brandId, { key, value }));
   }
 
   async function confirm() {
     setBusy(true);
-    const confirmed = await api.confirm(brandId);
-    router.push(confirmed.followUps.length > 0 ? paths.followUps(brandId) : paths.photos(brandId));
+    await api.confirm(brandId);
+    router.push(paths.followUps(brandId));
   }
 
   return (
     <WhenLoaded state={state}>
       {(brand) => {
-        const progress = readingProgress(brand);
+        const address = plainAddress(brand.websiteUrl);
+        if (!brand.isLearned) {
+          return (
+            <Screen context={words.common.step(2, TOTAL_STEPS)} progress={1.5 / TOTAL_STEPS} title={copy.titleWaiting(Boolean(address))} lead={copy.leadWaiting(address)}>
+              <Reading brand={brand} />
+            </Screen>
+          );
+        }
         return (
           <Screen
             context={words.common.step(2, TOTAL_STEPS)}
             progress={2 / TOTAL_STEPS}
-            title={brand.isLearned ? copy.titleDone(brand.name) : copy.titleWaiting}
-            lead={brand.isLearned ? copy.leadDone : copy.leadWaiting}
+            title={copy.titleDone(brand.name)}
+            lead={copy.leadDone}
             next={copy.next}
             action={
-              <Button size="touch" disabled={!brand.isLearned || busy} onClick={confirm}>
-                {brand.isLearned ? copy.action : copy.actionWaiting}
+              <Button size="touch" disabled={busy} onClick={confirm}>
+                {copy.action}
               </Button>
             }
           >
-            {brand.isLearned ? (
-              <Stack gap="lg">
-                {brand.understandingSource === "similar_businesses" && <Notice tone="caution">{copy.guessNotice}</Notice>}
-                {brand.understandingSource === "one_line" && <Notice>{copy.sentenceNotice}</Notice>}
-                <Understood brand={brand} onCorrect={correct} />
-              </Stack>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {copy.reading.map((line, index) => (
-                  <Tick key={line} done={progress > (index + 1) / (copy.reading.length + 1)}>
-                    {line}
-                  </Tick>
-                ))}
-              </ul>
-            )}
-            <Questions brand={brand} onAnswer={answerQuestion} />
+            <Stack gap="lg">
+              {brand.understandingSource === "similar_businesses" && <Notice tone="caution">{copy.guessNotice}</Notice>}
+              {brand.understandingSource === "one_line" && <Notice>{copy.sentenceNotice}</Notice>}
+              <Understood brand={brand} onCorrect={correct} />
+            </Stack>
           </Screen>
         );
       }}

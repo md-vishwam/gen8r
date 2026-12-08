@@ -4,18 +4,22 @@
 import { AUDIENCES, NEXT_ACTIONS, VOICES } from "@/core/vocabulary";
 
 export const learnWords = {
-  titleWaiting: "Reading about your business",
-  leadWaiting: "About 30 seconds. Three quick taps while you wait help us sound like you.",
+  titleWaiting: (fromWebsite: boolean) => (fromWebsite ? "Reading your website" : "Reading what you told us"),
+  leadWaiting: (address: string | null) =>
+    address ? `We're reading ${address} to understand your business. It takes about 20 seconds.` : "We're working out your business from your sentence. It takes about 20 seconds.",
   titleDone: (name: string) => `Is this ${name}?`,
   leadDone: "Check what we understood. Tap anything that is wrong.",
-  reading: ["Reading what you gave us", "Working out what you sell", "Picking up how you talk"],
+  reading: (fromWebsite: boolean) => [fromWebsite ? "Reading your pages" : "Reading your sentence", "Working out what you sell", "Picking up how you talk"],
   questions: {
     audience: { label: "Who do you mostly sell to?", options: AUDIENCES },
     nextAction: { label: "What should people do after a post?", options: NEXT_ACTIONS },
     voice: { label: "How should you sound?", options: VOICES },
   },
-  found: "From what you gave us",
-  assumed: "Our guess. Please check",
+  basis: {
+    found: (fromWebsite: boolean) => (fromWebsite ? "Based on your website" : "Based on what you told us"),
+    assumed: "Our guess. Please check",
+    given: "You told us",
+  },
   change: "Change",
   add: "Add",
   done: "Done",
@@ -31,17 +35,19 @@ export const learnWords = {
   guessNotice: "Your website was hard to read, so parts of this are a guess from similar businesses. Fix anything that is wrong.",
   sentenceNotice: "We worked from your sentence and from similar businesses. Add your name and fix anything that is wrong.",
   action: "Yes, that is us",
-  actionWaiting: "Still reading",
-  next: "Next: add a photo. One is enough.",
+  next: "Next: a few quick questions.",
 };
 
 export const followUpWords = {
-  title: (fromWebsite: boolean) => (fromWebsite ? "A few things your website didn't say" : "A few quick questions"),
-  lead: "Tap the closest answer, or skip any you'd rather not. It helps your posts sound like you.",
+  count: (index: number, total: number) => `Question ${index} of ${total}`,
+  picked: "We picked this from what we read. Tap another if it's wrong.",
+  open: "Your website didn't say.",
   other: "Something else",
   otherLabel: "Your answer",
   otherExample: "A few words is plenty",
-  action: "Continue",
-  skip: "Skip these",
-  next: "Next: add a photo. One is enough.",
+  next: "Next",
+  finish: "Continue",
+  skip: "Skip",
+  back: "Back",
+  after: "Next: add a photo. One is enough.",
 };

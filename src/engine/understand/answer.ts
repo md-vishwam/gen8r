@@ -62,6 +62,11 @@ export function plain(value: string): string {
     .trim();
 }
 
+// Shown as a line on its own, so it starts like a sentence.
+function sentenceCase(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
 export function corpus(reading: SiteReading | null, oneLine: string | null): string {
   const parts = [oneLine ?? "", reading?.name ?? "", ...Object.values(reading?.business ?? {}).map((value) => value ?? ""), ...(reading?.pages ?? []).map((page) => `${page.title}\n${page.text}`)];
   return ` ${plain(parts.join(" \n "))} `;
@@ -76,11 +81,11 @@ export function toUnderstanding(answer: Answer, reading: SiteReading | null, one
   const material = corpus(reading, oneLine);
   const verified = (key: UnderstoodKey, item: z.infer<typeof claim>): UnderstoodItem => {
     const found = item.basis === "found" && (isQuoted(item.evidence, material) || (key === "name" && material.includes(` ${plain(item.value)} `)));
-    return { key, label: LABELS[key], value: item.value, basis: found ? "found" : "assumed" };
+    return { key, label: LABELS[key], value: key === "name" ? item.value : sentenceCase(item.value), basis: found ? "found" : "assumed" };
   };
   const understood: UnderstoodItem[] = [
     verified("name", answer.name),
-    { key: "category", label: LABELS.category, value: answer.category.value, basis: source === "website" ? "found" : "assumed" },
+    { key: "category", label: LABELS.category, value: sentenceCase(answer.category.value), basis: source === "website" ? "found" : "assumed" },
     verified("offers", answer.offers),
     verified("place", answer.place),
     ...(answer.difference?.value ? [verified("difference", answer.difference)] : []),
