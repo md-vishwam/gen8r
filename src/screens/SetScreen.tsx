@@ -9,7 +9,7 @@ import { words } from "@/copy/words";
 import type { Piece } from "@/core/contracts";
 import { Button, Notice, PieceCard, Row, Screen, Stack, Text } from "@/ui";
 import { PieceMedia, pieceStatus } from "./PieceMedia";
-import { TOTAL_STEPS, useIds, WhenLoaded } from "./shared";
+import { pieceAnchor, TOTAL_STEPS, useIds, useJumpToPost, WhenLoaded } from "./shared";
 
 async function loadSet(brandId: string) {
   const [brand, pieces, steps] = await Promise.all([api.brand(brandId), api.pieces(brandId, 1), api.brandSteps(brandId)]);
@@ -29,6 +29,7 @@ export function SetScreen() {
   const router = useRouter();
   const { brandId } = useIds();
   const state = useLoaded(() => loadSet(brandId), { pollMs: 2000, until: (loaded) => !loaded.pieces.some(isSettling) });
+  useJumpToPost(state.value !== null);
   const copy = words.set;
 
   return (
@@ -65,7 +66,7 @@ export function SetScreen() {
               {pieces.map((piece) => {
                 const status = pieceStatus(piece);
                 return (
-                  <PieceCard key={piece.id} kind={words.kinds[piece.kind]} status={status?.label} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption}>
+                  <PieceCard key={piece.id} id={pieceAnchor(piece.id)} kind={words.kinds[piece.kind]} status={status?.label} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption}>
                     <Row wrap>
                       {piece.kind !== "reel" && !hasGoneOut(piece) && (
                         <Button size="touch-inline" variant="outline" render={<Link href={paths.looks(brandId, piece.id)} />}>

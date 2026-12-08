@@ -45,11 +45,13 @@ export function Slide({ children }: { children: ReactNode }) {
   return <div className="w-[82%] shrink-0 snap-center">{children}</div>;
 }
 
-type PieceCardProps = { kind: string; status?: string; statusTone?: "muted" | "positive" | "caution" | "danger" | "signal"; media: ReactNode; caption?: string; children?: ReactNode };
+type PieceCardProps = {
+  // Lets a screen send someone straight back to this post.
+  id?: string; kind: string; status?: string; statusTone?: "muted" | "positive" | "caution" | "danger" | "signal"; media: ReactNode; caption?: string; children?: ReactNode };
 
-export function PieceCard({ kind, status, statusTone = "muted", media, caption, children }: PieceCardProps) {
+export function PieceCard({ id, kind, status, statusTone = "muted", media, caption, children }: PieceCardProps) {
   return (
-    <article className="flex flex-col gap-3">
+    <article id={id} className="flex scroll-mt-24 flex-col gap-3">
       {media}
       <div className="flex flex-col">
         <Text role="heading" as="h2">

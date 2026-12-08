@@ -9,6 +9,7 @@ export function PhotoFailureNotices({ failures }: { failures: PhotoFailures }) {
     <>
       {failures.tooLarge > 0 && <Notice tone="caution">{copy.tooLarge(failures.tooLarge)}</Notice>}
       {failures.unreadable > 0 && <Notice tone="caution">{copy.unreadable(failures.unreadable)}</Notice>}
+      {failures.tooMany > 0 && <Notice tone="caution">{copy.tooMany(failures.tooMany)}</Notice>}
       {failures.notSent > 0 && <Notice tone="caution">{copy.notSent(failures.notSent)}</Notice>}
     </>
   );

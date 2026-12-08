@@ -6,13 +6,14 @@ import { ApiError } from "./api";
 // reason the screen can explain.
 
 export type PhotoJob = { run: () => Promise<Photo>; preview: string };
-export type PhotoFailures = { unreadable: number; tooLarge: number; notSent: number };
+export type PhotoFailures = { unreadable: number; tooLarge: number; tooMany: number; notSent: number };
 
-export const NO_FAILURES: PhotoFailures = { unreadable: 0, tooLarge: 0, notSent: 0 };
+export const NO_FAILURES: PhotoFailures = { unreadable: 0, tooLarge: 0, tooMany: 0, notSent: 0 };
 
 function reasonFor(error: unknown): keyof PhotoFailures {
   if (error instanceof ApiError && error.code === "unreadable_photo") return "unreadable";
   if (error instanceof ApiError && error.code === "too_large") return "tooLarge";
+  if (error instanceof ApiError && error.code === "too_many_photos") return "tooMany";
   return "notSent";
 }
 
