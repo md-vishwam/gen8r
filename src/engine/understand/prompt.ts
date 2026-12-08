@@ -75,7 +75,11 @@ const REFINE_SHAPE = `Return exactly this JSON shape:
 export function buildRefinePrompt(reading: SiteReading | null, input: RefineInput): string {
   const checked = input.understood.map((item) => `- ${item.label}: ${item.value}${item.basis === "found" ? "" : " (our guess, not corrected)"}`);
   const answered = input.followUps.filter((item) => item.answer).map((item) => `- ${item.question} ${item.answer}`);
-  const choices = Object.entries(input.choices).filter(([, value]) => value).map(([key, value]) => `- ${key}: ${value}`);
+  const choices = [
+    input.choices.audience && `- Sells mostly to: ${input.choices.audience}`,
+    input.choices.nextAction && `- After seeing a post, customers should: ${input.choices.nextAction}`,
+    input.choices.voice && `- Wants to sound: ${input.choices.voice}`,
+  ].filter(Boolean);
   const parts = ["You read this business once and the owner has checked what you wrote. Now write the final brief.", `What the owner has checked:\n${checked.join("\n")}`];
   if (answered.length > 0) parts.push(`The owner's own answers:\n${answered.join("\n")}`);
   if (choices.length > 0) parts.push(`The owner's quick choices:\n${choices.join("\n")}`);
@@ -85,7 +89,7 @@ export function buildRefinePrompt(reading: SiteReading | null, input: RefineInpu
 - The owner's corrections and answers override the website wherever they differ.
 - Never invent facts: no years, awards, prices, numbers, locations or reviews the material and answers do not state.
 - Proof is what the business publicly claims, so its evidence must be copied exactly from the website. The owner's answers shape everything else; they are not proof.
-- Goals come only from the owner's own words. Let them steer the themes.
+- Goals come only from "The owner's own answers", never from the quick choices or the website. Let them steer the themes.
 - Themes are what this business would genuinely post about, not generic marketing advice.`;
   return `${parts.join("\n\n")}\n\n${rules}\n\n${REFINE_SHAPE}`;
 }
