@@ -46,6 +46,7 @@ const agent = new Agent({ connect: { lookup: publicLookup as never }, headersTim
 
 export function websiteUrl(raw: string): URL {
   const trimmed = raw.trim();
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) && !/^https?:\/\//i.test(trimmed)) throw new SiteRefused("Only web addresses can be read");
   const url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
   checkUrl(url);
   return url;
@@ -84,6 +85,9 @@ export async function safeFetch(start: URL, accept: RegExp, maxBytes: number): P
       redirect: "manual",
       headers: { "User-Agent": USER_AGENT, Accept: "text/html,text/css;q=0.9,*/*;q=0.5" },
       signal: AbortSignal.timeout(WAIT_MS),
+    }).catch((error: Error) => {
+      // A refusal from the address check arrives wrapped; say it plainly.
+      throw error.cause instanceof SiteRefused ? error.cause : error;
     });
     const location = response.headers.get("location");
     if (response.status >= 300 && response.status < 400 && location) {

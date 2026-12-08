@@ -7,6 +7,12 @@ import type { CheerioAPI } from "cheerio";
 export type BrandKit = { name: string | null; logoUrl: string | null; colours: string[]; fonts: { headline: string | null; body: string | null } };
 
 const ICON_FONTS = /material|fontawesome|font awesome|fa-|dashicons|glyphicons|icomoon|feather|eicons|elementor/i;
+// Colours website themes ship with: WordPress, Astra and Elementor defaults.
+// A site that never changed them did not choose them, so they say nothing.
+const THEME_DEFAULTS = new Set([
+  "#007CBA", "#006BA1", "#005A87", "#0693E3", "#9B51E0", "#CF2E2E", "#FF6900", "#FCB900", "#7BDCB5", "#00D084", "#8ED1FC", "#F78DA7",
+  "#0274BE", "#046BD2", "#045CB4", "#1E293B", "#334155", "#475569", "#6EC1E4", "#54595F", "#61CE70", "#4054B2", "#23A455",
+]);
 const GENERIC_FONTS = /^(inherit|initial|sans-serif|serif|monospace|system-ui|-apple-system|blinkmacsystemfont|arial|helvetica|times new roman|georgia|verdana|tahoma|segoe ui|roboto)$/i;
 
 // The <title> is usually "Brand | Page" or "Brand - Tagline": keep the brand.
@@ -89,10 +95,10 @@ export function brandColours($: CheerioAPI, css: string): string[] {
   const inline = $("[style]").map((_, element) => $(element).attr("style") ?? "").get().join("\n");
   for (const match of `${css}\n${inline}`.matchAll(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g)) {
     const hex = expand(`#${match[1]}`);
-    if (!isGrey(hex)) counts.set(hex, (counts.get(hex) ?? 0) + 1);
+    if (!isGrey(hex) && !THEME_DEFAULTS.has(hex)) counts.set(hex, (counts.get(hex) ?? 0) + 1);
   }
   const frequent = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([hex]) => hex);
-  return [...new Set([...named.filter((hex) => !isGrey(hex)), ...frequent])].slice(0, 6);
+  return [...new Set([...named.filter((hex) => !isGrey(hex) && !THEME_DEFAULTS.has(hex)), ...frequent])].slice(0, 6);
 }
 
 function firstFamily(value: string): string | null {
@@ -107,9 +113,12 @@ export function brandFonts($: CheerioAPI, css: string): BrandKit["fonts"] {
   const loaded: string[] = [];
   $('link[href*="fonts.googleapis.com"]').each((_, element) => {
     const href = $(element).attr("href") ?? "";
-    for (const match of href.matchAll(/family=([^:&;]+)/g)) {
-      const family = decodeURIComponent(match[1]).replace(/\+/g, " ");
-      if (!ICON_FONTS.test(family)) loaded.push(family);
+    // Older links list families as "Montserrat:300,400|Poppins"; newer ones repeat family=.
+    for (const match of href.matchAll(/family=([^&]+)/g)) {
+      for (const part of decodeURIComponent(match[1]).split("|")) {
+        const family = part.split(":")[0].replace(/\+/g, " ").trim();
+        if (family && !ICON_FONTS.test(family)) loaded.push(family);
+      }
     }
   });
   const ruleFont = (selector: RegExp) => {
