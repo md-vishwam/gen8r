@@ -43,8 +43,8 @@ export const localRunner: Runner = {
     spawn(process.execPath, [WORKER, at("spec.json")], { detached: true, stdio: "ignore" }).unref();
   },
 
-  async check(renderId): Promise<RenderOutcome | null> {
-    const dir = dirOf(renderId);
+  async check(render): Promise<RenderOutcome | null> {
+    const dir = dirOf(render.id);
     const status = await readFile(join(dir, "status.json"), "utf8").catch(() => null);
     if (!status) return null;
     const report = JSON.parse(status) as { state: string; reason?: string; encodeSeconds?: number };
@@ -52,7 +52,7 @@ export const localRunner: Runner = {
     return { state: "done", video: await readFile(join(dir, "reel.mp4")), encodeSeconds: report.encodeSeconds ?? null };
   },
 
-  async forget(renderId) {
-    await rm(dirOf(renderId), { recursive: true, force: true });
+  async forget(render) {
+    await rm(dirOf(render.id), { recursive: true, force: true });
   },
 };

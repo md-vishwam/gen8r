@@ -123,8 +123,10 @@ node workers/reel/render.mjs spec.json        # render one reel from a spec
 docker build -t reel-worker workers/reel      # the Cloud Run job image
 ```
 
-Measured at Cloud Run's 2 vCPU and 1 GiB: a 14.5 second reel renders in about
-24 seconds and peaks near 700 MB.
+Measured at 2 vCPU: a 14.5 second reel renders in about 23 seconds and peaks
+near 700 MB. The job gets 2 GiB for headroom, and `WORKER_CPUS` must match its
+CPUs: ffmpeg on Cloud Run sees every core on the host and would otherwise start
+enough threads to run out of memory.
 
 The **Mock** button at the top of each screen changes how fast the pretend
 engine works and turns failures on: an unreadable website, rejected photos, a
