@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/client/api";
-import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import type { Brand, Piece } from "@/core/contracts";
@@ -11,7 +10,7 @@ import { lookSvg } from "@/core/lookSvg";
 import type { LookSpec } from "@/core/shapes";
 import { Button, Choices, Field, LookPreview, Screen, Stack, Swatches, Text, TextArea, TextInput, toast } from "@/ui";
 import { PieceMedia } from "./PieceMedia";
-import { useIds, WhenLoaded } from "./shared";
+import { useIds, useReturn, WhenLoaded } from "./shared";
 
 const INK = "#2A2420";
 const NO_EMPHASIS = "";
@@ -28,6 +27,7 @@ function emphasisOptions(headline: string) {
 
 function Editor({ brand, piece, photoUrl }: { brand: Brand; piece: Piece; photoUrl: string | null }) {
   const router = useRouter();
+  const back = useReturn(brand.id);
   const picked = piece.looks.find((look) => look.id === piece.pickedLookId) ?? null;
   const [spec, setSpec] = useState<LookSpec | null>(picked?.spec ?? null);
   const [caption, setCaption] = useState(piece.caption);
@@ -39,14 +39,14 @@ function Editor({ brand, piece, photoUrl }: { brand: Brand; piece: Piece; photoU
     setBusy(true);
     await api.editPiece(piece.id, { caption, spec: spec ?? undefined });
     toast.success(copy.saved);
-    router.push(paths.set(brand.id));
+    router.push(back.href);
   }
 
   return (
     <Screen
       title={copy.title}
       lead={copy.lead}
-      back={{ href: paths.set(brand.id), label: words.common.backToSet }}
+      back={{ href: back.href, label: back.label }}
       next={copy.next}
       action={
         <Button size="touch" disabled={busy || (spec !== null && !spec.headline.trim())} onClick={save}>

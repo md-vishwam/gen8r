@@ -1,5 +1,10 @@
+import { Suspense } from "react";
 import { EditScreen } from "@/screens/EditScreen";
 
 export default function Page() {
-  return <EditScreen />;
+  return (
+    <Suspense fallback={null}>
+      <EditScreen />
+    </Suspense>
+  );
 }

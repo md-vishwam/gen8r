@@ -20,6 +20,11 @@ function isSettling(piece: Piece): boolean {
   return piece.videoStatus === "rendering" || piece.status === "publishing";
 }
 
+// Once a post is going out it stays as sent, so it offers no changes.
+function hasGoneOut(piece: Piece): boolean {
+  return piece.status === "publishing" || piece.status === "published";
+}
+
 export function SetScreen() {
   const router = useRouter();
   const { brandId } = useIds();
@@ -62,14 +67,16 @@ export function SetScreen() {
                 return (
                   <PieceCard key={piece.id} kind={words.kinds[piece.kind]} status={status?.label} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption}>
                     <Row wrap>
-                      {piece.kind !== "reel" && (
+                      {piece.kind !== "reel" && !hasGoneOut(piece) && (
                         <Button size="touch-inline" variant="outline" render={<Link href={paths.looks(brandId, piece.id)} />}>
                           {copy.changeLook}
                         </Button>
                       )}
-                      <Button size="touch-inline" variant="outline" render={<Link href={paths.edit(brandId, piece.id)} />}>
-                        {copy.editWords}
-                      </Button>
+                      {!hasGoneOut(piece) && (
+                        <Button size="touch-inline" variant="outline" render={<Link href={paths.edit(brandId, piece.id)} />}>
+                          {copy.editWords}
+                        </Button>
+                      )}
                       <Button size="touch-inline" variant="secondary" render={<Link href={postPath(piece.id)} />}>
                         {copy.post}
                       </Button>

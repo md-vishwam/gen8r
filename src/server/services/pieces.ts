@@ -185,6 +185,11 @@ export async function makeFromIdea(brandId: string, input: IdeaInput): Promise<P
   });
 }
 
+// A post that is going out or has gone out stays as it was sent.
+function mustBeChangeable(piece: PieceRow): void {
+  if (piece.status === "publishing" || piece.status === "published") throw new AppError("already_posted", "This post has already gone out");
+}
+
 async function touch(db: Db, pieceId: string, patch: Partial<PieceRow>): Promise<void> {
   await db.update(pieces).set({ ...patch, updatedAt: new Date() }).where(eq(pieces.id, pieceId));
 }
@@ -192,6 +197,7 @@ async function touch(db: Db, pieceId: string, patch: Partial<PieceRow>): Promise
 export async function pickLook(pieceId: string, lookId: string): Promise<PieceRecord> {
   const db = await getDb();
   const piece = await loadPiece(pieceId);
+  mustBeChangeable(piece);
   const [look] = await db.select().from(looks).where(and(eq(looks.id, lookId), eq(looks.pieceId, pieceId)));
   if (!look) throw new AppError("not_found", "No such look");
   await db.update(looks).set({ isPicked: false }).where(eq(looks.pieceId, pieceId));
@@ -204,6 +210,7 @@ export async function pickLook(pieceId: string, lookId: string): Promise<PieceRe
 export async function editPiece(pieceId: string, input: EditPieceInput): Promise<PieceRecord> {
   const db = await getDb();
   const piece = await loadPiece(pieceId);
+  mustBeChangeable(piece);
   if (input.spec) {
     const [look] = await db.select().from(looks).where(and(eq(looks.pieceId, pieceId), eq(looks.isPicked, true)));
     if (look) await db.update(looks).set({ spec: { ...look.spec, ...input.spec }, updatedAt: new Date() }).where(eq(looks.id, look.id));
