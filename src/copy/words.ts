@@ -73,7 +73,7 @@ export const words = {
     editWords: "Edit words",
     post: "Post this",
     videoRendering: (seconds: number) => (seconds < 60 ? `Ready in about ${Math.max(5, Math.ceil(seconds / 5) * 5)} seconds` : `Ready in about ${minutes(seconds)} min`),
-    makingVideo: "Making your video",
+    makingVideo: (isUpdate: boolean) => (isUpdate ? "Updating your video" : "Making your video"),
     slides: { previous: "Previous slide", next: "Next slide", position: (index: number, count: number) => `Slide ${index} of ${count}` },
     videoReady: "Video ready",
     videoFailed: "The video could not be made. The storyboard is still here.",

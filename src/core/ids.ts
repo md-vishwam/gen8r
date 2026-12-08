@@ -10,6 +10,7 @@ const PREFIXES = {
   channel: "chn",
   delivery: "dlv",
   render: "rnd",
+  run: "run",
   stepEvent: "stp",
   helpRequest: "hlp",
 } as const;

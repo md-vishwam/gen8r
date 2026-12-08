@@ -12,7 +12,7 @@ import { TOTAL_STEPS, useIds, WhenLoaded } from "./shared";
 export function MakingScreen() {
   const router = useRouter();
   const { brandId } = useIds();
-  const state = useLoaded(() => api.makeSet(brandId, 1), { pollMs: 800, until: (pieces) => pieces.every((piece) => piece.isReady) });
+  const state = useLoaded(() => api.makeSet(brandId, 1), { pollMs: 800, until: (pieces) => pieces.length > 0 && pieces.every((piece) => piece.isReady) });
   const copy = words.making;
 
   return (
