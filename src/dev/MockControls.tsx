@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { api, type Scenario } from "@/client/api";
 import { paths } from "@/client/paths";
-import { Button, Choices, Swatches, useLook, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, Stack, Text } from "@/ui";
+import { Button, Choices, Row, Swatches, useLook, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, Stack, Text } from "@/ui";
 
-// Mock only. Switches the fake engine between normal, slow and broken so the
-// path can be watched under each.
+// Dev only. Says which parts are real, and switches the stand-in engine
+// between normal, slow and broken so the path can be watched under each.
 const GROUPS = {
   speed: { label: "Engine speed", options: [["real", "Real time"], ["fast", "20x faster"], ["instant", "Instant"]] },
   website: { label: "Their website", options: [["readable", "Readable"], ["chaotic", "Chaotic"], ["none", "None"]] },
@@ -37,13 +37,25 @@ export function MockControls() {
 
   return (
     <Sheet onOpenChange={open}>
-      <SheetTrigger render={<Button variant="secondary" size="sm" className="fixed top-5 left-1/2 z-20 -translate-x-1/2 rounded-full opacity-80" />}>Mock</SheetTrigger>
+      <SheetTrigger render={<Button variant="secondary" size="sm" className="fixed top-5 left-1/2 z-20 -translate-x-1/2 rounded-full opacity-80" />}>Dev</SheetTrigger>
       <SheetContent side="bottom" className="mx-auto max-w-md rounded-t-3xl px-5 pb-8">
         <SheetHeader className="px-0">
-          <SheetTitle>Mock controls</SheetTitle>
-          <SheetDescription>These change how the fake engine behaves. They are not part of the product.</SheetDescription>
+          <SheetTitle>Dev controls</SheetTitle>
+          <SheetDescription>Not part of the product. The scenarios below only change the stand-in parts.</SheetDescription>
         </SheetHeader>
         <Stack gap="md">
+          {scenario?.parts && (
+            <Stack gap="xs">
+              {Object.entries(scenario.parts).map(([part, state]) => (
+                <Row key={part} className="justify-between">
+                  <Text role="caption">{part}</Text>
+                  <Text role="caption" tone={state.startsWith("real") ? "positive" : "muted"}>
+                    {state}
+                  </Text>
+                </Row>
+              ))}
+            </Stack>
+          )}
           <Stack gap="sm">
             <Text role="label">App look</Text>
             <Choices size="compact" label="App look" options={LOOKS} value={look.look} onChange={(value) => setLook({ ...look, look: value })} />

@@ -30,7 +30,7 @@ export type UnderstoodItem = {
 };
 
 // A null answer means the owner skipped the question or has not seen it yet.
-export type FollowUp = { id: string; question: string; options: string[]; answer: string | null };
+export type FollowUp = { id: string; question: string; multi: boolean; options: string[]; answer: string | null };
 
 // Everything learned about a business beyond what the Learn screen shows. A
 // refined profile also has the owner's corrections and answers.

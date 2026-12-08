@@ -21,7 +21,8 @@ const RULES = `Rules:
 - Keep each value short and plain, the way the owner would say it: no marketing fluff.
 - For each choice, pick one of the listed options only when the material clearly points to it; otherwise null.
 - "questions": up to 3 things only the owner can tell you, where the material is silent AND the answer would change what their posts say or show. Good: who books them most, how far they travel, their busiest season, what they never do. Never ask what the material already answers, and never ask who they sell to in general, what customers should do next, or how they want to sound (the owner is asked those separately). Fewer good questions beat three weak ones; [] is fine.
-- Each question is under 12 words, in plain words to the owner ("you"), with 2 to 4 likely answers of at most 6 words each, written for this business.`;
+- Each question is under 12 words, in plain words to the owner ("you"), with 2 to 4 likely answers of at most 6 words each, written for this business.
+- "multi" is true when several answers can be true at once (which events they do most, who books them) and false when the question asks for one thing (how far they travel, their single busiest season).`;
 
 const SHAPE = `Return exactly this JSON shape:
 {
@@ -36,7 +37,7 @@ const SHAPE = `Return exactly this JSON shape:
   "nextAction": { "how": "how customers get in touch or buy, as the material says", "choice": one of ${JSON.stringify(NEXT_ACTIONS)} or null },
   "voice": { "description": "5 to 12 words on how they sound", "choice": one of ${JSON.stringify(VOICES)} or null, "wordsToUse": ["up to 5"], "wordsToAvoid": ["up to 5"] },
   "proof": [ { "fact": "a claim worth repeating in posts", "evidence": "exact words from the material" } ],
-  "questions": [ { "question": "", "options": ["", ""] } ],
+  "questions": [ { "question": "", "multi": true|false, "options": ["", ""] } ],
   "primaryColor": one of the site colours or null,
   "accentColor": one of the site colours or null
 }`;

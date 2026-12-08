@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Check, X } from "lucide-react";
 import { cn } from "cn";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "./states";
 import { Text } from "./text";
 
 // Customer content is always shown at the shape it publishes in, 4 by 5.
@@ -27,8 +28,17 @@ export function PieceVideo({ src, label }: { src: string; label: string }) {
   return <video src={`${src}#t=0.1`} aria-label={label} controls playsInline muted loop preload="metadata" className="aspect-[9/16] w-full rounded-picture bg-muted object-cover" />;
 }
 
-export function SlideStrip({ children }: { children: ReactNode }) {
-  return <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">{children}</div>;
+// A video still being made: its first frame, dimmed, with what is happening.
+export function VideoBeingMade({ src, label }: { src: string | null; label: string }) {
+  return (
+    <div className="relative aspect-[4/5] w-full overflow-hidden rounded-picture bg-muted">
+      {src && <img src={src} alt="" className="absolute inset-0 size-full object-cover opacity-35" />}
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+        <Spinner className="size-7" />
+        <Text role="label">{label}</Text>
+      </div>
+    </div>
+  );
 }
 
 export function Slide({ children }: { children: ReactNode }) {

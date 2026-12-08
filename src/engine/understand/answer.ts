@@ -11,7 +11,7 @@ import type { SiteReading } from "../site/readSite";
 
 const text = (max: number) => z.string().trim().max(max);
 const claim = z.object({ value: text(300), basis: z.enum(["found", "assumed"]), evidence: text(400).default("") });
-const question = z.object({ question: text(120).min(5), options: z.array(text(60).min(1)).min(2).max(4) });
+const question = z.object({ question: text(120).min(5), multi: z.boolean().catch(false), options: z.array(text(60).min(1)).min(2).max(4) });
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().catch(null);
 
 export const answerSchema = z.object({
@@ -130,6 +130,6 @@ export function toUnderstanding(answer: Answer, reading: SiteReading | null, one
     accentColor,
     profile,
     suggested: { audience: answer.audience.choice, nextAction: answer.nextAction.choice, voice: answer.voice.choice },
-    followUps: answer.questions.map((item, index) => ({ id: `q${index + 1}`, question: item.question, options: item.options, answer: null })),
+    followUps: answer.questions.map((item, index) => ({ id: `q${index + 1}`, question: item.question, multi: item.multi, options: item.options, answer: null })),
   };
 }
