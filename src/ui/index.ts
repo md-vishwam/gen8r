@@ -13,4 +13,5 @@ export { LookGate, useLook } from "./look";
 export { LookPreview, PhotoPick, PhotoTile, PickTile, PieceCard, PieceImage, PieceVideo, Slide, SlideStrip, Tick } from "./media";
 export { Screen } from "./screen";
 export { ErrorState, LoadingState, Notice, Spinner } from "./states";
+export { PageBeingRead } from "./reading";
 export { Text } from "./text";

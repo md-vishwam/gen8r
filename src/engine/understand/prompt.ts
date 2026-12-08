@@ -27,7 +27,7 @@ const SHAPE = `Return exactly this JSON shape:
 {
   "name": { "value": "the name customers know them by", "basis": "found|assumed", "evidence": "" },
   "category": { "value": "what they do, 2 to 6 words", "industry": one of ${JSON.stringify(INDUSTRIES)} },
-  "offers": { "value": "what they sell, as a short list", "basis": "found|assumed", "evidence": "" },
+  "offers": { "value": "the 3 to 6 main things they sell, most important first, comma separated", "basis": "found|assumed", "evidence": "" },
   "place": { "value": "suburb, city or area they serve", "basis": "found|assumed", "evidence": "" },
   "difference": { "value": "", "basis": "found|assumed", "evidence": "" } or null,
   "moments": { "value": "", "basis": "found|assumed", "evidence": "" } or null,

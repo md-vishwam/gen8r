@@ -167,3 +167,11 @@
   font-size: 1.625rem;
   font-weight: 700;
 }
+
+/* The reading band on the Learn screen: it travels down the page's lines. */
+@keyframes page-read {
+  0% { transform: translateY(-4rem); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(10rem); opacity: 0; }
+}

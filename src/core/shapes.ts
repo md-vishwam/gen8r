@@ -20,13 +20,13 @@ export type StoryboardFrame = {
   seconds: number;
 };
 
-// "found" came from the customer's own site or sentence. "assumed" came from
-// similar businesses, and the screen says so.
+// "found" was read from the owner's site or sentence, "assumed" is our guess,
+// and "given" is the owner's own correction. The screen labels each one.
 export type UnderstoodItem = {
   key: UnderstoodKey;
   label: string;
   value: string;
-  basis: "found" | "assumed";
+  basis: "found" | "assumed" | "given";
 };
 
 // A null answer means the owner skipped the question or has not seen it yet.
