@@ -79,11 +79,13 @@ export function toUnderstanding(answer: Answer, reading: SiteReading | null, one
     ...(answer.moments?.value ? [verified("moments", answer.moments)] : []),
   ];
 
-  const siteColours = new Set((reading?.colours ?? []).map((colour) => colour.toUpperCase()));
+  // Colours come from the site or from the category, never from the model's head.
+  const siteColours = (reading?.colours ?? []).map((colour) => colour.toUpperCase());
   const fallback = findCategory(`${answer.category.value} ${answer.category.industry}`);
-  const pick = (colour: string | null, otherwise: string) => (colour && siteColours.has(colour.toUpperCase()) ? colour.toUpperCase() : otherwise);
-  const primaryColor = pick(answer.primaryColor, fallback.primaryColor);
-  const accentColor = pick(answer.accentColor === answer.primaryColor ? null : answer.accentColor, fallback.accentColor);
+  const onSite = (colour: string | null) => (colour && siteColours.includes(colour.toUpperCase()) ? colour.toUpperCase() : null);
+  const primaryColor = onSite(answer.primaryColor) ?? siteColours[0] ?? fallback.primaryColor;
+  const accentPick = onSite(answer.accentColor);
+  const accentColor = (accentPick !== primaryColor ? accentPick : null) ?? siteColours.find((colour) => colour !== primaryColor) ?? fallback.accentColor;
 
   const profile: BusinessProfile = {
     industry: answer.category.industry,

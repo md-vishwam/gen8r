@@ -16,7 +16,8 @@
     "samples": "node scripts/make-samples.mjs",
     "db:migrate": "tsx scripts/migrate.mts",
     "check:r2": "tsx scripts/check-r2.mts",
-    "read:site": "tsx scripts/read-site.mts"
+    "read:site": "tsx scripts/read-site.mts",
+    "understand": "tsx --env-file-if-exists=.env scripts/understand.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
