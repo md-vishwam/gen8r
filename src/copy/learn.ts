@@ -13,7 +13,7 @@ export const learnWords = {
   questions: {
     audience: { label: "Who do you mostly sell to?", options: AUDIENCES },
     nextAction: { label: "What should people do after a post?", options: NEXT_ACTIONS },
-    voice: { label: "How should you sound?", options: VOICES },
+    voice: { label: "How should your posts sound?", options: VOICES },
   },
   basis: {
     found: (fromWebsite: boolean) => (fromWebsite ? "Based on your website" : "Based on what you told us"),
@@ -42,6 +42,8 @@ export const followUpWords = {
   count: (index: number, total: number) => `Question ${index} of ${total}`,
   picked: "We picked this from what we read. Tap another if it's wrong.",
   open: "Your website didn't say.",
+  openMulti: "Your website didn't say. Pick any that apply.",
+  pickAny: "Pick any that apply.",
   other: "Something else",
   otherLabel: "Your answer",
   otherExample: "A few words is plenty",

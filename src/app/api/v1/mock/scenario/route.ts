@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getScenario, setScenario } from "@/engine/mock/scenario";
+import { partsInUse } from "@/server/parts";
 import { defineRoute } from "@/server/route";
 
 const scenarioInput = z
@@ -11,5 +12,5 @@ const scenarioInput = z
   })
   .partial();
 
-export const GET = defineRoute({ access: "dev", handler: async () => getScenario() });
+export const GET = defineRoute({ access: "dev", handler: async () => ({ ...getScenario(), parts: partsInUse() }) });
 export const POST = defineRoute({ access: "dev", input: scenarioInput, handler: async ({ input }) => setScenario(input) });

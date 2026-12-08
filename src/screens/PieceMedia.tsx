@@ -1,6 +1,6 @@
 import { words } from "@/copy/words";
 import type { Piece } from "@/core/contracts";
-import { PieceImage, PieceVideo, Slide, SlideStrip } from "@/ui";
+import { PieceImage, PieceVideo, Slide, SlideStrip, VideoBeingMade } from "@/ui";
 
 export function secondsUntil(moment: string | null): number {
   return moment ? Math.max(0, (new Date(moment).getTime() - Date.now()) / 1000) : 0;
@@ -13,8 +13,9 @@ export function PieceMedia({ piece }: { piece: Piece }) {
   if (!piece.isReady) return <PieceImage src={null} alt={alt} pendingLabel={words.making.pending} />;
   if (piece.kind === "photo_post") return <PieceImage src={piece.imageUrl} alt={alt} pendingLabel={words.making.pending} />;
   if (piece.videoUrl) return <PieceVideo src={piece.videoUrl} label={alt} />;
+  if (piece.kind === "reel" && piece.videoStatus === "rendering") return <VideoBeingMade src={piece.slideUrls[0] ?? null} label={words.set.makingVideo} />;
   return (
-    <SlideStrip>
+    <SlideStrip labels={words.set.slides}>
       {piece.slideUrls.map((url) => (
         <Slide key={url}>
           <PieceImage src={url} alt={alt} pendingLabel={words.making.pending} />

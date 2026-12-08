@@ -131,8 +131,8 @@ function makeFromThought(brand: BrandBrief, thought: string, photoIds: string[])
 
 // Stand-ins for the questions a real read asks, so the step can be tried.
 const FOLLOW_UPS = [
-  { id: "q1", question: "When are you busiest?", options: ["Spring and summer", "Around the holidays", "All year round"], answer: null },
-  { id: "q2", question: "How far will you travel for a job?", options: ["Just my area", "Across the city", "Anywhere in the state"], answer: null },
+  { id: "q1", question: "Which jobs keep you busiest?", multi: true, options: ["Weddings", "Birthdays", "Corporate events"], answer: null },
+  { id: "q2", question: "How far will you travel for a job?", multi: false, options: ["Just my area", "Across the city", "Anywhere in the state"], answer: null },
 ];
 
 export const mockEngine: Engine = {

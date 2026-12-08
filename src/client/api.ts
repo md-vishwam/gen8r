@@ -64,6 +64,7 @@ export type Scenario = {
   website: "readable" | "chaotic" | "none";
   photos: "all_usable" | "some_rejected";
   publish: "confirmed" | "rejected";
+  parts?: Record<string, string>;
 };
 
 export const api = {

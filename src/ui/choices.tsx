@@ -11,29 +11,31 @@ type ChoicesProps<Value extends string> = {
   value: Value | null;
   onChange: (value: Value) => void;
   size?: "tap" | "compact";
+  many?: readonly Value[];
 };
 
-// One-tap answers. Used wherever a question has a short list of answers,
-// instead of a dropdown or a text box.
-export function Choices<Value extends string>({ label, options, value, onChange, size = "tap" }: ChoicesProps<Value>) {
+// One-tap answers, used instead of a dropdown or a text box. With "many", each
+// tap adds or removes an answer and the chips act as checkboxes.
+export function Choices<Value extends string>({ label, options, value, onChange, size = "tap", many }: ChoicesProps<Value>) {
+  const picked = (option: Value) => (many ? many.includes(option) : option === value);
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+    <div role={many ? "group" : "radiogroup"} aria-label={label} className="flex flex-wrap gap-2">
       {options.map((option) => {
-        const picked = option.value === value;
+        const isPicked = picked(option.value);
         return (
           <button
             key={option.value}
             type="button"
-            role="radio"
-            aria-checked={picked}
+            role={many ? "checkbox" : "radio"}
+            aria-checked={isPicked}
             onClick={() => onChange(option.value)}
             className={cn(
               "type-label flex items-center gap-1.5 rounded-full border transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               size === "tap" ? "h-11 px-4" : "h-9 px-3",
-              picked ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card text-foreground",
+              isPicked ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card text-foreground",
             )}
           >
-            {picked && <Check className="size-4" />}
+            {isPicked && <Check className="size-4" />}
             {option.label}
           </button>
         );
