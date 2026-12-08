@@ -1,14 +1,13 @@
 import sharp from "sharp";
 import { z } from "zod";
 import type { PhotoNotes } from "@/core/shapes";
+import { SEERS } from "../ai/models";
 import { askJson } from "../ai/openrouter";
 import type { PhotoCheck, Timed } from "../port";
 
 // The art director's first look at a photo: what is in it, where words can
 // sit, and whether it can be used at all. A failed look never blocks an upload.
 
-// Cheap models that can see; one look per photo, at upload.
-const MODELS = ["google/gemini-2.5-flash", "openai/gpt-4o-mini"] as const;
 // Big enough to judge focus and layout, small enough to send quickly.
 const SEEN_SIDE = 768;
 const MIN_PHOTO_SIDE = 600;
@@ -56,7 +55,7 @@ export async function seeForReal(input: { width: number; height: number; bytes: 
   try {
     const small = await sharp(input.bytes).resize(SEEN_SIDE, SEEN_SIDE, { fit: "inside" }).jpeg({ quality: 80 }).toBuffer();
     const image = `data:image/jpeg;base64,${small.toString("base64")}`;
-    const { value, usage } = await askJson(MODELS, { system: SYSTEM, user: ASK, images: [image], maxTokens: 400, temperature: 0.1 }, (raw) => seenSchema.parse(raw));
+    const { value, usage } = await askJson(SEERS, { system: SYSTEM, user: ASK, images: [image], maxTokens: 400, temperature: 0.1 }, (raw) => seenSchema.parse(raw));
     console.log(`[director] saw a photo: ${usage.model}, US$${usage.costUsd ?? "?"}`);
     const { problem, ...seen } = value;
     const notes: PhotoNotes = seen;

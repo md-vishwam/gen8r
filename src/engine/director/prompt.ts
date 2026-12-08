@@ -62,7 +62,8 @@ const RULES = `Rules:
 - Words must fit the chosen photo. Never describe what the photo does not show: no "empty room" over a finished setup.
 - Never invent facts: no prices, numbers, years, awards, client names or places beyond the brief. The true claims may be used as written.
 - Write in the owner's voice. Use the words that suit them where natural; never the words to avoid.
-- "photo", "cover" and each slide or frame "photo" is a photo number from the list. Use different photos for different pieces where you can. Put headline pieces on photos with room for words.
+- "photo", "cover" and each slide or frame "photo" is a photo number from the list. Use different photos for different pieces where you can.
+- The photo post and the carousel cover carry a headline, so put them on photos with room for words. A photo with no room for words goes in as a carousel slide or a reel frame, where a short line sits along the bottom.
 - The carousel has 2 to 4 slides after its cover, each a different photo from the cover, each line saying what that photo shows in the brand's voice.
 - The reel has exactly 4 frames that tell a short story in order, such as detail, then wider, then people, then the finished result.
 - Captions: 2 to 4 short sentences in the owner's voice, then the next step, then a new line with up to 5 hashtags that real customers would search. At most 2 emojis.

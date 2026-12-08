@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { LookSpec, PhotoNotes, StoryboardFrame } from "@/core/shapes";
+import { WRITERS } from "../ai/models";
 import { askJson } from "../ai/openrouter";
 import { mockEngine } from "../mock";
 import type { BrandBrief, PhotoBrief, PieceDraft } from "../port";
@@ -9,8 +10,6 @@ import { buildPlanPrompt, SYSTEM } from "./prompt";
 // numbers that do not exist are replaced, words are cut to what the renderer
 // fits, and any failure falls back to the stand-in set so a lot always lands.
 
-// Writing is the product here, so the strongest model leads.
-const MODELS = ["anthropic/claude-sonnet-4-6", "openai/gpt-4o", "google/gemini-2.5-flash"] as const;
 const MIN_REEL_PHOTOS = 4;
 const REEL_FRAMES = 4;
 const MIN_REEL_FRAMES = 3;
@@ -112,7 +111,7 @@ async function direct(brand: BrandBrief, photos: PhotoBrief[], said: string[], t
   try {
     const withReel = photos.length >= MIN_REEL_PHOTOS;
     const prompt = buildPlanPrompt(brand, photos, said, thought, withReel);
-    const { value, usage } = await askJson(MODELS, { system: SYSTEM, user: prompt, maxTokens: 2400, temperature: 0.7 }, (raw) => planSchema.parse(raw));
+    const { value, usage } = await askJson(WRITERS, { system: SYSTEM, user: prompt, maxTokens: 2400, temperature: 0.7 }, (raw) => planSchema.parse(raw));
     console.log(`[director] planned a set for ${brand.name}: ${usage.model}, ${usage.promptTokens}+${usage.completionTokens} tokens, US$${usage.costUsd ?? "?"}`);
     return toDrafts(value, brand, photos);
   } catch (error) {
