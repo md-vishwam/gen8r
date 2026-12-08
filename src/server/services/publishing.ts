@@ -1,14 +1,25 @@
-import { and, eq, lte } from "drizzle-orm";
+import { and, eq, gt, isNull, lt, notInArray, or } from "drizzle-orm";
 import type { ChannelRecord, PieceRecord } from "@/core/contracts";
 import { getDb, type Db } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { newId } from "@/core/ids";
 import { channels, deliveries, pieces } from "@/core/schema";
 import type { Channel } from "@/core/vocabulary";
-import { engine } from "@/engine";
-import { readyAt } from "@/engine/pace";
+import { postWords } from "@/copy/post";
+import { publisher } from "@/engine";
+import { NotPosted, type Picture } from "@/engine/publisher";
 import { logStep, logStepOnce } from "../steps";
 import { loadBrand } from "./brands";
+
+const SECOND_MS = 1000;
+const MINUTE_MS = 60 * SECOND_MS;
+// The platform is asked again at most this often, however often the screen asks us.
+const CHECK_EVERY_MS = 5 * SECOND_MS;
+// Instagram says "published" first and gives the post's address a little later.
+const PERMALINK_WAIT_MS = 15 * MINUTE_MS;
+// A hand-off whose answer was lost is never retried by us. After this long the
+// customer is told to look on the platform before trying again.
+const UNCONFIRMED_AFTER_MS = 10 * MINUTE_MS;
 
 export async function listChannels(brandId: string): Promise<ChannelRecord[]> {
   const db = await getDb();
@@ -21,54 +32,107 @@ export async function connectChannel(brandId: string, channel: Channel): Promise
   if (!brand.accountId) throw new AppError("account_required", "Keep your posts before connecting a channel");
   const existing = await listChannels(brandId);
   if (!existing.some((link) => link.channel === channel)) {
-    const handle = `@${brand.name.toLowerCase().replace(/[^a-z0-9]+/g, "")}`;
-    await db.insert(channels).values({ id: newId("channel"), brandId, channel, handle });
+    const link = await publisher().link(channel, brand.name);
+    await db.insert(channels).values({ id: newId("channel"), brandId, channel, handle: link.handle, providerProfileKey: link.profileKey });
     await logStep(db, brandId, "channel_connected", { channel });
   }
   return listChannels(brandId);
 }
 
-// Acceptance is not publication. The provider takes the hand-off at once and
-// the platform answers later, so a piece stays "publishing" until that answer
-// is read here.
-export async function settleDeliveries(db: Db, pieceId: string): Promise<void> {
-  const due = await db
-    .select()
-    .from(deliveries)
-    .where(and(eq(deliveries.pieceId, pieceId), eq(deliveries.status, "accepted"), lte(deliveries.settlesAt, new Date())));
-  for (const delivery of due) {
-    const status = delivery.isRejectionPending ? "rejected" : "confirmed";
-    await db.update(deliveries).set({ status, updatedAt: new Date() }).where(eq(deliveries.id, delivery.id));
-    await db
-      .update(pieces)
-      .set({ status: status === "confirmed" ? "published" : "publish_failed", updatedAt: new Date() })
-      .where(eq(pieces.id, pieceId));
-    if (status === "confirmed") await logStepOnce(db, delivery.brandId, "first_publish", { channel: delivery.channel });
+async function settle(db: Db, delivery: typeof deliveries.$inferSelect, now: Date): Promise<void> {
+  const piecePatch = (status: "published" | "publish_failed") => db.update(pieces).set({ status, updatedAt: now }).where(eq(pieces.id, delivery.pieceId));
+  if (!delivery.providerPostKey) {
+    if (now.getTime() - delivery.createdAt.getTime() < UNCONFIRMED_AFTER_MS) return;
+    await db.update(deliveries).set({ status: "rejected", rejectReason: "unconfirmed", updatedAt: now }).where(eq(deliveries.id, delivery.id));
+    await piecePatch("publish_failed");
+    return;
+  }
+  const outcome = await publisher()
+    .check(delivery.providerPostKey)
+    .catch((error) => {
+      console.error(`[publish] could not check post ${delivery.providerPostKey}`, error);
+      return null;
+    });
+  if (!outcome || outcome.state === "waiting") {
+    await db.update(deliveries).set({ checkedAt: now }).where(eq(deliveries.id, delivery.id));
+    return;
+  }
+  if (outcome.state === "refused") {
+    await db.update(deliveries).set({ status: "rejected", rejectReason: "refused", checkedAt: now, updatedAt: now }).where(eq(deliveries.id, delivery.id));
+    await piecePatch("publish_failed");
+    return;
+  }
+  await db.update(deliveries).set({ status: "confirmed", permalink: outcome.permalink, checkedAt: now, updatedAt: now }).where(eq(deliveries.id, delivery.id));
+  if (delivery.status === "accepted") {
+    await piecePatch("published");
+    await logStepOnce(db, delivery.brandId, "first_publish", { channel: delivery.channel });
   }
 }
 
-export async function publishPiece(pieceId: string, channel: Channel, load: (id: string) => Promise<PieceRecord>): Promise<PieceRecord> {
+// Acceptance is not publication. The provider takes the hand-off at once and
+// the platform answers later, so a piece stays "publishing" until that answer
+// is read here. A live post is asked again for its address until it has one.
+export async function settleDeliveries(db: Db, pieceId: string): Promise<void> {
+  const now = new Date();
+  const due = await db
+    .select()
+    .from(deliveries)
+    .where(
+      and(
+        eq(deliveries.pieceId, pieceId),
+        or(eq(deliveries.status, "accepted"), and(eq(deliveries.status, "confirmed"), isNull(deliveries.permalink), gt(deliveries.createdAt, new Date(now.getTime() - PERMALINK_WAIT_MS)))),
+        or(isNull(deliveries.checkedAt), lt(deliveries.checkedAt, new Date(now.getTime() - CHECK_EVERY_MS))),
+      ),
+    );
+  for (const delivery of due) await settle(db, delivery, now);
+}
+
+function captionFor(piece: PieceRecord): string {
+  return piece.hasGen8rMark ? `${piece.caption} ${postWords.tag}` : piece.caption;
+}
+
+// One tap posts once. The piece is claimed before anything is sent, so a
+// second tap, or a second tab, finds it already publishing and sends nothing.
+export async function publishPiece(
+  pieceId: string,
+  channel: Channel,
+  load: (id: string) => Promise<PieceRecord>,
+  picturesFor: (piece: PieceRecord) => Promise<Picture[]>,
+): Promise<PieceRecord> {
   const db = await getDb();
   const piece = await load(pieceId);
   const brand = await loadBrand(piece.brandId);
   if (!brand.accountId) throw new AppError("account_required", "Keep your posts before publishing");
-  const linked = await listChannels(piece.brandId);
-  if (!linked.some((link) => link.channel === channel)) throw new AppError("channel_not_connected", "Connect this channel first");
+  const link = (await listChannels(piece.brandId)).find((candidate) => candidate.channel === channel);
+  if (!link) throw new AppError("channel_not_connected", "Connect this channel first");
   if (!piece.isReady) throw new AppError("not_ready", "This piece is still being made");
-  if (piece.status === "publishing" || piece.status === "published") return piece;
+  const sender = publisher();
+  if (piece.kind === "reel" && !sender.postsVideo) throw new AppError("not_ready", "Reels can be downloaded for now");
+  const pictures = await picturesFor(piece);
 
-  const receipt = await engine.publish({ channel });
-  await db.insert(deliveries).values({
-    id: newId("delivery"),
-    brandId: piece.brandId,
-    pieceId,
-    channel,
-    status: "accepted",
-    rejectReason: receipt.rejectReason,
-    settlesAt: readyAt(receipt.settlesInSeconds),
-    isRejectionPending: receipt.willBeRejected,
-  });
-  await db.update(pieces).set({ status: "publishing", updatedAt: new Date() }).where(eq(pieces.id, pieceId));
+  const [claimed] = await db
+    .update(pieces)
+    .set({ status: "publishing", updatedAt: new Date() })
+    .where(and(eq(pieces.id, pieceId), notInArray(pieces.status, ["publishing", "published"])))
+    .returning({ id: pieces.id });
+  if (!claimed) return load(pieceId);
+
+  const delivery = { id: newId("delivery"), brandId: piece.brandId, pieceId, channel };
+  try {
+    const { postKey } = await sender.publish({ channel, profileKey: link.providerProfileKey, caption: captionFor(piece), pictures });
+    await db.insert(deliveries).values({ ...delivery, status: "accepted", providerPostKey: postKey });
+  } catch (error) {
+    if (error instanceof NotPosted || error instanceof AppError) {
+      console.error("[publish] nothing was posted:", error.message);
+      await db.insert(deliveries).values({ ...delivery, status: "rejected", rejectReason: "refused" });
+      await db.update(pieces).set({ status: "publish_failed", updatedAt: new Date() }).where(eq(pieces.id, pieceId));
+    } else {
+      // The provider may have taken it. It is never sent again by us; the
+      // customer is told to look on the platform before trying again.
+      console.error("[publish] the answer to a hand-off was lost:", error);
+      await db.insert(deliveries).values({ ...delivery, status: "accepted", providerPostKey: null });
+    }
+  }
   return load(pieceId);
 }
 
@@ -79,3 +143,4 @@ export async function recordDownload(pieceId: string, load: (id: string) => Prom
   await logStep(db, piece.brandId, "piece_downloaded");
   return load(pieceId);
 }
+

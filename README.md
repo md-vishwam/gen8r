@@ -26,7 +26,9 @@ interface, so no screen, route or table changes when one is swapped.
 | Look rendering (four looks, carousel slides, reel frames) | Real: resvg and sharp, bundled fonts |
 | The old platform's overlay renderer | Real, copied unchanged into `packages/engines` |
 | Business research, photo check, writing | Pretend, with real job durations |
-| Sign-in, reel video, publishing, payment | Pretend |
+| Sign-in by emailed link, file storage on R2 | Real |
+| Publishing to Instagram through Postproxy | Real when its settings are set, to allowlisted accounts only |
+| Reel video, payment | Pretend |
 
 The pretend engine stays after the real one arrives: tests and screen work
 run against it, so nothing is published or paid for by accident.
@@ -155,6 +157,7 @@ Local work needs nothing: the database runs in-process and files go to
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Send files to Cloudflare R2. All four or none; they win over Vercel Blob. |
 | `APP_URL` | The site's own address, used in emailed links. Required in production. With `https://`, the session cookie is sent over https only. |
 | `RESEND_API_KEY`, `EMAIL_ALLOWLIST` | Send email through Resend, to the allowlisted addresses only (`*` for anyone). `EMAIL_FROM` changes the sender. |
+| `POSTPROXY_API_KEY`, `POSTPROXY_PROFILES` | Publish for real through Postproxy. `POSTPROXY_PROFILES` lists the only accounts this copy may post to, as `instagram=<profile id>`. Without both, publishing is pretend. |
 | `GEN8R_DEV_TOOLS` | `on` shows the Mock panel and the step counts in a production build. Off by default there. |
 
 Behind a proxy, set `X-Real-IP` to the visitor's address and overwrite any

@@ -1,6 +1,8 @@
 // Every word a customer reads lives here. Screens hold no text of their own,
 // so tone is reviewed in one file.
 
+import { postWords } from "./post";
+
 const minutes = (seconds: number) => Math.max(1, Math.round(seconds / 60));
 
 export const words = {
@@ -197,11 +199,15 @@ export const words = {
     lead: "This is exactly what will go out.",
     where: "Post to",
     markNotice: "This post carries a small Made with Gen8r mark and the tag #BuiltbyGen8r.",
-    tag: "#BuiltbyGen8r",
+    tag: postWords.tag,
     action: (channel: string) => `Approve and post to ${channel}`,
     posting: (channel: string) => `Posting. ${channel} usually confirms within a minute or two.`,
     posted: (channel: string) => `Posted. ${channel} has confirmed it is live.`,
     failed: (channel: string) => `${channel} turned this post down, so nothing was posted. You can try again.`,
+    unconfirmed: (channel: string) => `We could not confirm this post. Check ${channel} before trying again, so it does not go out twice.`,
+    seeIt: (channel: string) => `See it on ${channel}`,
+    reelsLater: "Reels can be downloaded for now. Posting them directly comes later.",
+    notSent: "That did not go through, so nothing was posted. Check your connection and try again.",
     retry: "Try again",
     needChannel: "Connect an account first",
     done: "See what is next",
