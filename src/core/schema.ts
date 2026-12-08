@@ -15,7 +15,7 @@ import {
   TREATMENTS,
   UNDERSTANDING_SOURCES,
 } from "./vocabulary";
-import type { BusinessProfile, FollowUp, LookSpec, StoryboardFrame, UnderstoodItem } from "./shapes";
+import type { BusinessProfile, FollowUp, LookSpec, PhotoNotes, StoryboardFrame, UnderstoodItem } from "./shapes";
 
 // Field names are written once, here, in camelCase. The database column is the
 // snake_case form (drizzle `casing`), and the API and forms reuse the same key.
@@ -71,6 +71,7 @@ export const photos = pgTable("photos", {
   height: integer().notNull(),
   verdict: text({ enum: PHOTO_VERDICTS }).notNull(),
   rejectReason: text(),
+  notes: jsonb().$type<PhotoNotes>(),
   createdAt: createdAt(),
 });
 
@@ -157,6 +158,8 @@ export const runs = pgTable(
     id: id(),
     brandId: text().notNull().references(() => brands.id),
     runNumber: integer().notNull(),
+    // Set when making the lot failed; the lot can be claimed again later.
+    failedAt: moment(),
     createdAt: createdAt(),
   },
   (table) => [uniqueIndex("runs_one_per_number").on(table.brandId, table.runNumber)],

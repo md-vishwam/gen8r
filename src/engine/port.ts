@@ -1,4 +1,4 @@
-import type { BusinessProfile, FollowUp, LookSpec, StoryboardFrame, UnderstoodItem } from "@/core/shapes";
+import type { BusinessProfile, FollowUp, LookSpec, PhotoNotes, StoryboardFrame, UnderstoodItem } from "@/core/shapes";
 import type { AUDIENCES, NEXT_ACTIONS, PhotoVerdict, PieceKind, UnderstandingSource, VOICES } from "@/core/vocabulary";
 
 // The seam between the product and the engines. The fake engine and the real
@@ -34,7 +34,10 @@ export type RefineInput = {
   profile: BusinessProfile | null;
 };
 
-export type PhotoCheck = { verdict: PhotoVerdict; rejectReason: string | null };
+export type PhotoCheck = { verdict: PhotoVerdict; rejectReason: string | null; notes: PhotoNotes | null };
+
+// A photo as the art director gets it: its id and what was seen in it.
+export type PhotoBrief = { id: string; notes: PhotoNotes | null };
 
 export type PieceDraft = {
   kind: PieceKind;
@@ -46,21 +49,27 @@ export type PieceDraft = {
   takesSeconds: number;
 };
 
+// "said" in makeSet and makeFromThought is what earlier posts already said, so
+// a new lot does not repeat it.
 export type BrandBrief = {
   name: string;
   category: string;
   offers: string;
   voice: string | null;
   nextAction: string | null;
+  audience: string | null;
   primaryColor: string;
   accentColor: string;
+  understood: UnderstoodItem[];
+  answers: { question: string; answer: string }[];
+  profile: BusinessProfile | null;
 };
 
 export interface Engine {
   understandBusiness(input: { websiteUrl: string | null; oneLine: string | null }): Promise<Timed<BusinessUnderstanding>>;
   // Null when there is nothing better than what is already stored.
   refineBusiness(input: RefineInput): Promise<BusinessProfile | null>;
-  checkPhoto(input: { fileName: string; width: number; height: number; position: number }): Promise<Timed<PhotoCheck>>;
-  makeSet(input: { brand: BrandBrief; photoIds: string[]; runNumber: number }): Promise<PieceDraft[]>;
-  makeFromThought(input: { brand: BrandBrief; thought: string; photoIds: string[] }): Promise<PieceDraft[]>;
+  checkPhoto(input: { fileName: string; width: number; height: number; position: number; bytes: Buffer }): Promise<Timed<PhotoCheck>>;
+  makeSet(input: { brand: BrandBrief; photos: PhotoBrief[]; runNumber: number; said: string[] }): Promise<PieceDraft[]>;
+  makeFromThought(input: { brand: BrandBrief; thought: string; photos: PhotoBrief[]; said: string[] }): Promise<PieceDraft[]>;
 }

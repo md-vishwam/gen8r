@@ -6,7 +6,7 @@ import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import type { Brand, Piece } from "@/core/contracts";
-import { AskLink, Button, Notice, PieceCard, Row, Screen, Stack, Surface, Text } from "@/ui";
+import { AskLink, Button, Notice, PieceCard, Row, Screen, Spinner, Stack, Surface, Text } from "@/ui";
 import { PieceMedia, pieceStatus } from "./PieceMedia";
 import { useIds, WhenLoaded } from "./shared";
 
@@ -22,7 +22,7 @@ async function loadHome(brandId: string): Promise<{ brand: Brand; pieces: Piece[
 
 export function HomeScreen() {
   const { brandId } = useIds();
-  const state = useLoaded(() => loadHome(brandId), { pollMs: 1000, until: (loaded) => loaded.pieces.every((piece) => piece.isReady) });
+  const state = useLoaded(() => loadHome(brandId), { pollMs: 1000, until: (loaded) => !loaded.brand.isMaking && loaded.pieces.every((piece) => piece.isReady) });
   const copy = words.home;
 
   return (
@@ -31,7 +31,7 @@ export function HomeScreen() {
         const locked = brand.plan !== "paid";
         const ready = newestFirst(pieces.filter((piece) => piece.status === "draft"));
         const coming = newestFirst(pieces.filter((piece) => piece.status === "approved"));
-        const making = ready.some((piece) => !piece.isReady);
+        const making = Boolean(brand.isMaking) || ready.some((piece) => !piece.isReady);
         const canApproveAll = ready.length > 0 && !making;
         const canAsk = !locked && !making;
 
@@ -71,7 +71,15 @@ export function HomeScreen() {
               ) : (
                 <AskLink href={paths.idea(brandId)}>{copy.ask}</AskLink>
               )}
-              <PieceList title={copy.ready} empty={copy.nothingReady} pieces={ready} onApprove={approve} />
+              {brand.isMaking && (
+                <Surface tone="soft">
+                  <Row>
+                    <Spinner />
+                    <Text role="label">{copy.makingLot}</Text>
+                  </Row>
+                </Surface>
+              )}
+              <PieceList title={copy.ready} empty={brand.isMaking ? "" : copy.nothingReady} pieces={ready} onApprove={approve} />
               <PieceList title={copy.comingUp} empty={copy.nothingComing} pieces={coming} />
             </Stack>
           </Screen>
@@ -95,7 +103,7 @@ function PieceList({ title, empty, pieces, onApprove }: { title: string; empty: 
       <Text role="heading" as="h2">
         {title}
       </Text>
-      {pieces.length === 0 && <Text tone="muted">{empty}</Text>}
+      {pieces.length === 0 && empty && <Text tone="muted">{empty}</Text>}
       {pieces.map((piece, index) => {
         const time = copy.slots[index % copy.slots.length];
         const status = onApprove ? pieceStatus(piece) : null;

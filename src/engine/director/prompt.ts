@@ -1,0 +1,77 @@
+import type { BrandBrief, PhotoBrief } from "../port";
+
+// The brief the art director writes a set from: who the business is, what each
+// photo shows, and what earlier posts already said.
+
+export const SYSTEM = [
+  "You are the art director and copywriter at a small social media studio in Australia.",
+  "You plan posts for one small business from its brief and its own photos, the way a good agency would for a client it knows well.",
+  "Use Australian English. Answer with one JSON object and nothing else.",
+].join(" ");
+
+function brandBlock(brand: BrandBrief): string {
+  const profile = brand.profile;
+  const item = (key: string) => brand.understood.find((entry) => entry.key === key)?.value;
+  const lines = [
+    `Business: ${brand.name}, ${brand.category}`,
+    `Sells: ${brand.offers}`,
+    item("place") && `Where: ${item("place")}`,
+    item("difference") && `Sets them apart: ${item("difference")}`,
+    profile?.description && `About: ${profile.description}`,
+    (profile?.audience || brand.audience) && `Customers: ${[profile?.audience, brand.audience && `mostly ${brand.audience}`].filter(Boolean).join("; ")}`,
+    (profile?.voice || brand.voice) && `Voice: ${[profile?.voice, brand.voice].filter(Boolean).join("; ")}`,
+    profile?.wordsToUse.length && `Words that suit them: ${profile.wordsToUse.join(", ")}`,
+    profile?.wordsToAvoid.length && `Never use: ${profile.wordsToAvoid.join(", ")}`,
+    profile?.themes.length && `Post themes: ${profile.themes.join("; ")}`,
+    profile?.moments.length && `Moments that bring customers in: ${profile.moments.join(", ")}`,
+    profile?.goals.length && `The owner wants more of: ${profile.goals.join("; ")}`,
+    profile?.proof.length && `True claims you may use as written: ${profile.proof.map((entry) => entry.fact).join("; ")}`,
+    brand.nextAction && `After a post, customers should: ${brand.nextAction}`,
+    profile?.howToReach && `How customers get in touch: ${profile.howToReach}`,
+    ...brand.answers.map((answer) => `Owner on "${answer.question}": ${answer.answer}`),
+  ];
+  return lines.filter(Boolean).join("\n");
+}
+
+function photoBlock(photos: PhotoBrief[]): string {
+  return photos
+    .map((photo, index) => {
+      const notes = photo.notes;
+      if (!notes) return `Photo ${index + 1}: not described; use it only where any photo of their work would do.`;
+      return `Photo ${index + 1}: ${notes.description} Main subject: ${notes.subject}. Room for words: ${notes.textRoom}. Mood: ${notes.mood}. Tags: ${notes.tags.join(", ")}.${notes.people ? " Has people." : ""}`;
+    })
+    .join("\n");
+}
+
+const MESSAGE = `{ "label": "2 to 4 words naming the occasion or offer", "headline": "3 to 7 words", "emphasis": "one word copied from the headline", "subline": "6 to 12 words", "punch": "2 to 4 bold words", "cta": "4 to 8 words: the next step" }`;
+
+function shape(withReel: boolean): string {
+  const reel = withReel
+    ? `"reel": { "angle": "", "frames": [ { "photo": 1, "line": "at most 8 words" } ], "caption": "" }`
+    : `"reel": null`;
+  return `Return exactly this JSON:
+{
+  "photoPost": { "photo": 1, "angle": "one sentence: what this post is about", "message": ${MESSAGE}, "caption": "" },
+  "carousel": { "cover": 2, "angle": "", "message": ${MESSAGE}, "slides": [ { "photo": 3, "line": "at most 8 words" } ], "caption": "" },
+  ${reel}
+}`;
+}
+
+const RULES = `Rules:
+- Every piece takes a different angle, drawn from the post themes, the moments and what the owner wants more of. If the owner wants more of something, at least one piece leans that way.
+- Words must fit the chosen photo. Never describe what the photo does not show: no "empty room" over a finished setup.
+- Never invent facts: no prices, numbers, years, awards, client names or places beyond the brief. The true claims may be used as written.
+- Write in the owner's voice. Use the words that suit them where natural; never the words to avoid.
+- "photo", "cover" and each slide or frame "photo" is a photo number from the list. Use different photos for different pieces where you can. Put headline pieces on photos with room for words.
+- The carousel has 2 to 4 slides after its cover, each a different photo from the cover, each line saying what that photo shows in the brand's voice.
+- The reel has exactly 4 frames that tell a short story in order, such as detail, then wider, then people, then the finished result.
+- Captions: 2 to 4 short sentences in the owner's voice, then the next step, then a new line with up to 5 hashtags that real customers would search. At most 2 emojis.
+- Do not repeat what earlier posts said.`;
+
+export function buildPlanPrompt(brand: BrandBrief, photos: PhotoBrief[], said: string[], thought: string | null, withReel: boolean): string {
+  const parts = [`The brief:\n${brandBlock(brand)}`, `Their photos:\n${photoBlock(photos)}`];
+  if (thought) parts.push(`The owner wants to post about: "${thought}". Every piece is about this. Photo 1 is the one they chose first; lead with it.`);
+  if (said.length > 0) parts.push(`Earlier posts already said:\n${said.map((line) => `- ${line}`).join("\n")}`);
+  parts.push(`Plan one set: a photo post, a carousel${withReel ? " and a reel" : ""}.`);
+  return `${parts.join("\n\n")}\n\n${RULES}\n\n${shape(withReel)}`;
+}

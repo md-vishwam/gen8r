@@ -1,15 +1,17 @@
-import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lt } from "drizzle-orm";
+import { after } from "next/server";
 import type { EditPieceInput, IdeaInput, LookRecord, PhotoRecord, PieceRecord } from "@/core/contracts";
 import { getDb, type Db } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { newId } from "@/core/ids";
 import { brands, deliveries, looks, pieces, renders, runs } from "@/core/schema";
 import { engine } from "@/engine";
-import type { BrandBrief, PieceDraft } from "@/engine/port";
+import type { PieceDraft } from "@/engine/port";
 import { readyAt } from "@/engine/pace";
 import { entitlementsFor } from "../entitlements";
 import { logStep } from "../steps";
 import { loadBrand } from "./brands";
+import { alreadySaid, briefFor, photoBriefs } from "./brief";
 import { listPhotos } from "./photos";
 import { settleDeliveries } from "./publishing";
 import { settleReel, videoView } from "./reels";
@@ -79,27 +81,26 @@ export async function listPieces(brandId: string, runNumber?: number): Promise<P
   return toViews(db, rows);
 }
 
-// How long a request that lost the claim waits for the winner's posts.
-const LOT_WAIT_MS = 30_000;
-const LOT_POLL_MS = 400;
+// A lot that failed to make can be tried again after this long, so a fault
+// does not turn every poll into another attempt.
+const RETRY_AFTER_MS = 30_000;
 
-// Only one request may make a given lot, however many arrive at once: the
-// rest wait for its posts instead of making their own.
+// Only one request may make a given lot, however many arrive at once. Making
+// takes as long as the art director does, so it runs after the response and
+// the screens keep reading until the posts are there.
 async function makeLotOnce(db: Db, brandId: string, runNumber: number, make: () => Promise<void>): Promise<PieceRecord[]> {
+  const lot = and(eq(runs.brandId, brandId), eq(runs.runNumber, runNumber));
+  await db.delete(runs).where(and(lot, lt(runs.failedAt, new Date(Date.now() - RETRY_AFTER_MS))));
   const claimed = await db.insert(runs).values({ id: newId("run"), brandId, runNumber }).onConflictDoNothing().returning({ id: runs.id });
-  if (claimed.length === 0) {
-    for (let waited = 0; waited < LOT_WAIT_MS; waited += LOT_POLL_MS) {
-      const made = await listPieces(brandId, runNumber);
-      if (made.length > 0) return made;
-      await new Promise((resolve) => setTimeout(resolve, LOT_POLL_MS));
-    }
-    return [];
-  }
-  try {
-    await make();
-  } catch (error) {
-    await db.delete(runs).where(and(eq(runs.brandId, brandId), eq(runs.runNumber, runNumber)));
-    throw error;
+  if (claimed.length > 0) {
+    after(async () => {
+      try {
+        await make();
+      } catch (error) {
+        console.error(`[pieces] could not make lot ${runNumber} for ${brandId}`, error);
+        await db.update(runs).set({ failedAt: new Date() }).where(lot);
+      }
+    });
   }
   return listPieces(brandId, runNumber);
 }
@@ -113,15 +114,10 @@ export async function makeSet(brandId: string, runNumber: number): Promise<Piece
   return makeLotOnce(db, brandId, runNumber, async () => {
     const brand = await loadBrand(brandId);
     const usable = (await listPhotos(brandId)).filter((photo) => photo.verdict === "usable");
-    const drafts = await engine.makeSet({ brand: briefFor(brand), photoIds: usable.map((photo) => photo.id), runNumber });
+    const drafts = await engine.makeSet({ brand: briefFor(brand), photos: photoBriefs(usable), runNumber, said: await alreadySaid(db, brandId) });
     await saveDrafts(db, brand, { runNumber, drafts, photos: usable, thought: null });
     if (runNumber === 1) await logStep(db, brandId, "first_set_shown", { pieces: drafts.length });
   });
-}
-
-function briefFor(brand: BrandRow): BrandBrief {
-  const offers = brand.understood.find((item) => item.key === "offers")?.value ?? "";
-  return { name: brand.name, category: brand.category, offers, voice: brand.voice, nextAction: brand.nextAction, primaryColor: brand.primaryColor, accentColor: brand.accentColor };
 }
 
 // Each draft is stored with the moment it becomes visible, one after another,
@@ -177,9 +173,9 @@ export async function makeFromIdea(brandId: string, input: IdeaInput): Promise<P
   const photos = picked.length > 0 ? picked : [...usable.slice(start), ...usable.slice(0, start)];
   if (photos.length === 0) throw new AppError("invalid_input", "A photo is needed", "photoIds");
 
-  // A second tap of the same idea lands on the same lot number and waits.
+  // A second tap of the same idea lands on the same lot number.
   return makeLotOnce(db, brandId, runNumber, async () => {
-    const drafts = await engine.makeFromThought({ brand: briefFor(brand), thought: input.thought, photoIds: photos.map((photo) => photo.id) });
+    const drafts = await engine.makeFromThought({ brand: briefFor(brand), thought: input.thought, photos: photoBriefs(photos), said: await alreadySaid(db, brandId) });
     await saveDrafts(db, brand, { runNumber, drafts, photos, thought: input.thought });
     await logStep(db, brandId, "idea_given", { photos: picked.length, pieces: drafts.length });
   });

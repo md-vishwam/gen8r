@@ -89,7 +89,8 @@ export type FocusInput = z.infer<typeof focusInput>;
 export type IdeaInput = z.infer<typeof ideaInput>;
 
 // Server shapes: the stored row plus what the server works out on read.
-export type BrandRecord = typeof brands.$inferSelect & { isLearned: boolean };
+// isMaking is only worked out when a brand is read on its own.
+export type BrandRecord = typeof brands.$inferSelect & { isLearned: boolean; isMaking?: boolean };
 export type PhotoRecord = typeof photos.$inferSelect & { url: string };
 export type LookRecord = typeof looks.$inferSelect & { imageUrl: string };
 export type ChannelRecord = typeof channels.$inferSelect;

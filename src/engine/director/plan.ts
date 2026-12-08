@@ -1,0 +1,121 @@
+import { z } from "zod";
+import type { LookSpec, PhotoNotes, StoryboardFrame } from "@/core/shapes";
+import { askJson } from "../ai/openrouter";
+import { mockEngine } from "../mock";
+import type { BrandBrief, PhotoBrief, PieceDraft } from "../port";
+import { buildPlanPrompt, SYSTEM } from "./prompt";
+
+// The art director's plan for one set, checked and turned into drafts. Photo
+// numbers that do not exist are replaced, words are cut to what the renderer
+// fits, and any failure falls back to the stand-in set so a lot always lands.
+
+// Writing is the product here, so the strongest model leads.
+const MODELS = ["anthropic/claude-sonnet-4-6", "openai/gpt-4o", "google/gemini-2.5-flash"] as const;
+const MIN_REEL_PHOTOS = 4;
+const REEL_FRAMES = 4;
+const MOST_SLIDES = 4;
+const FRAME_SECONDS = 3;
+// What the pretend countdown shows until a real render reports in.
+const REEL_VIDEO_SECONDS = 60;
+const SERIF = /serif|playfair|lora|merriweather|cormorant|baskerville|garamond|georgia|times|bodoni|didot|fraunces|crimson/i;
+
+const text = (max: number) => z.string().trim().max(max * 2).catch("");
+const message = z.object({ label: text(40), headline: text(60), emphasis: text(30), subline: text(70), punch: text(40), cta: text(70) });
+const line = z.object({ photo: z.number().int().catch(0), line: text(70) });
+const caption = z.string().trim().catch("");
+const planSchema = z.object({
+  photoPost: z.object({ photo: z.number().int().catch(1), message, caption }),
+  carousel: z.object({ cover: z.number().int().catch(2), message, slides: z.array(line).catch([]), caption }),
+  reel: z.object({ frames: z.array(line).catch([]), caption }).nullable().catch(null),
+});
+type Plan = z.infer<typeof planSchema>;
+type Message = z.infer<typeof message>;
+
+// Cut at a word boundary so the renderer never gets more than it can fit.
+function fit(value: string, max: number): string {
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max + 1);
+  return cut.slice(0, cut.lastIndexOf(" ") > 0 ? cut.lastIndexOf(" ") : max).replace(/[,;:\s-]+$/, "");
+}
+
+function placementFor(notes: PhotoNotes | null): LookSpec["placement"] {
+  return notes?.textRoom === "bottom" || notes?.textRoom === "none" ? "bottom" : "top";
+}
+
+function looksFor(said: Message, brand: BrandBrief, notes: PhotoNotes | null): LookSpec[] {
+  const headline = fit(said.headline, 60) || brand.name;
+  const emphasis = headline.toLowerCase().includes(said.emphasis.toLowerCase()) ? fit(said.emphasis, 30) : "";
+  const label = fit(said.label.toUpperCase(), 40);
+  const placement = placementFor(notes);
+  const brandFont = SERIF.test(brand.profile?.fonts.headline ?? "") ? "serif" : "sans";
+  const punch = fit(said.punch, 40) || headline;
+  const base = { label, headline, emphasis, subline: fit(said.subline, 70), placement, accentColor: brand.accentColor };
+  return [
+    { ...base, treatment: "editorial", font: "serif" },
+    { ...base, treatment: "brand", font: brandFont, accentColor: brand.primaryColor },
+    { ...base, treatment: "grounded", font: brandFont, placement: "bottom", subline: fit(said.cta, 70) || base.subline },
+    { ...base, treatment: "statement", font: "serif", label: fit(brand.name.toUpperCase(), 40), headline: punch, emphasis: punch.toLowerCase().includes(emphasis.toLowerCase()) ? emphasis : "", subline: "" },
+  ];
+}
+
+// Photo numbers in the plan count from 1; anything off the list is replaced
+// by a photo the set has not used yet.
+function chooser(photos: PhotoBrief[]) {
+  const used = new Set<number>();
+  return (number: number, avoid: number[] = []): number => {
+    const index = number - 1;
+    const fresh = (candidate: number) => candidate >= 0 && candidate < photos.length && !avoid.includes(candidate);
+    const pick = fresh(index) ? index : (photos.findIndex((_, candidate) => fresh(candidate) && !used.has(candidate)) ?? 0);
+    const chosen = pick >= 0 ? pick : 0;
+    used.add(chosen);
+    return chosen;
+  };
+}
+
+function frames(lines: Plan["carousel"]["slides"], photos: PhotoBrief[], choose: ReturnType<typeof chooser>, count: { min: number; max: number }, avoid: number[], seconds: number): StoryboardFrame[] {
+  const picked = lines.filter((entry) => entry.line).slice(0, count.max);
+  const out = picked.map((entry) => {
+    const index = choose(entry.photo, avoid);
+    return { photoId: photos[index].id, line: fit(entry.line, 60), seconds };
+  });
+  return out.length >= count.min ? out : [];
+}
+
+function toDrafts(plan: Plan, brand: BrandBrief, photos: PhotoBrief[]): PieceDraft[] {
+  const choose = chooser(photos);
+  const post = choose(plan.photoPost.photo);
+  const cover = choose(plan.carousel.cover, photos.length > 1 ? [post] : []);
+  const drafts: PieceDraft[] = [
+    { kind: "photo_post", caption: fit(plan.photoPost.caption, 600), photoIndex: post, looks: looksFor(plan.photoPost.message, brand, photos[post].notes), storyboard: null, videoTakesSeconds: null, takesSeconds: 0 },
+  ];
+  const slides = frames(plan.carousel.slides, photos, choose, { min: 1, max: MOST_SLIDES }, photos.length > 1 ? [cover] : [], 0);
+  const carouselLooks = looksFor(plan.carousel.message, brand, photos[cover].notes);
+  drafts.push({ kind: "carousel", caption: fit(plan.carousel.caption, 600), photoIndex: cover, looks: [carouselLooks[1], carouselLooks[0], carouselLooks[2]], storyboard: slides.length > 0 ? slides : null, videoTakesSeconds: null, takesSeconds: 0 });
+  if (plan.reel && photos.length >= MIN_REEL_PHOTOS) {
+    const reel = frames(plan.reel.frames, photos, choose, { min: REEL_FRAMES, max: REEL_FRAMES }, [], FRAME_SECONDS);
+    if (reel.length === REEL_FRAMES) drafts.push({ kind: "reel", caption: fit(plan.reel.caption, 600), photoIndex: photos.findIndex((photo) => photo.id === reel[0].photoId), looks: [], storyboard: reel, videoTakesSeconds: REEL_VIDEO_SECONDS, takesSeconds: 0 });
+  }
+  return drafts;
+}
+
+async function direct(brand: BrandBrief, photos: PhotoBrief[], said: string[], thought: string | null): Promise<PieceDraft[] | null> {
+  if (photos.length === 0) return null;
+  try {
+    const withReel = photos.length >= MIN_REEL_PHOTOS;
+    const prompt = buildPlanPrompt(brand, photos, said, thought, withReel);
+    const { value, usage } = await askJson(MODELS, { system: SYSTEM, user: prompt, maxTokens: 2400, temperature: 0.7 }, (raw) => planSchema.parse(raw));
+    console.log(`[director] planned a set for ${brand.name}: ${usage.model}, ${usage.promptTokens}+${usage.completionTokens} tokens, US$${usage.costUsd ?? "?"}`);
+    return toDrafts(value, brand, photos);
+  } catch (error) {
+    console.error(`[director] could not plan a set for ${brand.name}; using the stand-in`, error);
+    return null;
+  }
+}
+
+export async function directSet(input: { brand: BrandBrief; photos: PhotoBrief[]; runNumber: number; said: string[] }): Promise<PieceDraft[]> {
+  return (await direct(input.brand, input.photos, input.said, null)) ?? mockEngine.makeSet(input);
+}
+
+export async function directThought(input: { brand: BrandBrief; thought: string; photos: PhotoBrief[]; said: string[] }): Promise<PieceDraft[]> {
+  return (await direct(input.brand, input.photos, input.said, input.thought)) ?? mockEngine.makeFromThought(input);
+}

@@ -8,7 +8,8 @@ const WAIT_MS = 60_000;
 export type Usage = { model: string; promptTokens: number; completionTokens: number; costUsd: number | null };
 export type Asked<Value> = { value: Value; usage: Usage };
 
-type Request = { system: string; user: string; maxTokens: number; temperature: number };
+// Images go as data URLs alongside the text, for models that can see.
+type Request = { system: string; user: string; maxTokens: number; temperature: number; images?: string[] };
 
 export function openRouterConfigured(): boolean {
   return Boolean(process.env.OPENROUTER_API_KEY);
@@ -30,7 +31,7 @@ async function askOne(model: string, request: Request): Promise<{ text: string; 
       model,
       messages: [
         { role: "system", content: request.system },
-        { role: "user", content: request.user },
+        { role: "user", content: request.images?.length ? [{ type: "text", text: request.user }, ...request.images.map((url) => ({ type: "image_url", image_url: { url } }))] : request.user },
       ],
       max_tokens: request.maxTokens,
       temperature: request.temperature,

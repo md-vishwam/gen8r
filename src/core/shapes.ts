@@ -14,6 +14,16 @@ export type LookSpec = {
   accentColor: string;
 };
 
+// What the art director sees in a photo, kept so every later set can use it.
+export type PhotoNotes = {
+  description: string;
+  subject: string;
+  textRoom: "top" | "bottom" | "both" | "none";
+  mood: string;
+  tags: string[];
+  people: boolean;
+};
+
 export type StoryboardFrame = {
   photoId: string;
   line: string;
