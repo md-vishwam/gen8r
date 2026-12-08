@@ -22,15 +22,15 @@ export const refineSchema = z.object({
   voice: z.object({ description: text(200).catch(""), wordsToUse: list(6, 60), wordsToAvoid: list(6, 60) }),
   themes: list(5, 80),
   moments: list(8, 60),
+  goals: list(3, 120),
   proof: z.array(z.object({ fact: text(200), evidence: text(400) })).max(8).catch([]),
   howToReach: text(300).catch(""),
 });
 export type Refined = z.infer<typeof refineSchema>;
 
 export function toRefinedProfile(refined: Refined, reading: SiteReading | null, input: RefineInput): BusinessProfile {
-  const answers = input.followUps.flatMap((item) => (item.answer ? [item.answer] : []));
-  const corrections = input.understood.filter((item) => item.basis === "found").map((item) => item.value);
-  const material = corpus(reading, input.oneLine, [...answers, ...corrections]);
+  // Proof is what the business claims in public, so only the site counts.
+  const material = corpus(reading, input.oneLine);
   const before = input.profile;
   return {
     stage: "refined",
@@ -44,6 +44,7 @@ export function toRefinedProfile(refined: Refined, reading: SiteReading | null, 
     howToReach: refined.howToReach || before?.howToReach || "",
     themes: refined.themes,
     moments: refined.moments.length > 0 ? refined.moments : (before?.moments ?? []),
+    goals: refined.goals,
     logoUrl: before?.logoUrl ?? reading?.logoUrl ?? null,
     fonts: before?.fonts ?? reading?.fonts ?? { headline: null, body: null },
     colours: before?.colours ?? reading?.colours ?? [],

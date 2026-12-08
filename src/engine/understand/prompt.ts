@@ -17,7 +17,7 @@ const RULES = `Rules:
 - "assumed" means you inferred it from the kind of business. Then "evidence" is "".
 - Never invent facts: no years in business, awards, prices, numbers, locations or reviews the material does not state.
 - "difference" is what genuinely sets them apart, only if the material shows it; otherwise null.
-- "moments" are the occasions, seasons or cultural dates their customers plan around (for example Diwali, wedding season, school holidays). These may be assumed from what they offer.
+- "moments" are dates on the calendar that bring their customers in: festivals, seasons, holidays (for example Diwali, wedding season, school holidays). Not the kinds of job they do; those belong in "offers". These may be assumed from what they offer.
 - Keep each value short and plain, the way the owner would say it: no marketing fluff.
 - For each choice, pick one of the listed options only when the material clearly points to it; otherwise null.
 - "questions": up to 3 things only the owner can tell you, where the material is silent AND the answer would change what their posts say or show. Good: who books them most, how far they travel, their busiest season, what they never do. Never ask what the material already answers, and never ask who they sell to in general, what customers should do next, or how they want to sound (the owner is asked those separately). Fewer good questions beat three weak ones; [] is fine.
@@ -64,8 +64,9 @@ const REFINE_SHAPE = `Return exactly this JSON shape:
   "audience": "who buys from them and why, one or two sentences",
   "voice": { "description": "5 to 12 words on how they sound", "wordsToUse": ["up to 6"], "wordsToAvoid": ["up to 6"] },
   "themes": ["3 to 5 things their posts should rotate through, each 2 to 6 words"],
-  "moments": ["up to 8 occasions, seasons or cultural dates their customers plan around"],
-  "proof": [ { "fact": "a claim worth repeating in posts", "evidence": "exact words from the material or the owner's answers" } ],
+  "moments": ["up to 8 festivals, seasons or holidays that bring their customers in; not kinds of job"],
+  "goals": ["what the owner said they want more of, in their words; [] if they said nothing"],
+  "proof": [ { "fact": "a claim a customer would find convincing", "evidence": "exact words from the website" } ],
   "howToReach": "how customers get in touch or buy"
 }`;
 
@@ -83,7 +84,8 @@ export function buildRefinePrompt(reading: SiteReading | null, input: RefineInpu
   const rules = `Rules:
 - The owner's corrections and answers override the website wherever they differ.
 - Never invent facts: no years, awards, prices, numbers, locations or reviews the material and answers do not state.
-- Proof evidence must be words copied exactly from the website or the owner's answers.
+- Proof is what the business publicly claims, so its evidence must be copied exactly from the website. The owner's answers shape everything else; they are not proof.
+- Goals come only from the owner's own words. Let them steer the themes.
 - Themes are what this business would genuinely post about, not generic marketing advice.`;
   return `${parts.join("\n\n")}\n\n${rules}\n\n${REFINE_SHAPE}`;
 }

@@ -46,6 +46,8 @@ export type BusinessProfile = {
   howToReach: string;
   themes: string[];
   moments: string[];
+  // What the owner wants more of, in their words. Steers what gets made.
+  goals: string[];
   logoUrl: string | null;
   fonts: { headline: string | null; body: string | null };
   colours: string[];

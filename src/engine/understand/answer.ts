@@ -60,8 +60,8 @@ export function plain(value: string): string {
     .trim();
 }
 
-export function corpus(reading: SiteReading | null, oneLine: string | null, extra: string[] = []): string {
-  const parts = [oneLine ?? "", ...extra, reading?.name ?? "", ...Object.values(reading?.business ?? {}).map((value) => value ?? ""), ...(reading?.pages ?? []).map((page) => `${page.title}\n${page.text}`)];
+export function corpus(reading: SiteReading | null, oneLine: string | null): string {
+  const parts = [oneLine ?? "", reading?.name ?? "", ...Object.values(reading?.business ?? {}).map((value) => value ?? ""), ...(reading?.pages ?? []).map((page) => `${page.title}\n${page.text}`)];
   return ` ${plain(parts.join(" \n "))} `;
 }
 
@@ -104,6 +104,7 @@ export function toUnderstanding(answer: Answer, reading: SiteReading | null, one
     proof: answer.proof.filter((item) => isQuoted(item.evidence, material)),
     howToReach: answer.nextAction.how,
     themes: [],
+    goals: [],
     moments: answer.moments?.value ? answer.moments.value.split(/,\s*/).filter(Boolean) : [],
     logoUrl: reading?.logoUrl ?? null,
     fonts: reading?.fonts ?? { headline: null, body: null },
