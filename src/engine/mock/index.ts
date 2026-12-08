@@ -13,7 +13,6 @@ const SECONDS = {
   carousel: 35,
   reelStoryboard: 25,
   reelVideo: 600,
-  publishSettles: 100,
 } as const;
 
 const REJECT_REASONS = ["Too blurry to use", "Mostly text, not a photo", "Too dark to show detail"];
@@ -155,12 +154,4 @@ export const mockEngine: Engine = {
     return makeFromThought(brand, thought, photoIds);
   },
 
-  async publish() {
-    const willBeRejected = getScenario().publish === "rejected";
-    return {
-      settlesInSeconds: SECONDS.publishSettles,
-      willBeRejected,
-      rejectReason: willBeRejected ? "Instagram turned this post down" : null,
-    };
-  },
 };

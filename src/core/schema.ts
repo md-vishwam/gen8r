@@ -100,6 +100,8 @@ export const channels = pgTable("channels", {
   brandId: text().notNull().references(() => brands.id),
   channel: text({ enum: CHANNELS }).notNull(),
   handle: text().notNull(),
+  // The publishing provider's own id for the account. Empty for pretend links.
+  providerProfileKey: text(),
   createdAt: createdAt(),
 });
 
@@ -110,8 +112,10 @@ export const deliveries = pgTable("deliveries", {
   channel: text({ enum: CHANNELS }).notNull(),
   status: text({ enum: DELIVERY_STATUSES }).notNull(),
   rejectReason: text(),
-  settlesAt: moment(),
-  isRejectionPending: boolean().notNull().default(false),
+  // The provider's id for the post. Empty when the hand-off's answer was lost.
+  providerPostKey: text(),
+  permalink: text(),
+  checkedAt: moment(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
