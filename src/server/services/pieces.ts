@@ -1,9 +1,9 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 import type { EditPieceInput, IdeaInput, LookRecord, PhotoRecord, PieceRecord } from "@/core/contracts";
 import { getDb, type Db } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { newId } from "@/core/ids";
-import { brands, deliveries, looks, pieces, renders } from "@/core/schema";
+import { brands, deliveries, looks, pieces, renders, runs } from "@/core/schema";
 import { engine } from "@/engine";
 import type { BrandBrief, PieceDraft } from "@/engine/port";
 import { readyAt } from "@/engine/pace";
@@ -79,19 +79,44 @@ export async function listPieces(brandId: string, runNumber?: number): Promise<P
   return toViews(db, rows);
 }
 
+// How long a request that lost the claim waits for the winner's posts.
+const LOT_WAIT_MS = 30_000;
+const LOT_POLL_MS = 400;
+
+// Only one request may make a given lot, however many arrive at once: the
+// rest wait for its posts instead of making their own.
+async function makeLotOnce(db: Db, brandId: string, runNumber: number, make: () => Promise<void>): Promise<PieceRecord[]> {
+  const claimed = await db.insert(runs).values({ id: newId("run"), brandId, runNumber }).onConflictDoNothing().returning({ id: runs.id });
+  if (claimed.length === 0) {
+    for (let waited = 0; waited < LOT_WAIT_MS; waited += LOT_POLL_MS) {
+      const made = await listPieces(brandId, runNumber);
+      if (made.length > 0) return made;
+      await new Promise((resolve) => setTimeout(resolve, LOT_POLL_MS));
+    }
+    return [];
+  }
+  try {
+    await make();
+  } catch (error) {
+    await db.delete(runs).where(and(eq(runs.brandId, brandId), eq(runs.runNumber, runNumber)));
+    throw error;
+  }
+  return listPieces(brandId, runNumber);
+}
+
 // Makes the posts for one run. Calling it again for the same run returns the
 // posts that exist, so a double tap or a reload never makes a second lot.
 export async function makeSet(brandId: string, runNumber: number): Promise<PieceRecord[]> {
   const db = await getDb();
   const existing = await listPieces(brandId, runNumber);
   if (existing.length > 0) return existing;
-
-  const brand = await loadBrand(brandId);
-  const usable = (await listPhotos(brandId)).filter((photo) => photo.verdict === "usable");
-  const drafts = await engine.makeSet({ brand: briefFor(brand), photoIds: usable.map((photo) => photo.id), runNumber });
-  await saveDrafts(db, brand, { runNumber, drafts, photos: usable, thought: null });
-  if (runNumber === 1) await logStep(db, brandId, "first_set_shown", { pieces: drafts.length });
-  return listPieces(brandId, runNumber);
+  return makeLotOnce(db, brandId, runNumber, async () => {
+    const brand = await loadBrand(brandId);
+    const usable = (await listPhotos(brandId)).filter((photo) => photo.verdict === "usable");
+    const drafts = await engine.makeSet({ brand: briefFor(brand), photoIds: usable.map((photo) => photo.id), runNumber });
+    await saveDrafts(db, brand, { runNumber, drafts, photos: usable, thought: null });
+    if (runNumber === 1) await logStep(db, brandId, "first_set_shown", { pieces: drafts.length });
+  });
 }
 
 function briefFor(brand: BrandRow): BrandBrief {
@@ -125,11 +150,22 @@ async function saveDrafts(db: Db, brand: BrandRow, lot: { runNumber: number; dra
   }
 }
 
+// A double tap sends the same idea twice; the second gets the first's posts.
+const SAME_IDEA_MS = 60_000;
+
+async function sameIdeaJustNow(db: Db, brandId: string, thought: string): Promise<number | null> {
+  const since = new Date(Date.now() - SAME_IDEA_MS);
+  const [found] = await db.select({ runNumber: pieces.runNumber }).from(pieces).where(and(eq(pieces.brandId, brandId), eq(pieces.thought, thought), gt(pieces.createdAt, since))).limit(1);
+  return found?.runNumber ?? null;
+}
+
 // Posts made from what the customer typed, on the photos they picked. With no
 // photos picked the engine gets the library, starting from a different photo
 // each time so two ideas do not open on the same picture.
 export async function makeFromIdea(brandId: string, input: IdeaInput): Promise<PieceRecord[]> {
   const db = await getDb();
+  const repeat = await sameIdeaJustNow(db, brandId, input.thought);
+  if (repeat !== null) return listPieces(brandId, repeat);
   const brand = await loadBrand(brandId);
   const [latest] = await db.select({ runNumber: pieces.runNumber }).from(pieces).where(eq(pieces.brandId, brandId)).orderBy(desc(pieces.runNumber)).limit(1);
   const runNumber = (latest?.runNumber ?? 0) + 1;
@@ -141,10 +177,12 @@ export async function makeFromIdea(brandId: string, input: IdeaInput): Promise<P
   const photos = picked.length > 0 ? picked : [...usable.slice(start), ...usable.slice(0, start)];
   if (photos.length === 0) throw new AppError("invalid_input", "A photo is needed", "photoIds");
 
-  const drafts = await engine.makeFromThought({ brand: briefFor(brand), thought: input.thought, photoIds: photos.map((photo) => photo.id) });
-  await saveDrafts(db, brand, { runNumber, drafts, photos, thought: input.thought });
-  await logStep(db, brandId, "idea_given", { photos: picked.length, pieces: drafts.length });
-  return listPieces(brandId, runNumber);
+  // A second tap of the same idea lands on the same lot number and waits.
+  return makeLotOnce(db, brandId, runNumber, async () => {
+    const drafts = await engine.makeFromThought({ brand: briefFor(brand), thought: input.thought, photoIds: photos.map((photo) => photo.id) });
+    await saveDrafts(db, brand, { runNumber, drafts, photos, thought: input.thought });
+    await logStep(db, brandId, "idea_given", { photos: picked.length, pieces: drafts.length });
+  });
 }
 
 async function touch(db: Db, pieceId: string, patch: Partial<PieceRow>): Promise<void> {

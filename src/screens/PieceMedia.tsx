@@ -13,7 +13,7 @@ export function PieceMedia({ piece }: { piece: Piece }) {
   if (!piece.isReady) return <PieceImage src={null} alt={alt} pendingLabel={words.making.pending} />;
   if (piece.kind === "photo_post") return <PieceImage src={piece.imageUrl} alt={alt} pendingLabel={words.making.pending} />;
   if (piece.videoUrl) return <PieceVideo src={piece.videoUrl} label={alt} />;
-  if (piece.kind === "reel" && piece.videoStatus === "rendering") return <VideoBeingMade src={piece.slideUrls[0] ?? null} label={words.set.makingVideo} />;
+  if (piece.kind === "reel" && piece.videoStatus === "rendering") return <VideoBeingMade src={piece.slideUrls[0] ?? null} label={words.set.makingVideo(piece.isVideoUpdate)} />;
   return (
     <SlideStrip labels={words.set.slides}>
       {piece.slideUrls.map((url) => (

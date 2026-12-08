@@ -98,6 +98,7 @@ export type StepEventRecord = typeof stepEvents.$inferSelect;
 export type PieceRecord = typeof pieces.$inferSelect & {
   isReady: boolean;
   videoStatus: "none" | "rendering" | "ready" | "failed";
+  isVideoUpdate: boolean;
   videoUrl: string | null;
   imageUrl: string | null;
   slideUrls: string[];

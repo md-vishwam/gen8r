@@ -149,6 +149,19 @@ export const renders = pgTable(
   (table) => [uniqueIndex("renders_one_live_per_input").on(table.pieceId, table.inputKey).where(sql`state <> 'failed'`)],
 );
 
+// One row per lot of posts. Claiming the row is what makes a lot: a second
+// request for the same lot finds it taken and makes nothing.
+export const runs = pgTable(
+  "runs",
+  {
+    id: id(),
+    brandId: text().notNull().references(() => brands.id),
+    runNumber: integer().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [uniqueIndex("runs_one_per_number").on(table.brandId, table.runNumber)],
+);
+
 export const stepEvents = pgTable("step_events", {
   id: id(),
   brandId: text().notNull().references(() => brands.id),

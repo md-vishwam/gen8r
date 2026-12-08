@@ -15,7 +15,9 @@ import { endCardLine, photoBytes } from "./images";
 type PieceRow = typeof pieces.$inferSelect;
 type BrandRow = typeof brands.$inferSelect;
 type RenderRow = typeof renders.$inferSelect;
-export type VideoView = { videoStatus: "none" | "rendering" | "ready" | "failed"; videoUrl: string | null; videoReadyAt: Date | null };
+// "Updating" means an earlier video exists that does not match the reel,
+// such as a reel whose Gen8r mark has come off.
+export type VideoView = { videoStatus: "none" | "rendering" | "ready" | "failed"; videoUrl: string | null; videoReadyAt: Date | null; isVideoUpdate: boolean };
 
 // Bump when the reel's look changes, so existing videos are made again.
 const LOOK_VERSION = 1;
@@ -107,16 +109,17 @@ export async function settleReel(db: Db, piece: PieceRow): Promise<void> {
 // What the screen shows for a reel's video, from its newest attempt. With no
 // runner and no attempts, the pretend countdown on the piece still applies.
 export function videoView(row: PieceRow, attempts: RenderRow[], now: number): VideoView {
-  if (row.kind !== "reel") return { videoStatus: "none", videoUrl: null, videoReadyAt: row.videoReadyAt };
+  if (row.kind !== "reel") return { videoStatus: "none", videoUrl: null, videoReadyAt: row.videoReadyAt, isVideoUpdate: false };
   const runner = reelRunner();
   const latest = attempts[0];
-  if (!latest && !runner) return { videoStatus: row.videoReadyAt && row.videoReadyAt.getTime() <= now ? "ready" : "rendering", videoUrl: null, videoReadyAt: row.videoReadyAt };
+  const isVideoUpdate = attempts.some((attempt) => attempt.state === "done" && attempt.inputKey !== latest?.inputKey);
+  if (!latest && !runner) return { videoStatus: row.videoReadyAt && row.videoReadyAt.getTime() <= now ? "ready" : "rendering", videoUrl: null, videoReadyAt: row.videoReadyAt, isVideoUpdate: false };
   const wait = (runner?.estimateSeconds ?? DEFAULT_WAIT_SECONDS) * 1000;
-  if (!latest) return { videoStatus: "rendering", videoUrl: null, videoReadyAt: new Date(now + wait) };
-  if (latest.state === "done") return { videoStatus: "ready", videoUrl: `/api/v1/pieces/${row.id}/video?v=${latest.id}`, videoReadyAt: latest.finishedAt };
+  if (!latest) return { videoStatus: "rendering", videoUrl: null, videoReadyAt: new Date(now + wait), isVideoUpdate };
+  if (latest.state === "done") return { videoStatus: "ready", videoUrl: `/api/v1/pieces/${row.id}/video?v=${latest.id}`, videoReadyAt: latest.finishedAt, isVideoUpdate: false };
   const retrying = latest.state === "failed" && runner && attempts.filter((attempt) => attempt.inputKey === latest.inputKey).length < ATTEMPTS;
-  if (latest.state === "failed" && !retrying) return { videoStatus: "failed", videoUrl: null, videoReadyAt: null };
-  return { videoStatus: "rendering", videoUrl: null, videoReadyAt: new Date(Math.max(latest.createdAt.getTime() + wait, now + 5000)) };
+  if (latest.state === "failed" && !retrying) return { videoStatus: "failed", videoUrl: null, videoReadyAt: null, isVideoUpdate: false };
+  return { videoStatus: "rendering", videoUrl: null, videoReadyAt: new Date(Math.max(latest.createdAt.getTime() + wait, now + 5000)), isVideoUpdate };
 }
 
 // The video an address names. Addresses carry the render's id, so a cached
