@@ -1,4 +1,5 @@
 import type { BusinessProfile } from "@/core/shapes";
+import { WRITERS } from "../ai/models";
 import { askJson } from "../ai/openrouter";
 import { findCategory } from "../mock/catalogue";
 import type { BusinessUnderstanding, RefineInput, Timed } from "../port";
@@ -11,8 +12,6 @@ import { refineSchema, toRefinedProfile } from "./refine";
 // never throws: an unreadable site falls back to the owner's sentence, and a
 // failed model call to a plain guess the customer is asked to fix.
 
-// Make-or-break and once per business, so the strongest model leads.
-const MODELS = ["anthropic/claude-sonnet-4-6", "openai/gpt-4o", "google/gemini-2.5-flash"] as const;
 // Below this, a site says too little to work from.
 const USABLE_CHARS = 300;
 
@@ -48,7 +47,7 @@ export async function understandForReal(input: { websiteUrl: string | null; oneL
   const site = await reading(input.websiteUrl);
   const source = site ? "website" : input.oneLine ? "one_line" : "similar_businesses";
   try {
-    const { value, usage } = await askJson(MODELS, { system: SYSTEM, user: buildPrompt(site, input.oneLine), maxTokens: 1800, temperature: 0.2 }, (raw) => answerSchema.parse(raw));
+    const { value, usage } = await askJson(WRITERS, { system: SYSTEM, user: buildPrompt(site, input.oneLine), maxTokens: 4000, temperature: 0.2, effort: "low" }, (raw) => answerSchema.parse(raw));
     console.log(`[understand] first read of ${input.websiteUrl ?? "a sentence"}: ${usage.model}, ${usage.promptTokens}+${usage.completionTokens} tokens, US$${usage.costUsd ?? "?"}`);
     return { value: toUnderstanding(value, site, input.oneLine, source), takesSeconds: 0 };
   } catch (error) {
@@ -62,7 +61,7 @@ export async function understandForReal(input: { websiteUrl: string | null; oneL
 export async function refineForReal(input: RefineInput): Promise<BusinessProfile | null> {
   const site = await reading(input.websiteUrl);
   try {
-    const { value, usage } = await askJson(MODELS, { system: SYSTEM, user: buildRefinePrompt(site, input), maxTokens: 1800, temperature: 0.3 }, (raw) => refineSchema.parse(raw));
+    const { value, usage } = await askJson(WRITERS, { system: SYSTEM, user: buildRefinePrompt(site, input), maxTokens: 4000, temperature: 0.3, effort: "low" }, (raw) => refineSchema.parse(raw));
     console.log(`[understand] refined ${input.websiteUrl ?? "a sentence"}: ${usage.model}, ${usage.promptTokens}+${usage.completionTokens} tokens, US$${usage.costUsd ?? "?"}`);
     return toRefinedProfile(value, site, input);
   } catch (error) {

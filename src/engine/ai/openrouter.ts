@@ -8,7 +8,10 @@ const WAIT_MS = 60_000;
 export type Usage = { model: string; promptTokens: number; completionTokens: number; costUsd: number | null };
 export type Asked<Value> = { value: Value; usage: Usage };
 
-type Request = { system: string; user: string; maxTokens: number; temperature: number };
+// Images go as data URLs alongside the text, for models that can see. Some
+// models think before answering and that thinking spends maxTokens, so the
+// effort is kept low for jobs that need an answer more than deliberation.
+type Request = { system: string; user: string; maxTokens: number; temperature: number; images?: string[]; effort?: "low" | "medium" | "high" };
 
 export function openRouterConfigured(): boolean {
   return Boolean(process.env.OPENROUTER_API_KEY);
@@ -30,10 +33,11 @@ async function askOne(model: string, request: Request): Promise<{ text: string; 
       model,
       messages: [
         { role: "system", content: request.system },
-        { role: "user", content: request.user },
+        { role: "user", content: request.images?.length ? [{ type: "text", text: request.user }, ...request.images.map((url) => ({ type: "image_url", image_url: { url } }))] : request.user },
       ],
       max_tokens: request.maxTokens,
       temperature: request.temperature,
+      ...(request.effort ? { reasoning: { effort: request.effort } } : {}),
       response_format: { type: "json_object" },
       usage: { include: true },
     }),
@@ -56,7 +60,9 @@ export async function askJson<Value>(models: readonly string[], request: Request
       const { text, usage } = await askOne(model, request);
       return { value: accept(parseObject(text)), usage };
     } catch (error) {
-      failures.push(`${model}: ${(error as Error).message}`);
+      const reason = `${model}: ${(error as Error).message.slice(0, 300)}`;
+      console.warn(`[ai] trying the next model after ${reason}`);
+      failures.push(reason);
     }
   }
   throw new Error(`No model gave a usable answer. ${failures.join(" | ")}`);

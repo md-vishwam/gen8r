@@ -17,7 +17,8 @@
     "db:migrate": "tsx scripts/migrate.mts",
     "check:r2": "tsx scripts/check-r2.mts",
     "read:site": "tsx scripts/read-site.mts",
-    "understand": "tsx --env-file-if-exists=.env scripts/understand.mts"
+    "understand": "tsx --env-file-if-exists=.env scripts/understand.mts",
+    "direct": "tsx --env-file-if-exists=.env scripts/direct.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

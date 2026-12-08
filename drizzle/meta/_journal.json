@@ -71,6 +71,13 @@
       "when": 1796728502181,
       "tag": "0009_one_set_per_run",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796732407424,
+      "tag": "0010_art_director",
+      "breakpoints": true
     }
   ]
 }

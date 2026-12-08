@@ -1,10 +1,10 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, notExists, sql } from "drizzle-orm";
 import { after } from "next/server";
 import type { AnswerInput, BrandRecord, CorrectInput, FollowUpsInput, StartRunInput } from "@/core/contracts";
 import { type Db, getDb } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { newId } from "@/core/ids";
-import { brands } from "@/core/schema";
+import { brands, pieces, runs } from "@/core/schema";
 import { engine } from "@/engine";
 import { readyAt } from "@/engine/pace";
 import { logStep } from "../steps";
@@ -27,8 +27,13 @@ export async function loadBrand(brandId: string): Promise<BrandRow> {
   return row;
 }
 
+// A lot is being made when it is claimed, has no posts yet and has not failed.
 export async function getBrand(brandId: string): Promise<BrandRecord> {
-  return view(await loadBrand(brandId));
+  const db = await getDb();
+  const row = await loadBrand(brandId);
+  const posts = db.select({ id: pieces.id }).from(pieces).where(and(eq(pieces.brandId, runs.brandId), eq(pieces.runNumber, runs.runNumber)));
+  const making = await db.select({ id: runs.id }).from(runs).where(and(eq(runs.brandId, brandId), isNull(runs.failedAt), notExists(posts))).limit(1);
+  return { ...view(row), isMaking: making.length > 0 };
 }
 
 export async function startRun(input: StartRunInput, accountId: string | null): Promise<BrandRecord> {

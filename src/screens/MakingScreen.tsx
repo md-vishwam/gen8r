@@ -5,9 +5,12 @@ import { api } from "@/client/api";
 import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
-import { Button, PieceCard, Screen, Stack } from "@/ui";
+import { Button, PieceCard, PieceImage, Screen, Stack } from "@/ui";
 import { PieceMedia, secondsUntil } from "./PieceMedia";
 import { TOTAL_STEPS, useIds, WhenLoaded } from "./shared";
+
+// What a first set holds, shown while the art director is still planning it.
+const PLANNED_KINDS = ["photo_post", "carousel", "reel"] as const;
 
 export function MakingScreen() {
   const router = useRouter();
@@ -18,7 +21,7 @@ export function MakingScreen() {
   return (
     <WhenLoaded state={state}>
       {(pieces) => {
-        const allReady = pieces.every((piece) => piece.isReady);
+        const allReady = pieces.length > 0 && pieces.every((piece) => piece.isReady);
         const firstWaiting = pieces.findIndex((piece) => !piece.isReady);
         return (
           <Screen
@@ -34,6 +37,10 @@ export function MakingScreen() {
             }
           >
             <Stack gap="xl">
+              {pieces.length === 0 &&
+                PLANNED_KINDS.map((kind) => (
+                  <PieceCard key={kind} kind={words.kinds[kind]} status={copy.planning} statusTone="signal" media={<PieceImage src={null} alt={words.kinds[kind]} pendingLabel={copy.planning} />} />
+                ))}
               {pieces.map((piece, index) => {
                 const status = !piece.isReady
                   ? index === firstWaiting

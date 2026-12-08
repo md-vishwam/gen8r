@@ -57,12 +57,12 @@ export async function addPhoto(brandId: string, fileName: string, bytes: Buffer)
   await putFile(storageKey, normalised.data);
 
   const { width, height } = normalised.info;
-  const check = await engine.checkPhoto({ fileName, width, height, position: existing.length });
+  const check = await engine.checkPhoto({ fileName, width, height, position: existing.length, bytes: normalised.data });
   await wait(check.takesSeconds);
 
   const [row] = await db
     .insert(photos)
-    .values({ id, brandId, fileName, storageKey, width, height, verdict: check.value.verdict, rejectReason: check.value.rejectReason })
+    .values({ id, brandId, fileName, storageKey, width, height, verdict: check.value.verdict, rejectReason: check.value.rejectReason, notes: check.value.notes })
     .returning();
   return view(row);
 }

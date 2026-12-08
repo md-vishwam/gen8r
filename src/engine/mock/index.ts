@@ -148,21 +148,21 @@ export const mockEngine: Engine = {
 
   async checkPhoto({ width, height, position }) {
     if (Math.min(width, height) < MIN_PHOTO_SIDE) {
-      return { value: { verdict: "rejected", rejectReason: "Too small to look sharp" }, takesSeconds: SECONDS.checkPhoto };
+      return { value: { verdict: "rejected", rejectReason: "Too small to look sharp", notes: null }, takesSeconds: SECONDS.checkPhoto };
     }
     const rejectThisOne = getScenario().photos === "some_rejected" && position % 3 === 1;
     if (rejectThisOne) {
-      return { value: { verdict: "rejected", rejectReason: REJECT_REASONS[position % REJECT_REASONS.length] }, takesSeconds: SECONDS.checkPhoto };
+      return { value: { verdict: "rejected", rejectReason: REJECT_REASONS[position % REJECT_REASONS.length], notes: null }, takesSeconds: SECONDS.checkPhoto };
     }
-    return { value: { verdict: "usable", rejectReason: null }, takesSeconds: SECONDS.checkPhoto };
+    return { value: { verdict: "usable", rejectReason: null, notes: null }, takesSeconds: SECONDS.checkPhoto };
   },
 
-  async makeSet({ brand, photoIds, runNumber }) {
-    return makeSet(brand, photoIds, runNumber);
+  async makeSet({ brand, photos, runNumber }) {
+    return makeSet(brand, photos.map((photo) => photo.id), runNumber);
   },
 
-  async makeFromThought({ brand, thought, photoIds }) {
-    return makeFromThought(brand, thought, photoIds);
+  async makeFromThought({ brand, thought, photos }) {
+    return makeFromThought(brand, thought, photos.map((photo) => photo.id));
   },
 
 };

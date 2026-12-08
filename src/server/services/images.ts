@@ -3,6 +3,8 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { looks, photos } from "@/core/schema";
+import { slideLook } from "@/core/lookSvg";
+import type { PhotoNotes } from "@/core/shapes";
 import { renderCaptioned, renderEndCard, renderLook } from "@/engine/render/render";
 import { getFile, putFile } from "../storage";
 import { loadBrand } from "./brands";
@@ -25,12 +27,12 @@ async function cached(inputs: unknown, draw: () => Promise<Buffer>): Promise<Buf
   return bytes;
 }
 
-export async function photoBytes(photoId: string | null): Promise<{ bytes: Buffer; key: string }> {
+export async function photoBytes(photoId: string | null): Promise<{ bytes: Buffer; key: string; notes: PhotoNotes | null }> {
   const db = await getDb();
   const [photo] = photoId ? await db.select().from(photos).where(eq(photos.id, photoId)) : [];
   const bytes = photo ? await getFile(photo.storageKey) : null;
   if (!photo || !bytes) throw new AppError("not_found", "No photo for this piece");
-  return { bytes, key: photo.storageKey };
+  return { bytes, key: photo.storageKey, notes: photo.notes };
 }
 
 // The closing line on a carousel's card and a reel's last frame.
@@ -60,11 +62,14 @@ export async function slideImage(pieceId: string, index: number): Promise<Buffer
     return cached({ frame, photo: photo.key, chip, mark }, () => renderCaptioned(photo.bytes, frame.line, chip, mark));
   }
 
-  if (index === 0) {
-    const db = await getDb();
-    const [picked] = await db.select().from(looks).where(and(eq(looks.pieceId, pieceId), eq(looks.isPicked, true)));
-    if (picked) return lookImage(picked.id);
-  }
+  const db = await getDb();
+  const [picked] = await db.select().from(looks).where(and(eq(looks.pieceId, pieceId), eq(looks.isPicked, true)));
+  if (index === 0 && picked) return lookImage(picked.id);
+  const inner = (photo: { bytes: Buffer; key: string; notes: PhotoNotes | null }, line: string) => {
+    if (!picked) return cached({ slide: line, photo: photo.key, mark }, () => renderCaptioned(photo.bytes, line, "", mark));
+    const spec = slideLook(picked.spec, line, photo.notes?.textRoom);
+    return cached({ spec, photo: photo.key, mark }, () => renderLook(photo.bytes, spec, mark));
+  };
 
   const frames = piece.storyboard;
   if (index === (frames ? frames.length + 1 : LAST_SLIDE)) {
@@ -74,8 +79,7 @@ export async function slideImage(pieceId: string, index: number): Promise<Buffer
   if (frames) {
     const frame = frames[index - 1];
     if (!frame) throw new AppError("not_found", "No such slide");
-    const photo = await photoBytes(frame.photoId);
-    return cached({ slide: frame.line, photo: photo.key, mark }, () => renderCaptioned(photo.bytes, frame.line, "", mark));
+    return inner(await photoBytes(frame.photoId), frame.line);
   }
 
   const offers = (brand.understood.find((item) => item.key === "offers")?.value ?? "").split(",").map((part) => part.trim()).filter(Boolean);
@@ -84,8 +88,7 @@ export async function slideImage(pieceId: string, index: number): Promise<Buffer
   const lead = Math.max(usable.findIndex((photo) => photo.id === piece.photoId), 0);
   const pick = usable[(lead + index) % usable.length];
   const photo = await photoBytes(pick?.id ?? piece.photoId);
-  const line = offers[index - 1] ?? offers[0] ?? brand.category;
-  return cached({ slide: line, photo: photo.key, mark }, () => renderCaptioned(photo.bytes, line, "", mark));
+  return inner(photo, offers[index - 1] ?? offers[0] ?? brand.category);
 }
 
 // The pictures that go out with a post: the picked look for a photo post, every
