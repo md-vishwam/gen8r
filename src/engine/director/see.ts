@@ -51,7 +51,7 @@ const ASK = `Look at this photo. Return exactly this JSON:
   "problem": "none" | "blurry" | "dark" | "mostly_text" | "not_a_photo"
 }
 Rules:
-- "textRoom" is where a headline could sit over the photo without covering the main subject or a face: the top third, the bottom third, both, or none.
+- "textRoom" is where a headline could sit over the photo without covering the main subject, a face, or words already printed in the photo (signs, banners, menus): the top third, the bottom third, both, or none. Calm areas such as plain walls, ceilings, floors or sky count as room; a sign full of lettering never does.
 - "problem" is for photos that truly cannot be used: blurry means out of focus overall; dark means too dark to see; mostly_text means a screenshot, document or flat graphic made of words (a photo of a sign or backdrop in a real place is fine); not_a_photo means a logo, a blank or an illustration. A busy, colourful or imperfect real photo is "none".
 - Describe only what you can see. Never guess names, places or prices.`;
 
