@@ -9,6 +9,7 @@ import { brands, photos } from "../src/core/schema";
 import { directSet } from "../src/engine/director/plan";
 import { seeForReal } from "../src/engine/director/see";
 import type { PhotoBrief } from "../src/engine/port";
+import { slideLook } from "../src/core/lookSvg";
 import { renderCaptioned, renderLook } from "../src/engine/render/render";
 import { alreadySaid, briefFor } from "../src/server/services/brief";
 import { getFile } from "../src/server/storage";
@@ -51,7 +52,10 @@ for (const [index, draft] of drafts.entries()) {
   if (lead && draft.looks[0]) writeFileSync(join(out, `${index + 1}-${draft.kind}-cover.jpg`), await renderLook(lead, draft.looks[0], false));
   for (const [at, frame] of (draft.storyboard ?? []).entries()) {
     const photo = bytes.get(frame.photoId);
-    if (photo) writeFileSync(join(out, `${index + 1}-${draft.kind}-${at + 1}.jpg`), await renderCaptioned(photo, frame.line, "", false));
+    if (!photo) continue;
+    const room = briefs.find((brief) => brief.id === frame.photoId)?.notes?.textRoom;
+    const picture = draft.kind === "carousel" && draft.looks[0] ? renderLook(photo, slideLook(draft.looks[0], frame.line, room), false) : renderCaptioned(photo, frame.line, "", false);
+    writeFileSync(join(out, `${index + 1}-${draft.kind}-${at + 1}.jpg`), await picture);
   }
 }
 console.log(`\nPictures in ${out}`);

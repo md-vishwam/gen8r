@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { placementForRoom } from "@/core/lookSvg";
 import type { LookSpec, PhotoNotes, StoryboardFrame } from "@/core/shapes";
 import { WRITERS } from "../ai/models";
 import { askJson } from "../ai/openrouter";
@@ -59,10 +60,6 @@ function complete(plan: Plan, withReel: boolean): Plan {
   return plan;
 }
 
-function placementFor(notes: PhotoNotes | null): LookSpec["placement"] {
-  return notes?.textRoom === "bottom" || notes?.textRoom === "none" ? "bottom" : "top";
-}
-
 // Words cut mid-thought read worse than shorter words, so an over-long
 // headline gives way to the short punch line instead of being trimmed.
 const HEADLINE_WORDS = 9;
@@ -76,7 +73,7 @@ function looksFor(said: Message, brand: BrandBrief, notes: PhotoNotes | null): L
   const headline = headlineFrom(said, brand);
   const emphasis = headline.toLowerCase().includes(said.emphasis.toLowerCase()) ? fit(said.emphasis, 30) : "";
   const label = fit(said.label.toUpperCase(), 40);
-  const placement = placementFor(notes);
+  const placement = placementForRoom(notes?.textRoom, "top");
   const brandFont = SERIF.test(brand.profile?.fonts.headline ?? "") ? "serif" : "sans";
   const punch = fit(said.punch, 40) || headline;
   const base = { label, headline, emphasis, subline: fit(said.subline, 70), placement, accentColor: brand.accentColor };

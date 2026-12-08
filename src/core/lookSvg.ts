@@ -1,4 +1,4 @@
-import type { LookSpec } from "./shapes";
+import type { LookSpec, PhotoNotes } from "./shapes";
 
 // Draws a look as an SVG overlay. The spec is a request: this file decides
 // sizes and line breaks so text always fits the canvas.
@@ -135,6 +135,23 @@ function stackedBlock(spec: LookSpec, tone: "dark" | "light", accent: string): B
 function markPill(atTop: boolean): string {
   const y = atTop ? 44 : CANVAS.height - 92;
   return `<g><rect x="${CANVAS.width - 318}" y="${y}" width="274" height="48" rx="24" fill="#FFFFFF" fill-opacity="0.92"/><text x="${CANVAS.width - 181}" y="${y + 32}" text-anchor="middle" font-family="${FAMILY.sans}" font-weight="500" font-size="22" fill="#221B2B">Made with Gen8r</text></g>`;
+}
+
+// Where words go on a photo: wherever the art director saw room for them.
+// A photo with room at both ends, or one never looked at, keeps the default.
+export function placementForRoom(room: PhotoNotes["textRoom"] | undefined, otherwise: LookSpec["placement"]): LookSpec["placement"] {
+  if (room === "bottom" || room === "none") return "bottom";
+  if (room === "top") return "top";
+  return otherwise;
+}
+
+// A carousel's inner slides wear the cover's look, so the swipe reads as one
+// piece: the cover's type, colour and label, with the slide's own line as its
+// headline, placed where that slide's photo has room. A grounded look keeps
+// its words at the bottom on every slide.
+export function slideLook(cover: LookSpec, line: string, room: PhotoNotes["textRoom"] | undefined): LookSpec {
+  const placement = cover.treatment === "grounded" ? "bottom" : placementForRoom(room, cover.placement);
+  return { ...cover, headline: line, emphasis: "", subline: "", placement };
 }
 
 export function lookSvg(spec: LookSpec, options: { withMark: boolean }): string {
