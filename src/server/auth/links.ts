@@ -9,6 +9,7 @@ import { loadBrand } from "../services/brands";
 import { appUrl } from "../settings";
 import { logStep } from "../steps";
 import { keepEmail, signInEmail } from "./emails";
+import { confirmHuman } from "./human";
 import { startSession } from "./session";
 import { hashOf, newToken, normalEmail } from "./tokens";
 
@@ -46,7 +47,8 @@ function linkUrl(token: string): string {
 
 // The same answer for every address, so the form cannot be used to learn who
 // has an account. Only an existing account is emailed.
-export async function requestSignIn(rawEmail: string, returnTo: string | undefined, from: string): Promise<{ sentTo: string }> {
+export async function requestSignIn(rawEmail: string, returnTo: string | undefined, from: string, humanToken?: string): Promise<{ sentTo: string }> {
+  await confirmHuman(humanToken, from);
   const db = await getDb();
   const email = normalEmail(rawEmail);
   const mayAsk = await mayEmail(db, email, from);
@@ -63,7 +65,8 @@ export async function requestSignIn(rawEmail: string, returnTo: string | undefin
   return { sentTo: email };
 }
 
-export async function requestKeep(brandId: string, rawEmail: string, from: string): Promise<{ sentTo: string }> {
+export async function requestKeep(brandId: string, rawEmail: string, from: string, humanToken?: string): Promise<{ sentTo: string }> {
+  await confirmHuman(humanToken, from);
   const db = await getDb();
   const email = normalEmail(rawEmail);
   const brand = await loadBrand(brandId);

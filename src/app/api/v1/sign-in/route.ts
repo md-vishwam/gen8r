@@ -5,5 +5,5 @@ import { defineRoute } from "@/server/route";
 export const POST = defineRoute({
   access: "public",
   input: signInInput,
-  handler: ({ input, requester }) => requestSignIn(input.email, input.returnTo, requester),
+  handler: ({ input, requester }) => requestSignIn(input.email, input.returnTo, requester, input.humanToken),
 });

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api, ApiError } from "@/client/api";
 import { paths } from "@/client/paths";
+import { useHumanCheck } from "@/client/useHumanCheck";
 import { words } from "@/copy/words";
 import { Button, Field, Screen, Spinner, Stack, TextInput } from "@/ui";
 
@@ -17,15 +18,22 @@ export function SignInScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const copy = words.signIn;
+  const { slot: checkSlot, token: humanCheck } = useHumanCheck();
 
   async function send() {
     setBusy(true);
     setError(null);
     try {
-      const result = await api.signIn(email.trim(), next);
+      const humanToken = await humanCheck().catch(() => {
+        throw new ApiError("not_human", "The check did not finish");
+      });
+      const result = await api.signIn(email.trim(), next, humanToken);
       setSentTo(result.sentTo);
     } catch (failure) {
-      setError(failure instanceof ApiError && failure.code === "rate_limited" ? copy.limited : copy.invalid);
+      const code = failure instanceof ApiError ? failure.code : null;
+      if (code === "rate_limited") setError(copy.limited);
+      else if (code === "not_human") setError(copy.notHuman);
+      else setError(copy.invalid);
     } finally {
       setBusy(false);
     }
@@ -61,6 +69,7 @@ export function SignInScreen() {
         <Field label={copy.email} example={copy.emailExample} error={error} htmlFor="email">
           <TextInput id="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoFocus value={email} onChange={(event) => setEmail(event.target.value)} />
         </Field>
+        <div ref={checkSlot} className="empty:hidden" />
         <div>
           <Button variant="link" size="sm" className="px-0" render={<Link href={paths.start()} />}>
             {copy.newHere}

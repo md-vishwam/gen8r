@@ -8,6 +8,7 @@ export const ERROR_CODES = {
   account_required: 401,
   signed_out: 401,
   forbidden: 403,
+  not_human: 403,
   link_invalid: 410,
   rate_limited: 429,
   too_many_photos: 422,
