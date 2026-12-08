@@ -19,16 +19,21 @@ const PROBLEMS = {
   not_a_photo: "Not a photo of your work",
 } as const;
 
-const text = (max: number) => z.string().trim().max(max);
+// Long notes are cut at a word, never thrown away.
+const text = (max: number) =>
+  z
+    .string()
+    .trim()
+    .transform((value) => (value.length > max ? value.slice(0, max).replace(/\s+\S*$/, "") : value));
 const seenSchema = z.object({
-  description: text(240).catch(""),
+  description: text(300).catch(""),
   subject: text(80).catch(""),
   textRoom: z.enum(["top", "bottom", "both", "none"]).catch("both"),
   mood: text(60).catch(""),
   tags: z
     .array(z.unknown())
     .catch([])
-    .transform((items) => items.flatMap((item) => text(30).min(1).safeParse(item).data ?? []).slice(0, 6)),
+    .transform((items) => items.flatMap((item) => text(30).safeParse(item).data || []).slice(0, 6)),
   people: z.boolean().catch(false),
   problem: z.enum(["none", "blurry", "dark", "mostly_text", "not_a_photo"]).catch("none"),
 });
@@ -37,7 +42,7 @@ const SYSTEM = "You are the art director at a small social media studio in Austr
 
 const ASK = `Look at this photo. Return exactly this JSON:
 {
-  "description": "one plain sentence: what is in the photo",
+  "description": "one plain sentence of at most 30 words: what is in the photo",
   "subject": "the main thing, in 2 to 6 words",
   "textRoom": "top" | "bottom" | "both" | "none",
   "mood": "2 to 4 words",
@@ -55,7 +60,7 @@ export async function seeForReal(input: { width: number; height: number; bytes: 
   try {
     const small = await sharp(input.bytes).resize(SEEN_SIDE, SEEN_SIDE, { fit: "inside" }).jpeg({ quality: 80 }).toBuffer();
     const image = `data:image/jpeg;base64,${small.toString("base64")}`;
-    const { value, usage } = await askJson(SEERS, { system: SYSTEM, user: ASK, images: [image], maxTokens: 400, temperature: 0.1 }, (raw) => seenSchema.parse(raw));
+    const { value, usage } = await askJson(SEERS, { system: SYSTEM, user: ASK, images: [image], maxTokens: 1500, temperature: 0.1, effort: "low" }, (raw) => seenSchema.parse(raw));
     console.log(`[director] saw a photo: ${usage.model}, US$${usage.costUsd ?? "?"}`);
     const { problem, ...seen } = value;
     const notes: PhotoNotes = seen;

@@ -8,8 +8,10 @@ const WAIT_MS = 60_000;
 export type Usage = { model: string; promptTokens: number; completionTokens: number; costUsd: number | null };
 export type Asked<Value> = { value: Value; usage: Usage };
 
-// Images go as data URLs alongside the text, for models that can see.
-type Request = { system: string; user: string; maxTokens: number; temperature: number; images?: string[] };
+// Images go as data URLs alongside the text, for models that can see. Some
+// models think before answering and that thinking spends maxTokens, so the
+// effort is kept low for jobs that need an answer more than deliberation.
+type Request = { system: string; user: string; maxTokens: number; temperature: number; images?: string[]; effort?: "low" | "medium" | "high" };
 
 export function openRouterConfigured(): boolean {
   return Boolean(process.env.OPENROUTER_API_KEY);
@@ -35,6 +37,7 @@ async function askOne(model: string, request: Request): Promise<{ text: string; 
       ],
       max_tokens: request.maxTokens,
       temperature: request.temperature,
+      ...(request.effort ? { reasoning: { effort: request.effort } } : {}),
       response_format: { type: "json_object" },
       usage: { include: true },
     }),
