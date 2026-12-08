@@ -65,7 +65,7 @@ const REFINE_SHAPE = `Return exactly this JSON shape:
   "voice": { "description": "5 to 12 words on how they sound", "wordsToUse": ["up to 6"], "wordsToAvoid": ["up to 6"] },
   "themes": ["3 to 5 things their posts should rotate through, each 2 to 6 words"],
   "moments": ["up to 8 festivals, seasons or holidays that bring their customers in; not kinds of job"],
-  "goals": ["what the owner said they want more of, in their words; [] if they said nothing"],
+  "goals": ["only something the owner explicitly said they want more of or want to grow; usually []"],
   "proof": [ { "fact": "a claim a customer would find convincing", "evidence": "exact words from the website" } ],
   "howToReach": "how customers get in touch or buy"
 }`;
@@ -89,7 +89,7 @@ export function buildRefinePrompt(reading: SiteReading | null, input: RefineInpu
 - The owner's corrections and answers override the website wherever they differ.
 - Never invent facts: no years, awards, prices, numbers, locations or reviews the material and answers do not state.
 - Proof is what the business publicly claims, so its evidence must be copied exactly from the website. The owner's answers shape everything else; they are not proof.
-- Goals come only from "The owner's own answers", never from the quick choices or the website. Let them steer the themes.
+- A goal is a wish for change, stated in "The owner's own answers": "Weddings, though I'd like more corporate events" gives the goal "more corporate events". A plain answer such as "Families with kids" describes today and is not a goal. Never take goals from the quick choices or the website. Let goals steer the themes.
 - Themes are what this business would genuinely post about, not generic marketing advice.`;
   return `${parts.join("\n\n")}\n\n${rules}\n\n${REFINE_SHAPE}`;
 }
