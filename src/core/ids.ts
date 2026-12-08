@@ -9,6 +9,7 @@ const PREFIXES = {
   look: "lok",
   channel: "chn",
   delivery: "dlv",
+  render: "rnd",
   stepEvent: "stp",
   helpRequest: "hlp",
 } as const;

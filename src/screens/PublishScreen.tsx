@@ -72,6 +72,17 @@ export function PublishScreen() {
             action={action}
           >
             <Stack gap="lg">
+              {piece.videoUrl && (
+                <Notice
+                  action={
+                    <Button size="sm" variant="link" className="justify-start px-0" render={<a href={`${piece.videoUrl}&download`} download />}>
+                      {copy.download}
+                    </Button>
+                  }
+                >
+                  {copy.reelDownload}
+                </Notice>
+              )}
               {status === "publishing" && <Notice>{copy.posting(channelName)}</Notice>}
               {status === "published" && (
                 <Notice

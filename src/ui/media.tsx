@@ -21,6 +21,12 @@ export function PieceImage({ src, alt, pendingLabel, className }: { src: string 
   return <img src={src} alt={alt} className={cn("aspect-[4/5] w-full rounded-picture bg-muted object-cover", className)} />;
 }
 
+// A reel plays at the shape it publishes in, 9 by 16, and starts silent. The
+// #t fragment makes phones show the first frame instead of a blank box.
+export function PieceVideo({ src, label }: { src: string; label: string }) {
+  return <video src={`${src}#t=0.1`} aria-label={label} controls playsInline muted loop preload="metadata" className="aspect-[9/16] w-full rounded-picture bg-muted object-cover" />;
+}
+
 export function SlideStrip({ children }: { children: ReactNode }) {
   return <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">{children}</div>;
 }

@@ -21,6 +21,13 @@ export type Channel = (typeof CHANNELS)[number];
 export const DELIVERY_STATUSES = ["accepted", "confirmed", "rejected", "downloaded"] as const;
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
 
+// Where a reel's video is made: on this machine, or on a Cloud Run job.
+export const RENDER_RUNNERS = ["local", "cloud_run"] as const;
+export type RenderRunner = (typeof RENDER_RUNNERS)[number];
+
+export const RENDER_STATES = ["rendering", "done", "failed"] as const;
+export type RenderState = (typeof RENDER_STATES)[number];
+
 export const PLANS = ["free", "paid"] as const;
 export type Plan = (typeof PLANS)[number];
 

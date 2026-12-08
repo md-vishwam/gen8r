@@ -1,4 +1,5 @@
-import { boolean, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import {
   CHANNELS,
   DELIVERY_STATUSES,
@@ -7,6 +8,8 @@ import {
   PIECE_KINDS,
   PIECE_STATUSES,
   PLANS,
+  RENDER_RUNNERS,
+  RENDER_STATES,
   REVIEW_MODES,
   STEPS,
   TREATMENTS,
@@ -119,6 +122,28 @@ export const deliveries = pgTable("deliveries", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+// One attempt at a reel's video. inputKey sums up what it was made from, so a
+// change to the storyboard, the brand or the mark calls for a new video, and
+// only one attempt per input can be under way or done at a time.
+export const renders = pgTable(
+  "renders",
+  {
+    id: id(),
+    brandId: text().notNull().references(() => brands.id),
+    pieceId: text().notNull().references(() => pieces.id),
+    inputKey: text().notNull(),
+    runner: text({ enum: RENDER_RUNNERS }).notNull(),
+    state: text({ enum: RENDER_STATES }).notNull().default("rendering"),
+    videoKey: text(),
+    failReason: text(),
+    encodeSeconds: real(),
+    checkedAt: moment(),
+    finishedAt: moment(),
+    createdAt: createdAt(),
+  },
+  (table) => [uniqueIndex("renders_one_live_per_input").on(table.pieceId, table.inputKey).where(sql`state <> 'failed'`)],
+);
 
 export const stepEvents = pgTable("step_events", {
   id: id(),

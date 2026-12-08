@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-const ROOTS = ["src", "scripts"];
+const ROOTS = ["src", "scripts", "workers"];
 const SKIP = [join("src", "components", "ui")];
 const MAX_BLOCK_LINES = 5;
 const MAX_SHARE = 0.2;
