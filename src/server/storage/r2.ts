@@ -43,7 +43,7 @@ const worthRetrying = (status: number) => status === 429 || status >= 500;
 // Signs the request, then sends the bytes themselves rather than the signed
 // Request object. Inside Next.js a Request's body is re-streamed without its
 // length, and R2 refuses a write that does not say how big it is.
-async function send(method: "GET" | "PUT", key: string, body?: Uint8Array<ArrayBuffer>, type?: string): Promise<Response> {
+async function send(method: "GET" | "PUT" | "DELETE", key: string, body?: Uint8Array<ArrayBuffer>, type?: string): Promise<Response> {
   const { client, base } = connection();
   let last: Response | null = null;
   for (let attempt = 1; attempt <= TRIES; attempt += 1) {
@@ -67,6 +67,17 @@ export async function r2SignedLink(key: string, method: "GET" | "PUT", seconds: 
   return (await client.sign(url.toString(), { method, aws: { signQuery: true } })).url;
 }
 
+// One page of a listing holds up to 1,000 keys, far more than one folder here.
+async function keysUnder(prefix: string): Promise<string[]> {
+  const { client, base } = connection();
+  const url = new URL(base);
+  url.searchParams.set("list-type", "2");
+  url.searchParams.set("prefix", prefix);
+  const response = await client.fetch(url.toString(), { signal: AbortSignal.timeout(WAIT_MS) });
+  if (!response.ok) throw await refused(response, "list", prefix);
+  return [...(await response.text()).matchAll(/<Key>([^<]+)<\/Key>/g)].map((match) => match[1]);
+}
+
 export const r2Store: FileStore = {
   async put(key, bytes) {
     const response = await send("PUT", key, new Uint8Array(bytes), contentType(key));
@@ -77,5 +88,11 @@ export const r2Store: FileStore = {
     if (response.status === 404) return null;
     if (!response.ok) throw await refused(response, "read", key);
     return Buffer.from(await response.arrayBuffer());
+  },
+  async removeFolder(prefix) {
+    for (const key of await keysUnder(prefix)) {
+      const response = await send("DELETE", key);
+      if (!response.ok && response.status !== 404) throw await refused(response, "delete", key);
+    }
   },
 };

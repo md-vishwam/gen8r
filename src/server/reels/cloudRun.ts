@@ -1,4 +1,4 @@
-import { getFile, putFile, signedLink } from "../storage";
+import { getFile, putFile, removeFolder, signedLink } from "../storage";
 import { googleAccess } from "./google";
 import { specFor, videoKeyOf, type RenderOutcome, type RenderRef, type Runner } from "./runner";
 
@@ -20,8 +20,9 @@ export function cloudRunJob(): string | null {
   return job;
 }
 
-// Inputs sit under their own prefix, so an R2 lifecycle rule can clear them.
-const inputKey = (render: RenderRef, name: string) => `reel-inputs/${render.id}/${name}`;
+// A render's inputs share one folder, removed once the video is made or fails.
+const inputFolder = (render: RenderRef) => `reel-inputs/${render.id}/`;
+const inputKey = (render: RenderRef, name: string) => `${inputFolder(render)}${name}`;
 
 async function runJob(specUrl: string): Promise<void> {
   const job = cloudRunJob();
@@ -68,7 +69,7 @@ export const cloudRunRunner: Runner = {
     return { state: "done", video: null, encodeSeconds: report.encodeSeconds ?? null };
   },
 
-  async forget() {
-    // The inputs are left for the bucket's lifecycle rule to clear.
+  async forget(render) {
+    await removeFolder(inputFolder(render));
   },
 };

@@ -43,6 +43,7 @@ async function launch(db: Db, runner: Runner, render: RenderRow, piece: PieceRow
     await runner.start({ renderId: render.id, brandId: brand.id, scenes, end });
   } catch (error) {
     console.error(`[reels] could not start render ${render.id}`, error);
+    await runner.forget(render).catch(() => undefined);
     await db.update(renders).set({ state: "failed", failReason: "could not start", finishedAt: new Date() }).where(eq(renders.id, render.id));
   }
 }

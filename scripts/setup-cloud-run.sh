@@ -77,9 +77,20 @@ else
   fi
   rm -f "$KEY"
 fi
+echo "==> Keeping only the two newest builds of the worker"
+POLICY=$(mktemp)
+cat > "$POLICY" <<'JSON'
+[
+  {"name": "delete-old-builds", "action": {"type": "Delete"}, "condition": {"tagState": "any"}},
+  {"name": "keep-two-newest", "action": {"type": "Keep"}, "mostRecentVersions": {"keepCount": 2}}
+]
+JSON
+gcloud artifacts repositories set-cleanup-policies cloud-run-source-deploy --location "$REGION" --policy "$POLICY" --no-dry-run >/dev/null ||
+  echo "    Could not set that rule. Not urgent: old builds only cost storage."
+rm -f "$POLICY"
+
 setting REEL_RUNNER cloud_run
 setting CLOUD_RUN_JOB "projects/$PROJECT/locations/$REGION/jobs/$JOB"
 
 echo
 echo "Done. Restart npm run dev; new reels now render on Cloud Run."
-echo "One thing in Cloudflare: on the R2 bucket, add a lifecycle rule deleting objects under reel-inputs/ after 1 day."

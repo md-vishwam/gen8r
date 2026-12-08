@@ -25,6 +25,13 @@ export async function getFile(key: string): Promise<Buffer | null> {
   return store().get(checked(key));
 }
 
+// Removes every file under a folder. The trailing slash is required, so
+// "reel-inputs/rnd_1" can never take "reel-inputs/rnd_12" with it.
+export async function removeFolder(prefix: string): Promise<void> {
+  if (!prefix.endsWith("/")) throw new Error("A folder to remove must end in /");
+  await store().removeFolder(checked(prefix));
+}
+
 export async function signedLink(key: string, method: "GET" | "PUT", seconds: number): Promise<string> {
   if (!r2Configured()) throw new Error("Short-lived file links need R2");
   return r2SignedLink(checked(key), method, seconds);
