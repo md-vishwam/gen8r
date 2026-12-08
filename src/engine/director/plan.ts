@@ -13,6 +13,7 @@ import { buildPlanPrompt, SYSTEM } from "./prompt";
 const MODELS = ["anthropic/claude-sonnet-4-6", "openai/gpt-4o", "google/gemini-2.5-flash"] as const;
 const MIN_REEL_PHOTOS = 4;
 const REEL_FRAMES = 4;
+const MIN_REEL_FRAMES = 3;
 const MOST_SLIDES = 4;
 const FRAME_SECONDS = 3;
 // What the pretend countdown shows until a real render reports in.
@@ -23,7 +24,7 @@ const text = (max: number) => z.string().trim().max(max * 2).catch("");
 const message = z.object({ label: text(40), headline: text(60), emphasis: text(30), subline: text(70), punch: text(40), cta: text(70) });
 const line = z.object({ photo: z.number().int().catch(0), line: text(70) });
 const caption = z.string().trim().catch("");
-const planSchema = z.object({
+export const planSchema = z.object({
   photoPost: z.object({ photo: z.number().int().catch(1), message, caption }),
   carousel: z.object({ cover: z.number().int().catch(2), message, slides: z.array(line).catch([]), caption }),
   reel: z.object({ frames: z.array(line).catch([]), caption }).nullable().catch(null),
@@ -42,8 +43,17 @@ function placementFor(notes: PhotoNotes | null): LookSpec["placement"] {
   return notes?.textRoom === "bottom" || notes?.textRoom === "none" ? "bottom" : "top";
 }
 
+// Words cut mid-thought read worse than shorter words, so an over-long
+// headline gives way to the short punch line instead of being trimmed.
+const HEADLINE_WORDS = 9;
+
+function headlineFrom(said: Message, brand: BrandBrief): string {
+  if (said.headline && said.headline.length <= 60 && said.headline.split(/\s+/).length <= HEADLINE_WORDS) return said.headline;
+  return fit(said.punch, 40) || fit(said.headline, 60) || brand.name;
+}
+
 function looksFor(said: Message, brand: BrandBrief, notes: PhotoNotes | null): LookSpec[] {
-  const headline = fit(said.headline, 60) || brand.name;
+  const headline = headlineFrom(said, brand);
   const emphasis = headline.toLowerCase().includes(said.emphasis.toLowerCase()) ? fit(said.emphasis, 30) : "";
   const label = fit(said.label.toUpperCase(), 40);
   const placement = placementFor(notes);
@@ -72,28 +82,27 @@ function chooser(photos: PhotoBrief[]) {
   };
 }
 
-function frames(lines: Plan["carousel"]["slides"], photos: PhotoBrief[], choose: ReturnType<typeof chooser>, count: { min: number; max: number }, avoid: number[], seconds: number): StoryboardFrame[] {
-  const picked = lines.filter((entry) => entry.line).slice(0, count.max);
-  const out = picked.map((entry) => {
-    const index = choose(entry.photo, avoid);
-    return { photoId: photos[index].id, line: fit(entry.line, 60), seconds };
-  });
+// A line is written for its photo, so a slide or frame whose photo is off the
+// list, or repeats the cover, is dropped rather than moved to another photo.
+function frames(lines: Plan["carousel"]["slides"], photos: PhotoBrief[], count: { min: number; max: number }, avoid: number[], seconds: number): StoryboardFrame[] {
+  const kept = lines.filter((entry) => entry.line && entry.photo >= 1 && entry.photo <= photos.length && !avoid.includes(entry.photo - 1)).slice(0, count.max);
+  const out = kept.map((entry) => ({ photoId: photos[entry.photo - 1].id, line: fit(entry.line, 60), seconds }));
   return out.length >= count.min ? out : [];
 }
 
-function toDrafts(plan: Plan, brand: BrandBrief, photos: PhotoBrief[]): PieceDraft[] {
+export function toDrafts(plan: Plan, brand: BrandBrief, photos: PhotoBrief[]): PieceDraft[] {
   const choose = chooser(photos);
   const post = choose(plan.photoPost.photo);
   const cover = choose(plan.carousel.cover, photos.length > 1 ? [post] : []);
   const drafts: PieceDraft[] = [
     { kind: "photo_post", caption: fit(plan.photoPost.caption, 600), photoIndex: post, looks: looksFor(plan.photoPost.message, brand, photos[post].notes), storyboard: null, videoTakesSeconds: null, takesSeconds: 0 },
   ];
-  const slides = frames(plan.carousel.slides, photos, choose, { min: 1, max: MOST_SLIDES }, photos.length > 1 ? [cover] : [], 0);
+  const slides = frames(plan.carousel.slides, photos, { min: 1, max: MOST_SLIDES }, photos.length > 1 ? [cover] : [], 0);
   const carouselLooks = looksFor(plan.carousel.message, brand, photos[cover].notes);
   drafts.push({ kind: "carousel", caption: fit(plan.carousel.caption, 600), photoIndex: cover, looks: [carouselLooks[1], carouselLooks[0], carouselLooks[2]], storyboard: slides.length > 0 ? slides : null, videoTakesSeconds: null, takesSeconds: 0 });
   if (plan.reel && photos.length >= MIN_REEL_PHOTOS) {
-    const reel = frames(plan.reel.frames, photos, choose, { min: REEL_FRAMES, max: REEL_FRAMES }, [], FRAME_SECONDS);
-    if (reel.length === REEL_FRAMES) drafts.push({ kind: "reel", caption: fit(plan.reel.caption, 600), photoIndex: photos.findIndex((photo) => photo.id === reel[0].photoId), looks: [], storyboard: reel, videoTakesSeconds: REEL_VIDEO_SECONDS, takesSeconds: 0 });
+    const reel = frames(plan.reel.frames, photos, { min: MIN_REEL_FRAMES, max: REEL_FRAMES }, [], FRAME_SECONDS);
+    if (reel.length > 0) drafts.push({ kind: "reel", caption: fit(plan.reel.caption, 600), photoIndex: photos.findIndex((photo) => photo.id === reel[0].photoId), looks: [], storyboard: reel, videoTakesSeconds: REEL_VIDEO_SECONDS, takesSeconds: 0 });
   }
   return drafts;
 }
