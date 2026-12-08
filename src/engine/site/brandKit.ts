@@ -11,7 +11,7 @@ const ICON_FONTS = /material|fontawesome|font awesome|fa-|dashicons|glyphicons|i
 // A site that never changed them did not choose them, so they say nothing.
 const THEME_DEFAULTS = new Set([
   "#007CBA", "#006BA1", "#005A87", "#0693E3", "#9B51E0", "#CF2E2E", "#FF6900", "#FCB900", "#7BDCB5", "#00D084", "#8ED1FC", "#F78DA7",
-  "#0274BE", "#046BD2", "#045CB4", "#1E293B", "#334155", "#475569", "#6EC1E4", "#54595F", "#61CE70", "#4054B2", "#23A455",
+  "#0274BE", "#046BD2", "#045CB4", "#1E293B", "#334155", "#475569", "#6EC1E4", "#54595F", "#61CE70", "#4054B2", "#23A455", "#ABB8C3", "#21759B",
 ]);
 const GENERIC_FONTS = /^(inherit|initial|sans-serif|serif|monospace|system-ui|-apple-system|blinkmacsystemfont|arial|helvetica|times new roman|georgia|verdana|tahoma|segoe ui|roboto)$/i;
 
@@ -73,9 +73,10 @@ export function logoUrl($: CheerioAPI, url: URL): string | null {
   }
 }
 
+// Greys, near-blacks and near-whites are text and background, not brand.
 function isGrey(hex: string): boolean {
   const [r, g, b] = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
-  return Math.max(r, g, b) - Math.min(r, g, b) < 20;
+  return Math.max(r, g, b) - Math.min(r, g, b) < 20 || Math.max(r, g, b) < 48 || Math.min(r, g, b) > 230;
 }
 
 function expand(hex: string): string {

@@ -37,8 +37,14 @@ function sameSite(a: URL, b: URL): boolean {
   return a.hostname.replace(/^www\./, "") === b.hostname.replace(/^www\./, "");
 }
 
+// The same page reached over http and https, or with and without a slash.
+function pageKey(url: URL | string): string {
+  const parsed = new URL(url);
+  return `${parsed.hostname.replace(/^www\./, "")}${parsed.pathname.replace(/\/+$/, "")}`;
+}
+
 function pickPages($: CheerioAPI, home: URL): URL[] {
-  const scored = new Map<string, number>();
+  const scored = new Map<string, { score: number; url: URL }>();
   $("a[href]").each((_, element) => {
     let target: URL;
     try {
@@ -51,9 +57,11 @@ function pickPages($: CheerioAPI, home: URL): URL[] {
     if (!sameSite(target, home) || target.pathname === "/" || target.pathname === home.pathname || SKIP.test(target.pathname)) return;
     const signal = `${target.pathname} ${$(element).text()}`;
     const score = PAGE_SIGNALS.reduce((best, [pattern, points]) => (pattern.test(signal) ? Math.max(best, points) : best), 0);
-    if (score > (scored.get(target.toString()) ?? 0)) scored.set(target.toString(), score);
+    const key = pageKey(target);
+    if (key === pageKey(home)) return;
+    if (score > (scored.get(key)?.score ?? 0)) scored.set(key, { score, url: target });
   });
-  return [...scored.entries()].sort((a, b) => b[1] - a[1]).slice(0, EXTRA_PAGES).map(([href]) => new URL(href));
+  return [...scored.values()].sort((a, b) => b.score - a.score).slice(0, EXTRA_PAGES).map((page) => page.url);
 }
 
 // Text a person would read, one block per line, without menus and scripts.
@@ -150,12 +158,16 @@ export async function readSite(address: string): Promise<SiteReading> {
   const extra = pickPages($, homeUrl);
   const others = await Promise.all(extra.map((page) => safeFetch(page, HTML, PAGE_BYTES).catch(() => null)));
 
+  // Two links can redirect to one page, and a page can repeat the others.
   const seen = new Set<string>();
-  const pages = [home, ...others.filter((page) => page !== null)].map((page) => {
+  const read = new Set<string>();
+  const pages = [home, ...others.filter((page) => page !== null)].flatMap((page) => {
+    if (read.has(pageKey(page.url))) return [];
+    read.add(pageKey(page.url));
     const $page = load(page.body);
     const title = $page("title").first().text().trim();
     const fresh = pageText($page).split("\n").filter((line) => !seen.has(line) && seen.add(line));
-    return { url: page.url, title, text: fresh.join("\n").slice(0, PAGE_CHARS) };
+    return fresh.length > 0 ? [{ url: page.url, title, text: fresh.join("\n").slice(0, PAGE_CHARS) }] : [];
   });
   return {
     ...kit,
