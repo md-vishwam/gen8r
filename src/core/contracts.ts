@@ -26,6 +26,10 @@ export const correctInput = z.object({ key: z.enum(UNDERSTOOD_KEYS), value: z.st
 
 export const confirmInput = z.object({});
 
+export const followUpsInput = z.object({
+  answers: z.array(z.object({ id: z.string().max(8), answer: z.string().trim().max(200).nullable() })).max(3),
+});
+
 export const samplePhotosInput = z.object({
   sampleNames: z.array(z.string().max(60)).min(1).max(10),
 });
@@ -79,6 +83,7 @@ export type HelpRequest = Wire<typeof helpRequests.$inferSelect>;
 export type StartRunInput = z.infer<typeof startRunInput>;
 export type AnswerInput = z.infer<typeof answerInput>;
 export type CorrectInput = z.infer<typeof correctInput>;
+export type FollowUpsInput = z.infer<typeof followUpsInput>;
 export type EditPieceInput = z.infer<typeof editPieceInput>;
 export type FocusInput = z.infer<typeof focusInput>;
 export type IdeaInput = z.infer<typeof ideaInput>;

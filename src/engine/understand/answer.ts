@@ -11,6 +11,7 @@ import type { SiteReading } from "../site/readSite";
 
 const text = (max: number) => z.string().trim().max(max);
 const claim = z.object({ value: text(300), basis: z.enum(["found", "assumed"]), evidence: text(400).default("") });
+const question = z.object({ question: text(120).min(5), options: z.array(text(60).min(1)).min(2).max(4) });
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().catch(null);
 
 export const answerSchema = z.object({
@@ -30,6 +31,11 @@ export const answerSchema = z.object({
     wordsToAvoid: z.array(text(60)).max(8).catch([]),
   }),
   proof: z.array(z.object({ fact: text(200), evidence: text(400) })).max(8).catch([]),
+  // One malformed question is dropped on its own, not with the others.
+  questions: z
+    .array(z.unknown())
+    .catch([])
+    .transform((list) => list.flatMap((item) => question.safeParse(item).data ?? []).slice(0, 3)),
   primaryColor: hex,
   accentColor: hex,
 });
@@ -54,12 +60,12 @@ export function plain(value: string): string {
     .trim();
 }
 
-function corpus(reading: SiteReading | null, oneLine: string | null): string {
-  const parts = [oneLine ?? "", reading?.name ?? "", ...Object.values(reading?.business ?? {}).map((value) => value ?? ""), ...(reading?.pages ?? []).map((page) => `${page.title}\n${page.text}`)];
+export function corpus(reading: SiteReading | null, oneLine: string | null, extra: string[] = []): string {
+  const parts = [oneLine ?? "", ...extra, reading?.name ?? "", ...Object.values(reading?.business ?? {}).map((value) => value ?? ""), ...(reading?.pages ?? []).map((page) => `${page.title}\n${page.text}`)];
   return ` ${plain(parts.join(" \n "))} `;
 }
 
-function isQuoted(evidence: string, source: string): boolean {
+export function isQuoted(evidence: string, source: string): boolean {
   const words = plain(evidence);
   return words.split(" ").length >= 2 && source.includes(` ${words} `);
 }
@@ -88,6 +94,7 @@ export function toUnderstanding(answer: Answer, reading: SiteReading | null, one
   const accentColor = (accentPick !== primaryColor ? accentPick : null) ?? siteColours.find((colour) => colour !== primaryColor) ?? fallback.accentColor;
 
   const profile: BusinessProfile = {
+    stage: "first_read",
     industry: answer.category.industry,
     description: answer.description,
     audience: answer.audience.description,
@@ -96,6 +103,8 @@ export function toUnderstanding(answer: Answer, reading: SiteReading | null, one
     wordsToAvoid: answer.voice.wordsToAvoid,
     proof: answer.proof.filter((item) => isQuoted(item.evidence, material)),
     howToReach: answer.nextAction.how,
+    themes: [],
+    moments: answer.moments?.value ? answer.moments.value.split(/,\s*/).filter(Boolean) : [],
     logoUrl: reading?.logoUrl ?? null,
     fonts: reading?.fonts ?? { headline: null, body: null },
     colours: reading?.colours ?? [],
@@ -112,5 +121,6 @@ export function toUnderstanding(answer: Answer, reading: SiteReading | null, one
     accentColor,
     profile,
     suggested: { audience: answer.audience.choice, nextAction: answer.nextAction.choice, voice: answer.voice.choice },
+    followUps: answer.questions.map((item, index) => ({ id: `q${index + 1}`, question: item.question, options: item.options, answer: null })),
   };
 }

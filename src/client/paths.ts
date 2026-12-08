@@ -3,6 +3,7 @@ export const paths = {
   start: () => "/",
   signIn: (next?: string) => (next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in"),
   learn: (brandId: string) => `/b/${brandId}/learn`,
+  followUps: (brandId: string) => `/b/${brandId}/questions`,
   photos: (brandId: string) => `/b/${brandId}/photos`,
   making: (brandId: string) => `/b/${brandId}/making`,
   set: (brandId: string) => `/b/${brandId}/set`,

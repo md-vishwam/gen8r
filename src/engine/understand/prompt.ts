@@ -1,4 +1,5 @@
 import { AUDIENCES, INDUSTRIES, NEXT_ACTIONS, VOICES } from "@/core/vocabulary";
+import type { RefineInput } from "../port";
 import type { SiteReading } from "../site/readSite";
 
 // The one instruction that turns a website and a sentence into a business
@@ -18,7 +19,9 @@ const RULES = `Rules:
 - "difference" is what genuinely sets them apart, only if the material shows it; otherwise null.
 - "moments" are the occasions, seasons or cultural dates their customers plan around (for example Diwali, wedding season, school holidays). These may be assumed from what they offer.
 - Keep each value short and plain, the way the owner would say it: no marketing fluff.
-- For each choice, pick one of the listed options only when the material clearly points to it; otherwise null.`;
+- For each choice, pick one of the listed options only when the material clearly points to it; otherwise null.
+- "questions": up to 3 things only the owner can tell you, where the material is silent AND the answer would change what their posts say or show. Good: who books them most, how far they travel, their busiest season, what they never do. Never ask what the material already answers, and never ask who they sell to in general, what customers should do next, or how they want to sound (the owner is asked those separately). Fewer good questions beat three weak ones; [] is fine.
+- Each question is under 12 words, in plain words to the owner ("you"), with 2 to 4 likely answers of at most 6 words each, written for this business.`;
 
 const SHAPE = `Return exactly this JSON shape:
 {
@@ -33,6 +36,7 @@ const SHAPE = `Return exactly this JSON shape:
   "nextAction": { "how": "how customers get in touch or buy, as the material says", "choice": one of ${JSON.stringify(NEXT_ACTIONS)} or null },
   "voice": { "description": "5 to 12 words on how they sound", "choice": one of ${JSON.stringify(VOICES)} or null, "wordsToUse": ["up to 5"], "wordsToAvoid": ["up to 5"] },
   "proof": [ { "fact": "a claim worth repeating in posts", "evidence": "exact words from the material" } ],
+  "questions": [ { "question": "", "options": ["", ""] } ],
   "primaryColor": one of the site colours or null,
   "accentColor": one of the site colours or null
 }`;
@@ -51,4 +55,35 @@ export function buildPrompt(reading: SiteReading | null, oneLine: string | null)
     parts.push("There is no readable website. Work from the owner's sentence, and mark everything not in it as assumed.");
   }
   return `${parts.join("\n\n")}\n\n${RULES}\n\n${SHAPE}`;
+}
+
+const REFINE_SHAPE = `Return exactly this JSON shape:
+{
+  "industry": one of ${JSON.stringify(INDUSTRIES)},
+  "description": "two or three sentences a new copywriter would need",
+  "audience": "who buys from them and why, one or two sentences",
+  "voice": { "description": "5 to 12 words on how they sound", "wordsToUse": ["up to 6"], "wordsToAvoid": ["up to 6"] },
+  "themes": ["3 to 5 things their posts should rotate through, each 2 to 6 words"],
+  "moments": ["up to 8 occasions, seasons or cultural dates their customers plan around"],
+  "proof": [ { "fact": "a claim worth repeating in posts", "evidence": "exact words from the material or the owner's answers" } ],
+  "howToReach": "how customers get in touch or buy"
+}`;
+
+// The second pass. The owner has now checked the first read and answered the
+// open questions, so their word overrides the site wherever the two differ.
+export function buildRefinePrompt(reading: SiteReading | null, input: RefineInput): string {
+  const checked = input.understood.map((item) => `- ${item.label}: ${item.value}${item.basis === "found" ? "" : " (our guess, not corrected)"}`);
+  const answered = input.followUps.filter((item) => item.answer).map((item) => `- ${item.question} ${item.answer}`);
+  const choices = Object.entries(input.choices).filter(([, value]) => value).map(([key, value]) => `- ${key}: ${value}`);
+  const parts = ["You read this business once and the owner has checked what you wrote. Now write the final brief.", `What the owner has checked:\n${checked.join("\n")}`];
+  if (answered.length > 0) parts.push(`The owner's own answers:\n${answered.join("\n")}`);
+  if (choices.length > 0) parts.push(`The owner's quick choices:\n${choices.join("\n")}`);
+  if (input.oneLine) parts.push(`The owner describes the business as: "${input.oneLine}"`);
+  if (reading) for (const page of reading.pages) parts.push(`--- Page ${page.url} (${page.title})\n${page.text}`);
+  const rules = `Rules:
+- The owner's corrections and answers override the website wherever they differ.
+- Never invent facts: no years, awards, prices, numbers, locations or reviews the material and answers do not state.
+- Proof evidence must be words copied exactly from the website or the owner's answers.
+- Themes are what this business would genuinely post about, not generic marketing advice.`;
+  return `${parts.join("\n\n")}\n\n${rules}\n\n${REFINE_SHAPE}`;
 }

@@ -66,6 +66,7 @@ export const STEPS = [
   "run_started",
   "brand_learned",
   "understanding_corrected",
+  "follow_ups_answered",
   "photos_added",
   "photos_skipped",
   "first_set_shown",

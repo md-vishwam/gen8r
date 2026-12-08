@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { after } from "next/server";
-import type { AnswerInput, BrandRecord, CorrectInput, StartRunInput } from "@/core/contracts";
+import type { AnswerInput, BrandRecord, CorrectInput, FollowUpsInput, StartRunInput } from "@/core/contracts";
 import { type Db, getDb } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { newId } from "@/core/ids";
@@ -69,6 +69,7 @@ async function learn(db: Db, placeholder: BrandRow): Promise<void> {
         understandingSource: value.source,
         understood: value.understood,
         profile: value.profile,
+        followUps: value.followUps,
         primaryColor: value.primaryColor,
         accentColor: value.accentColor,
         audience: sql`coalesce(${brands.audience}, ${value.suggested.audience})`,
@@ -114,13 +115,41 @@ export async function correctUnderstood(brandId: string, input: CorrectInput): P
   return view(row);
 }
 
+// With nothing left to ask, the second pass starts as soon as the owner agrees.
 export async function confirmUnderstanding(brandId: string): Promise<BrandRecord> {
   const db = await getDb();
   const current = view(await loadBrand(brandId));
   if (!current.isLearned) throw new AppError("not_ready", "Still learning the business");
   const row = await patchBrand(brandId, { isUnderstandingConfirmed: true });
-  await logStep(db, brandId, "brand_learned", { source: current.understandingSource });
+  await logStep(db, brandId, "brand_learned", { source: current.understandingSource, questions: current.followUps.length });
+  if (current.followUps.length === 0) after(() => refine(db, brandId));
   return view(row);
+}
+
+// Skipping sends no answers; either way the second pass then runs.
+export async function answerFollowUps(brandId: string, input: FollowUpsInput): Promise<BrandRecord> {
+  const db = await getDb();
+  const current = await loadBrand(brandId);
+  if (current.understoodAt === null) throw new AppError("not_ready", "Still learning the business");
+  const given = new Map(input.answers.map((item) => [item.id, item.answer || null]));
+  const followUps = current.followUps.map((item) => ({ ...item, answer: given.get(item.id) ?? null }));
+  const row = await patchBrand(brandId, { followUps });
+  await logStep(db, brandId, "follow_ups_answered", { answered: followUps.filter((item) => item.answer).length, asked: followUps.length });
+  after(() => refine(db, brandId));
+  return view(row);
+}
+
+// Runs in the background after sign-up moves on. A failed pass keeps the
+// first read, which is already good enough to make content from.
+async function refine(db: Db, brandId: string): Promise<void> {
+  try {
+    const brand = await loadBrand(brandId);
+    const choices = { audience: brand.audience, nextAction: brand.nextAction, voice: brand.voice };
+    const profile = await engine.refineBusiness({ websiteUrl: brand.websiteUrl, oneLine: brand.oneLine, understood: brand.understood, followUps: brand.followUps, choices, profile: brand.profile });
+    if (profile) await db.update(brands).set({ profile, updatedAt: new Date() }).where(eq(brands.id, brandId));
+  } catch (error) {
+    console.error(`[brands] could not refine ${brandId}`, error);
+  }
 }
 
 export async function updateBrand(brandId: string, patch: Partial<BrandRow>): Promise<BrandRecord> {

@@ -58,8 +58,8 @@ export function LearnScreen() {
 
   async function confirm() {
     setBusy(true);
-    await api.confirm(brandId);
-    router.push(paths.photos(brandId));
+    const confirmed = await api.confirm(brandId);
+    router.push(confirmed.followUps.length > 0 ? paths.followUps(brandId) : paths.photos(brandId));
   }
 
   return (

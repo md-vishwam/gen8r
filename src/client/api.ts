@@ -5,6 +5,7 @@ import type {
   CorrectInput,
   EditPieceInput,
   FocusInput,
+  FollowUpsInput,
   Funnel,
   HelpRequest,
   HelpRequestInput,
@@ -71,6 +72,7 @@ export const api = {
   answer: (brandId: string, input: AnswerInput) => send<Brand>("PATCH", `/brands/${brandId}`, input),
   correct: (brandId: string, input: CorrectInput) => send<Brand>("POST", `/brands/${brandId}/understood`, input),
   confirm: (brandId: string) => send<Brand>("POST", `/brands/${brandId}/confirm`, {}),
+  answerFollowUps: (brandId: string, input: FollowUpsInput) => send<Brand>("POST", `/brands/${brandId}/follow-ups`, input),
   photos: (brandId: string) => call<Photo[]>(`/brands/${brandId}/photos`),
   addPhoto: (brandId: string, file: File) => {
     const form = new FormData();

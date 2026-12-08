@@ -29,9 +29,13 @@ export type UnderstoodItem = {
   basis: "found" | "assumed";
 };
 
-// Everything learned about a business beyond what the Learn screen shows. The
-// content engines read it; the customer corrects it through the shown items.
+// A null answer means the owner skipped the question or has not seen it yet.
+export type FollowUp = { id: string; question: string; options: string[]; answer: string | null };
+
+// Everything learned about a business beyond what the Learn screen shows. A
+// refined profile also has the owner's corrections and answers.
 export type BusinessProfile = {
+  stage: "first_read" | "refined";
   industry: Industry;
   description: string;
   audience: string;
@@ -40,6 +44,8 @@ export type BusinessProfile = {
   wordsToAvoid: string[];
   proof: { fact: string; evidence: string }[];
   howToReach: string;
+  themes: string[];
+  moments: string[];
   logoUrl: string | null;
   fonts: { headline: string | null; body: string | null };
   colours: string[];
