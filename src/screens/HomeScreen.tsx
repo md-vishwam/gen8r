@@ -6,7 +6,7 @@ import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import type { Brand, Piece } from "@/core/contracts";
-import { AskLink, Button, Notice, PieceCard, Screen, Stack, Surface, Text } from "@/ui";
+import { AskLink, Button, Notice, PieceCard, Row, Screen, Stack, Surface, Text } from "@/ui";
 import { PieceMedia, pieceStatus } from "./PieceMedia";
 import { useIds, WhenLoaded } from "./shared";
 
@@ -86,8 +86,8 @@ function newestFirst(pieces: Piece[]): Piece[] {
   return [...pieces].sort((a, b) => b.runNumber - a.runNumber);
 }
 
-// One list on home. Posts waiting for a yes can be approved here; posts with
-// a time only show when they go out.
+// One list on home. Every post can still be changed until it goes out; posts
+// waiting for a yes can also be approved here.
 function PieceList({ title, empty, pieces, onApprove }: { title: string; empty: string; pieces: Piece[]; onApprove?: (pieceId: string) => void }) {
   const copy = words.home;
   return (
@@ -113,10 +113,22 @@ function PieceList({ title, empty, pieces, onApprove }: { title: string; empty: 
               </Surface>
             )}
             <PieceCard kind={words.kinds[piece.kind]} status={status?.label ?? time} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption}>
-              {onApprove && piece.isReady && (
-                <Button size="touch-inline" variant="secondary" onClick={() => onApprove(piece.id)}>
-                  {copy.approve}
-                </Button>
+              {piece.isReady && (
+                <Row wrap>
+                  {piece.kind !== "reel" && (
+                    <Button size="touch-inline" variant="outline" render={<Link href={paths.looks(piece.brandId, piece.id, "home")} />}>
+                      {words.set.changeLook}
+                    </Button>
+                  )}
+                  <Button size="touch-inline" variant="outline" render={<Link href={paths.edit(piece.brandId, piece.id, "home")} />}>
+                    {words.set.editWords}
+                  </Button>
+                  {onApprove && (
+                    <Button size="touch-inline" variant="secondary" onClick={() => onApprove(piece.id)}>
+                      {copy.approve}
+                    </Button>
+                  )}
+                </Row>
               )}
             </PieceCard>
           </Stack>

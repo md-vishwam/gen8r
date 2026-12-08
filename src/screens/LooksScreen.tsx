@@ -6,11 +6,12 @@ import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import { Button, Grid, PickTile, PieceImage, Screen, Stack, Text } from "@/ui";
-import { useIds, WhenLoaded } from "./shared";
+import { useIds, useReturn, WhenLoaded } from "./shared";
 
 export function LooksScreen() {
   const router = useRouter();
   const { brandId, pieceId } = useIds();
+  const back = useReturn(brandId);
   const state = useLoaded(() => api.piece(pieceId));
   const copy = words.looks;
 
@@ -24,14 +25,14 @@ export function LooksScreen() {
         <Screen
           title={copy.title}
           lead={copy.lead}
-          back={{ href: paths.set(brandId), label: words.common.backToSet }}
+          back={{ href: back.href, label: back.label }}
           next={copy.next}
           action={
             <Stack gap="sm">
-              <Button size="touch" onClick={() => router.push(paths.set(brandId))}>
+              <Button size="touch" onClick={() => router.push(back.href)}>
                 {copy.action}
               </Button>
-              <Button size="touch" variant="ghost" onClick={() => router.push(paths.edit(brandId, pieceId))}>
+              <Button size="touch" variant="ghost" onClick={() => router.push(paths.edit(brandId, pieceId, back.from))}>
                 {copy.adjust}
               </Button>
             </Stack>

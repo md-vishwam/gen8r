@@ -14,6 +14,7 @@ export const words = {
     retry: "Try again",
     back: "Back",
     backToSet: "Your set",
+    backToHome: "Home",
     saving: "Saving",
     or: "or",
     step: (step: number, total: number) => `Step ${step} of ${total}`,

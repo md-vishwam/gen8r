@@ -4,6 +4,7 @@ export const ERROR_CODES = {
   invalid_input: 422,
   not_found: 404,
   not_ready: 409,
+  already_posted: 409,
   channel_not_connected: 409,
   account_required: 401,
   signed_out: 401,
