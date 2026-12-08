@@ -1,5 +1,5 @@
 {
-  "id": "5c7251b6-fd47-430b-9c50-e8dfbefeb5e0",
+  "id": "975e5e08-665c-46d0-8b3e-dad46790d049",
   "prevId": "74ccce7f-d660-4dc3-89ba-03fd4cb92694",
   "version": "7",
   "dialect": "postgresql",
@@ -101,13 +101,6 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
-        },
-        "follow_ups": {
-          "name": "follow_ups",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "audience": {
           "name": "audience",
