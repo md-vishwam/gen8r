@@ -15,7 +15,7 @@ import {
   TREATMENTS,
   UNDERSTANDING_SOURCES,
 } from "./vocabulary";
-import type { LookSpec, StoryboardFrame, UnderstoodItem } from "./shapes";
+import type { BusinessProfile, FollowUp, LookSpec, StoryboardFrame, UnderstoodItem } from "./shapes";
 
 // Field names are written once, here, in camelCase. The database column is the
 // snake_case form (drizzle `casing`), and the API and forms reuse the same key.
@@ -42,12 +42,16 @@ export const brands = pgTable("brands", {
   oneLine: text(),
   understandingSource: text({ enum: UNDERSTANDING_SOURCES }).notNull(),
   understood: jsonb().$type<UnderstoodItem[]>().notNull(),
+  profile: jsonb().$type<BusinessProfile>(),
+  followUps: jsonb().$type<FollowUp[]>().notNull().default([]),
   audience: text(),
   nextAction: text(),
   voice: text(),
   primaryColor: text().notNull(),
   accentColor: text().notNull(),
   learnedAt: moment().notNull(),
+  // Null while the business is still being read; the Learn screen waits on it.
+  understoodAt: moment(),
   isUnderstandingConfirmed: boolean().notNull().default(false),
   accountId: text().references(() => accounts.id),
   plan: text({ enum: PLANS }).notNull().default("free"),

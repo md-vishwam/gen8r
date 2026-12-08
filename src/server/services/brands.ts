@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
-import type { AnswerInput, BrandRecord, StartRunInput } from "@/core/contracts";
-import { getDb } from "@/core/db";
+import { eq, sql } from "drizzle-orm";
+import { after } from "next/server";
+import type { AnswerInput, BrandRecord, CorrectInput, FollowUpsInput, StartRunInput } from "@/core/contracts";
+import { type Db, getDb } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { newId } from "@/core/ids";
 import { brands } from "@/core/schema";
@@ -10,8 +11,13 @@ import { logStep } from "../steps";
 
 type BrandRow = typeof brands.$inferSelect;
 
+// What the Learn screen counts down against before the answer is in.
+const EXPECTED_SECONDS = 30;
+// Shown until the real answer lands, never as an answer.
+const WAITING_COLOURS = { primaryColor: "#1F2937", accentColor: "#9CA3AF" };
+
 function view(row: BrandRow): BrandRecord {
-  return { ...row, isLearned: row.learnedAt.getTime() <= Date.now() };
+  return { ...row, isLearned: row.understoodAt !== null && row.learnedAt.getTime() <= Date.now() };
 }
 
 export async function loadBrand(brandId: string): Promise<BrandRow> {
@@ -29,25 +35,55 @@ export async function startRun(input: StartRunInput, accountId: string | null): 
   const db = await getDb();
   const websiteUrl = input.websiteUrl || null;
   const oneLine = input.oneLine || null;
-  const { value, takesSeconds } = await engine.understandBusiness({ websiteUrl, oneLine });
   const [row] = await db
     .insert(brands)
     .values({
       id: newId("brand"),
-      name: value.name,
-      category: value.category,
+      name: "Your business",
+      category: "",
       websiteUrl,
       oneLine,
-      understandingSource: value.source,
-      understood: value.understood,
-      primaryColor: value.primaryColor,
-      accentColor: value.accentColor,
-      learnedAt: readyAt(takesSeconds),
+      understandingSource: websiteUrl ? "website" : "one_line",
+      understood: [],
+      ...WAITING_COLOURS,
+      learnedAt: readyAt(EXPECTED_SECONDS),
       accountId,
     })
     .returning();
-  await logStep(db, row.id, "run_started", { source: value.source });
+  await logStep(db, row.id, "run_started", { hasWebsite: Boolean(websiteUrl) });
+  after(() => learn(db, row));
   return view(row);
+}
+
+// Reading a website takes longer than a request should, so the answer is
+// written when it arrives. A quick tap the customer already made is kept.
+async function learn(db: Db, placeholder: BrandRow): Promise<void> {
+  try {
+    const { value, takesSeconds } = await engine.understandBusiness({ websiteUrl: placeholder.websiteUrl, oneLine: placeholder.oneLine });
+    const earliest = placeholder.createdAt.getTime() + takesSeconds * 1000;
+    await db
+      .update(brands)
+      .set({
+        name: value.name,
+        category: value.category,
+        understandingSource: value.source,
+        understood: value.understood,
+        profile: value.profile,
+        followUps: value.followUps,
+        primaryColor: value.primaryColor,
+        accentColor: value.accentColor,
+        audience: sql`coalesce(${brands.audience}, ${value.suggested.audience})`,
+        nextAction: sql`coalesce(${brands.nextAction}, ${value.suggested.nextAction})`,
+        voice: sql`coalesce(${brands.voice}, ${value.suggested.voice})`,
+        learnedAt: new Date(Math.max(Date.now(), earliest)),
+        understoodAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(brands.id, placeholder.id));
+  } catch (error) {
+    console.error(`[brands] could not record what was learned for ${placeholder.id}`, error);
+    await db.update(brands).set({ understandingSource: "similar_businesses", learnedAt: new Date(), understoodAt: new Date() }).where(eq(brands.id, placeholder.id));
+  }
 }
 
 async function patchBrand(brandId: string, patch: Partial<BrandRow>): Promise<BrandRow> {
@@ -62,23 +98,58 @@ async function patchBrand(brandId: string, patch: Partial<BrandRow>): Promise<Br
 }
 
 export async function answer(brandId: string, input: AnswerInput): Promise<BrandRecord> {
-  const current = await loadBrand(brandId);
-  const understood = input.name
-    ? current.understood.map((item) => (item.key === "name" ? { ...item, value: input.name ?? item.value, basis: "found" as const } : item))
-    : current.understood;
-  return view(await patchBrand(brandId, { ...input, understood }));
+  return view(await patchBrand(brandId, input));
 }
 
-export async function confirmUnderstanding(brandId: string, offers?: string): Promise<BrandRecord> {
+// A correction is the customer's own word, so it is marked as given by them.
+export async function correctUnderstood(brandId: string, input: CorrectInput): Promise<BrandRecord> {
   const db = await getDb();
   const current = await loadBrand(brandId);
-  if (current.learnedAt.getTime() > Date.now()) throw new AppError("not_ready", "Still learning the business");
-  const understood = offers
-    ? current.understood.map((item) => (item.key === "offers" ? { ...item, value: offers, basis: "found" as const } : item))
-    : current.understood;
-  const row = await patchBrand(brandId, { understood, isUnderstandingConfirmed: true });
-  await logStep(db, brandId, "brand_learned", { corrected: Boolean(offers) });
+  if (current.understoodAt === null) throw new AppError("not_ready", "Still learning the business");
+  const others = current.understood.filter((item) => item.key !== input.key);
+  const label = current.understood.find((item) => item.key === input.key)?.label ?? input.key;
+  const understood = [...others, { key: input.key, label, value: input.value, basis: "found" as const }];
+  const renamed = input.key === "name" ? { name: input.value } : input.key === "category" ? { category: input.value } : {};
+  const row = await patchBrand(brandId, { understood, ...renamed });
+  await logStep(db, brandId, "understanding_corrected", { key: input.key });
   return view(row);
+}
+
+// With nothing left to ask, the second pass starts as soon as the owner agrees.
+export async function confirmUnderstanding(brandId: string): Promise<BrandRecord> {
+  const db = await getDb();
+  const current = view(await loadBrand(brandId));
+  if (!current.isLearned) throw new AppError("not_ready", "Still learning the business");
+  const row = await patchBrand(brandId, { isUnderstandingConfirmed: true });
+  await logStep(db, brandId, "brand_learned", { source: current.understandingSource, questions: current.followUps.length });
+  if (current.followUps.length === 0) after(() => refine(db, brandId));
+  return view(row);
+}
+
+// Skipping sends no answers; either way the second pass then runs.
+export async function answerFollowUps(brandId: string, input: FollowUpsInput): Promise<BrandRecord> {
+  const db = await getDb();
+  const current = await loadBrand(brandId);
+  if (current.understoodAt === null) throw new AppError("not_ready", "Still learning the business");
+  const given = new Map(input.answers.map((item) => [item.id, item.answer || null]));
+  const followUps = current.followUps.map((item) => ({ ...item, answer: given.get(item.id) ?? null }));
+  const row = await patchBrand(brandId, { followUps });
+  await logStep(db, brandId, "follow_ups_answered", { answered: followUps.filter((item) => item.answer).length, asked: followUps.length });
+  after(() => refine(db, brandId));
+  return view(row);
+}
+
+// Runs in the background after sign-up moves on. A failed pass keeps the
+// first read, which is already good enough to make content from.
+async function refine(db: Db, brandId: string): Promise<void> {
+  try {
+    const brand = await loadBrand(brandId);
+    const choices = { audience: brand.audience, nextAction: brand.nextAction, voice: brand.voice };
+    const profile = await engine.refineBusiness({ websiteUrl: brand.websiteUrl, oneLine: brand.oneLine, understood: brand.understood, followUps: brand.followUps, choices, profile: brand.profile });
+    if (profile) await db.update(brands).set({ profile, updatedAt: new Date() }).where(eq(brands.id, brandId));
+  } catch (error) {
+    console.error(`[brands] could not refine ${brandId}`, error);
+  }
 }
 
 export async function updateBrand(brandId: string, patch: Partial<BrandRow>): Promise<BrandRecord> {

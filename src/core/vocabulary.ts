@@ -34,6 +34,24 @@ export type Plan = (typeof PLANS)[number];
 export const REVIEW_MODES = ["each_post", "all_at_once"] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number];
 
+// The three quick choices on the Learn screen. The values are what is stored
+// and shown, so the engine can pre-pick one and the screen still knows it.
+export const AUDIENCES = ["Locals", "Visitors", "Other businesses", "Online shoppers"] as const;
+export const NEXT_ACTIONS = ["Message us", "Book online", "Visit us", "Call us"] as const;
+export const VOICES = ["Warm", "Playful", "Polished", "Plain-spoken"] as const;
+
+// Broad industries, carried over from the old platform's brand analysis.
+export const INDUSTRIES = [
+  "travel", "yoga", "real-estate", "restaurant", "catering", "mortgage", "business-finance", "saas", "marketing", "beauty", "health", "fitness",
+  "retail", "home-services", "professional-services", "automotive", "education", "events", "hospitality", "pet-services", "nonprofit", "recruitment", "general",
+] as const;
+export type Industry = (typeof INDUSTRIES)[number];
+
+// What the Learn screen shows back, in this order. The last two appear only
+// when the business says something specific enough to show.
+export const UNDERSTOOD_KEYS = ["name", "category", "offers", "place", "difference", "moments"] as const;
+export type UnderstoodKey = (typeof UNDERSTOOD_KEYS)[number];
+
 export const UNDERSTANDING_SOURCES = ["website", "one_line", "similar_businesses"] as const;
 export type UnderstandingSource = (typeof UNDERSTANDING_SOURCES)[number];
 
@@ -47,6 +65,8 @@ export type Focus = (typeof FOCUSES)[number];
 export const STEPS = [
   "run_started",
   "brand_learned",
+  "understanding_corrected",
+  "follow_ups_answered",
   "photos_added",
   "photos_skipped",
   "first_set_shown",

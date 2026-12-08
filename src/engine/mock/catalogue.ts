@@ -125,6 +125,8 @@ export function findCategory(text: string): CategoryEntry {
   return match ?? CATEGORIES[CATEGORIES.length - 1];
 }
 
+// A real understanding names categories in its own words, so an unknown label
+// is matched by its keywords rather than dropped to the general entry.
 export function categoryByLabel(label: string): CategoryEntry {
-  return CATEGORIES.find((entry) => entry.label === label) ?? CATEGORIES[CATEGORIES.length - 1];
+  return CATEGORIES.find((entry) => entry.label === label) ?? findCategory(label);
 }

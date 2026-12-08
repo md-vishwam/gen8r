@@ -1,5 +1,5 @@
-import type { LookSpec, StoryboardFrame, UnderstoodItem } from "@/core/shapes";
-import type { PhotoVerdict, PieceKind, UnderstandingSource } from "@/core/vocabulary";
+import type { BusinessProfile, FollowUp, LookSpec, StoryboardFrame, UnderstoodItem } from "@/core/shapes";
+import type { AUDIENCES, NEXT_ACTIONS, PhotoVerdict, PieceKind, UnderstandingSource, VOICES } from "@/core/vocabulary";
 
 // The seam between the product and the engines. The fake engine and the real
 // carried engines implement this one interface, so swapping them changes no
@@ -16,6 +16,22 @@ export type BusinessUnderstanding = {
   understood: UnderstoodItem[];
   primaryColor: string;
   accentColor: string;
+  // Null from the fake engine, which reads nothing.
+  profile: BusinessProfile | null;
+  // Pre-picked answers to the three quick taps; the customer's own tap wins.
+  suggested: { audience: (typeof AUDIENCES)[number] | null; nextAction: (typeof NEXT_ACTIONS)[number] | null; voice: (typeof VOICES)[number] | null };
+  // At most three questions only the owner can answer.
+  followUps: FollowUp[];
+};
+
+// Everything the owner has told us since the first read, for the second pass.
+export type RefineInput = {
+  websiteUrl: string | null;
+  oneLine: string | null;
+  understood: UnderstoodItem[];
+  followUps: FollowUp[];
+  choices: { audience: string | null; nextAction: string | null; voice: string | null };
+  profile: BusinessProfile | null;
 };
 
 export type PhotoCheck = { verdict: PhotoVerdict; rejectReason: string | null };
@@ -42,6 +58,8 @@ export type BrandBrief = {
 
 export interface Engine {
   understandBusiness(input: { websiteUrl: string | null; oneLine: string | null }): Promise<Timed<BusinessUnderstanding>>;
+  // Null when there is nothing better than what is already stored.
+  refineBusiness(input: RefineInput): Promise<BusinessProfile | null>;
   checkPhoto(input: { fileName: string; width: number; height: number; position: number }): Promise<Timed<PhotoCheck>>;
   makeSet(input: { brand: BrandBrief; photoIds: string[]; runNumber: number }): Promise<PieceDraft[]>;
   makeFromThought(input: { brand: BrandBrief; thought: string; photoIds: string[] }): Promise<PieceDraft[]>;

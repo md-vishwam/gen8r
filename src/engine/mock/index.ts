@@ -32,7 +32,7 @@ function nameFromWebsite(websiteUrl: string): string {
     .join(" ");
 }
 
-function understood(name: string, category: CategoryEntry, basis: Record<UnderstoodItem["key"], UnderstoodItem["basis"]>): UnderstoodItem[] {
+function understood(name: string, category: CategoryEntry, basis: Record<"name" | "category" | "offers" | "place", UnderstoodItem["basis"]>): UnderstoodItem[] {
   return [
     { key: "name", label: "Business name", value: name, basis: basis.name },
     { key: "category", label: "What you do", value: category.label, basis: basis.category },
@@ -41,7 +41,7 @@ function understood(name: string, category: CategoryEntry, basis: Record<Underst
   ];
 }
 
-function understand(websiteUrl: string | null, oneLine: string | null): BusinessUnderstanding {
+function understand(websiteUrl: string | null, oneLine: string | null): Omit<BusinessUnderstanding, "profile" | "suggested" | "followUps"> {
   const scenario = getScenario();
   const hint = `${websiteUrl ?? ""} ${oneLine ?? ""}`;
   const category = findCategory(hint);
@@ -129,10 +129,21 @@ function makeFromThought(brand: BrandBrief, thought: string, photoIds: string[])
   return drafts;
 }
 
+// Stand-ins for the questions a real read asks, so the step can be tried.
+const FOLLOW_UPS = [
+  { id: "q1", question: "When are you busiest?", options: ["Spring and summer", "Around the holidays", "All year round"], answer: null },
+  { id: "q2", question: "How far will you travel for a job?", options: ["Just my area", "Across the city", "Anywhere in the state"], answer: null },
+];
+
 export const mockEngine: Engine = {
   async understandBusiness({ websiteUrl, oneLine }) {
     const usableSite = getScenario().website === "none" ? null : websiteUrl;
-    return { value: understand(usableSite, oneLine), takesSeconds: SECONDS.understand };
+    const suggested = { audience: null, nextAction: null, voice: null };
+    return { value: { ...understand(usableSite, oneLine), profile: null, suggested, followUps: FOLLOW_UPS }, takesSeconds: SECONDS.understand };
+  },
+
+  async refineBusiness() {
+    return null;
   },
 
   async checkPhoto({ width, height, position }) {

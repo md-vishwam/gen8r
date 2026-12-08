@@ -3,62 +3,78 @@
 import { useState } from "react";
 import { words } from "@/copy/words";
 import type { Brand } from "@/core/contracts";
+import { UNDERSTOOD_KEYS, type UnderstoodKey } from "@/core/vocabulary";
 import { Button, Field, Row, Stack, Surface, Text, TextInput } from "@/ui";
 
 type UnderstoodProps = {
   brand: Brand;
-  offers: string | undefined;
-  onOffers: (value: string) => void;
-  onRename: (name: string) => void;
+  onCorrect: (key: UnderstoodKey, value: string) => Promise<void>;
 };
 
-// Shows back what was understood, marks each guess as a guess, and lets the
-// two facts that matter most be fixed in place.
-export function Understood({ brand, offers, onOffers, onRename }: UnderstoodProps) {
-  const [editing, setEditing] = useState<"name" | "offers" | null>(null);
-  const [name, setName] = useState(brand.name);
-  const copy = words.learn;
+// Always shown, so a business we could not read still gets asked about them.
+const CORE_KEYS = new Set<UnderstoodKey>(["name", "category", "offers", "place"]);
 
-  function finish() {
-    if (editing === "name" && name.trim() && name !== brand.name) onRename(name.trim());
+// Shows back what was understood, marks each guess as a guess, and lets every
+// line be fixed in place. A fix is saved as soon as the customer taps Done.
+export function Understood({ brand, onCorrect }: UnderstoodProps) {
+  const [editing, setEditing] = useState<UnderstoodKey | null>(null);
+  const [draft, setDraft] = useState("");
+  const [saving, setSaving] = useState(false);
+  const copy = words.learn;
+  const byKey = new Map(brand.understood.map((item) => [item.key, item]));
+  const shown = UNDERSTOOD_KEYS.filter((key) => CORE_KEYS.has(key) || byKey.get(key)?.value);
+
+  function start(key: UnderstoodKey) {
+    setDraft(byKey.get(key)?.value ?? "");
+    setEditing(key);
+  }
+
+  async function finish(key: UnderstoodKey) {
+    const value = draft.trim();
+    if (value && value !== byKey.get(key)?.value) {
+      setSaving(true);
+      try {
+        await onCorrect(key, value);
+      } finally {
+        setSaving(false);
+      }
+    }
     setEditing(null);
   }
 
   return (
     <Stack gap="sm">
-      {brand.understood.map((item) => {
-        const editable = item.key === "name" || item.key === "offers";
-        const value = item.key === "offers" ? (offers ?? item.value) : item.value;
-        const isEditing = editing === item.key;
+      {shown.map((key) => {
+        const item = byKey.get(key);
+        const isEditing = editing === key;
+        const id = `edit-${key}`;
         return (
-          <Surface key={item.key}>
+          <Surface key={key}>
             <Stack gap="xs">
               <Row className="justify-between">
                 <Text role="caption" tone="muted">
-                  {item.label}
+                  {copy.items[key].label}
                 </Text>
-                <Text role="caption" tone={item.basis === "assumed" ? "caution" : "positive"}>
-                  {item.basis === "assumed" ? copy.assumed : copy.found}
-                </Text>
+                {item?.value && (
+                  <Text role="caption" tone={item.basis === "assumed" ? "caution" : "positive"}>
+                    {item.basis === "assumed" ? copy.assumed : copy.found}
+                  </Text>
+                )}
               </Row>
-              {isEditing && item.key === "name" && (
-                <Field label={copy.nameLabel} example={copy.nameExample} htmlFor="edit-name">
-                  <TextInput id="edit-name" value={name} onChange={(event) => setName(event.target.value)} />
+              {isEditing ? (
+                <Field label={copy.items[key].label} example={copy.items[key].example} htmlFor={id}>
+                  <TextInput id={id} value={draft} maxLength={300} autoFocus onChange={(event) => setDraft(event.target.value)} />
                 </Field>
+              ) : (
+                <Text role="heading" tone={item?.value ? undefined : "muted"}>
+                  {item?.value || copy.empty}
+                </Text>
               )}
-              {isEditing && item.key === "offers" && (
-                <Field label={copy.offersLabel} example={copy.offersExample} htmlFor="edit-offers">
-                  <TextInput id="edit-offers" value={value} onChange={(event) => onOffers(event.target.value)} />
-                </Field>
-              )}
-              {!isEditing && <Text role="heading">{value}</Text>}
-              {editable && (
-                <div>
-                  <Button variant="link" size="sm" className="px-0" onClick={() => (isEditing ? finish() : setEditing(item.key as "name" | "offers"))}>
-                    {isEditing ? copy.done : copy.change}
-                  </Button>
-                </div>
-              )}
+              <div>
+                <Button variant="link" size="sm" className="px-0" disabled={saving || (editing !== null && !isEditing)} onClick={() => (isEditing ? finish(key) : start(key))}>
+                  {isEditing ? copy.done : item?.value ? copy.change : copy.add}
+                </Button>
+              </div>
             </Stack>
           </Surface>
         );

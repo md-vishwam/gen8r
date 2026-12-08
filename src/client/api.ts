@@ -2,8 +2,10 @@ import type {
   AnswerInput,
   Brand,
   ChannelLink,
+  CorrectInput,
   EditPieceInput,
   FocusInput,
+  FollowUpsInput,
   Funnel,
   HelpRequest,
   HelpRequestInput,
@@ -68,7 +70,9 @@ export const api = {
   startRun: (input: StartRunInput) => send<Brand>("POST", "/brands", input),
   brand: (brandId: string) => call<Brand>(`/brands/${brandId}`),
   answer: (brandId: string, input: AnswerInput) => send<Brand>("PATCH", `/brands/${brandId}`, input),
-  confirm: (brandId: string, offers?: string) => send<Brand>("POST", `/brands/${brandId}/confirm`, { offers }),
+  correct: (brandId: string, input: CorrectInput) => send<Brand>("POST", `/brands/${brandId}/understood`, input),
+  confirm: (brandId: string) => send<Brand>("POST", `/brands/${brandId}/confirm`, {}),
+  answerFollowUps: (brandId: string, input: FollowUpsInput) => send<Brand>("POST", `/brands/${brandId}/follow-ups`, input),
   photos: (brandId: string) => call<Photo[]>(`/brands/${brandId}/photos`),
   addPhoto: (brandId: string, file: File) => {
     const form = new FormData();
