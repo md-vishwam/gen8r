@@ -1,7 +1,7 @@
 import { blobConfigured, blobStore } from "./blob";
 import { diskStore } from "./disk";
 import { checked, type FileStore } from "./keys";
-import { r2Configured, r2Store } from "./r2";
+import { r2Configured, r2SignedLink, r2Store } from "./r2";
 
 // Files are addressed by key, never by path. R2 when its settings are there,
 // Vercel's store when the app runs on Vercel, local disk otherwise. Screens
@@ -23,6 +23,11 @@ export async function putFile(key: string, bytes: Buffer): Promise<void> {
 
 export async function getFile(key: string): Promise<Buffer | null> {
   return store().get(checked(key));
+}
+
+export async function signedLink(key: string, method: "GET" | "PUT", seconds: number): Promise<string> {
+  if (!r2Configured()) throw new Error("Short-lived file links need R2");
+  return r2SignedLink(checked(key), method, seconds);
 }
 
 export function fileUrl(key: string): string {

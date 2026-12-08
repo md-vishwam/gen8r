@@ -17,13 +17,20 @@ export type RenderJob = {
 
 export type RenderOutcome = { state: "done"; video: Buffer | null; encodeSeconds: number | null } | { state: "failed"; reason: string };
 
+export type RenderRef = { id: string; brandId: string };
+
 export interface Runner {
   readonly name: RenderRunner;
   // Shown to the customer as the wait, so err long.
   readonly estimateSeconds: number;
   start(job: RenderJob): Promise<void>;
-  check(renderId: string): Promise<RenderOutcome | null>;
-  forget(renderId: string): Promise<void>;
+  check(render: RenderRef): Promise<RenderOutcome | null>;
+  forget(render: RenderRef): Promise<void>;
+}
+
+// Where a finished video lives, whichever runner made it.
+export function videoKeyOf(render: RenderRef): string {
+  return `brands/${render.brandId}/reels/${render.id}.mp4`;
 }
 
 type Where = { photo: (index: number) => string; overlay: (index: number) => string; end: string; output: string; status: string };

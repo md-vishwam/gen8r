@@ -58,6 +58,15 @@ async function send(method: "GET" | "PUT", key: string, body?: Uint8Array<ArrayB
   return last as Response;
 }
 
+// A link that lets whoever holds it read or write one file, for a short while.
+// It works from any network, so a worker elsewhere needs no key of its own.
+export async function r2SignedLink(key: string, method: "GET" | "PUT", seconds: number): Promise<string> {
+  const { client, base } = connection();
+  const url = new URL(`${base}/${key}`);
+  url.searchParams.set("X-Amz-Expires", String(seconds));
+  return (await client.sign(url.toString(), { method, aws: { signQuery: true } })).url;
+}
+
 export const r2Store: FileStore = {
   async put(key, bytes) {
     const response = await send("PUT", key, new Uint8Array(bytes), contentType(key));

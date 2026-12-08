@@ -7,7 +7,7 @@ import { newId } from "@/core/ids";
 import { brands, pieces, renders } from "@/core/schema";
 import { renderReelCaption, renderReelEndCard, renderReelPhoto } from "@/engine/render/render";
 import { reelRunner, runnerNamed } from "../reels";
-import { MOTIONS, type Runner } from "../reels/runner";
+import { MOTIONS, videoKeyOf, type Runner } from "../reels/runner";
 import { getFile, putFile } from "../storage";
 import { loadBrand } from "./brands";
 import { endCardLine, photoBytes } from "./images";
@@ -67,7 +67,12 @@ async function follow(db: Db, render: RenderRow): Promise<void> {
   if (!claimed) return;
 
   const runner = runnerNamed(render.runner);
-  const outcome = runner ? await runner.check(render.id).catch(() => null) : null;
+  const outcome = runner
+    ? await runner.check(render).catch((error) => {
+        console.error(`[reels] could not check render ${render.id}`, error);
+        return null;
+      })
+    : null;
   const finish = (fields: Partial<RenderRow>) => db.update(renders).set({ ...fields, finishedAt: now }).where(eq(renders.id, render.id));
   if (!outcome) {
     if (now.getTime() - render.createdAt.getTime() > GIVE_UP_AFTER_MS) await finish({ state: "failed", failReason: "took too long" });
@@ -77,11 +82,11 @@ async function follow(db: Db, render: RenderRow): Promise<void> {
     console.error(`[reels] render ${render.id} failed: ${outcome.reason}`);
     await finish({ state: "failed", failReason: outcome.reason.slice(0, 300) });
   } else {
-    const videoKey = `brands/${render.brandId}/reels/${render.id}.mp4`;
+    const videoKey = videoKeyOf(render);
     if (outcome.video) await putFile(videoKey, outcome.video);
     await finish({ state: "done", videoKey, encodeSeconds: outcome.encodeSeconds });
   }
-  await runner?.forget(render.id);
+  await runner?.forget(render).catch(() => undefined);
 }
 
 // Starts a reel's video when none matches what it is made from, and follows one
