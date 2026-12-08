@@ -89,7 +89,8 @@ export type DeliveryRecord = typeof deliveries.$inferSelect;
 export type StepEventRecord = typeof stepEvents.$inferSelect;
 export type PieceRecord = typeof pieces.$inferSelect & {
   isReady: boolean;
-  videoStatus: "none" | "rendering" | "ready";
+  videoStatus: "none" | "rendering" | "ready" | "failed";
+  videoUrl: string | null;
   imageUrl: string | null;
   slideUrls: string[];
   pickedLookId: string | null;

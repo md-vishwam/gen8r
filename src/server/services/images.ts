@@ -25,12 +25,17 @@ async function cached(inputs: unknown, draw: () => Promise<Buffer>): Promise<Buf
   return bytes;
 }
 
-async function photoBytes(photoId: string | null): Promise<{ bytes: Buffer; key: string }> {
+export async function photoBytes(photoId: string | null): Promise<{ bytes: Buffer; key: string }> {
   const db = await getDb();
   const [photo] = photoId ? await db.select().from(photos).where(eq(photos.id, photoId)) : [];
   const bytes = photo ? await getFile(photo.storageKey) : null;
   if (!photo || !bytes) throw new AppError("not_found", "No photo for this piece");
   return { bytes, key: photo.storageKey };
+}
+
+// The closing line on a carousel's card and a reel's last frame.
+export function endCardLine(brand: { nextAction: string | null }): string {
+  return brand.nextAction ? `${brand.nextAction} to book` : "Get in touch to book";
 }
 
 export async function lookImage(lookId: string): Promise<Buffer> {
@@ -63,7 +68,7 @@ export async function slideImage(pieceId: string, index: number): Promise<Buffer
 
   const frames = piece.storyboard;
   if (index === (frames ? frames.length + 1 : LAST_SLIDE)) {
-    const line = brand.nextAction ? `${brand.nextAction} to book` : "Get in touch to book";
+    const line = endCardLine(brand);
     return cached({ end: brand.name, line, ground: brand.primaryColor }, () => renderEndCard(brand.name, line, brand.primaryColor));
   }
   if (frames) {

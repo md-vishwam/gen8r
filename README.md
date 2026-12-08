@@ -104,6 +104,28 @@ The site key is built into the page, so set it before `next build`. If
 Cloudflare cannot be reached the request goes through, and the per-address and
 per-requester limits still hold.
 
+### Reels
+
+A reel is a storyboard of the customer's photos, one line each, and an end
+card. The app draws those pictures, and `workers/reel/render.mjs` turns them
+into a 9:16 MP4 with ffmpeg: a slow zoom or pan on each photo, the line fading
+in, crossfades, then the end card. The worker holds no keys and imports nothing
+from the app, so the same script runs on a laptop and as a Cloud Run job.
+
+On a laptop with ffmpeg (`brew install ffmpeg` on a Mac), reels render for
+real, in about 30 seconds. Without ffmpeg the storyboard is real and the video
+is a countdown. `REEL_RUNNER=local` or `REEL_RUNNER=pretend` chooses outright;
+a production copy pretends unless told otherwise, because a small app box should
+never run ffmpeg.
+
+```bash
+node workers/reel/render.mjs spec.json        # render one reel from a spec
+docker build -t reel-worker workers/reel      # the Cloud Run job image
+```
+
+Measured at Cloud Run's 2 vCPU and 1 GiB: a 14.5 second reel renders in about
+24 seconds and peaks near 700 MB.
+
 The **Mock** button at the top of each screen changes how fast the pretend
 engine works and turns failures on: an unreadable website, rejected photos, a
 rejected publish.
@@ -176,6 +198,7 @@ Local work needs nothing: the database runs in-process and files go to
 | `RESEND_API_KEY`, `EMAIL_ALLOWLIST` | Send email through Resend, to the allowlisted addresses only (`*` for anyone). `EMAIL_FROM` changes the sender. |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | The Cloudflare Turnstile widget's keys, for the bot check on the two email forms. Required in production once `EMAIL_ALLOWLIST` is `*`. The site key is read at build time. |
 | `POSTPROXY_API_KEY`, `POSTPROXY_PROFILES` | Publish for real through Postproxy. `POSTPROXY_PROFILES` lists the only accounts this copy may post to, as `instagram=<profile id>`. Without both, publishing is pretend. |
+| `REEL_RUNNER` | `local` renders reels on this machine with ffmpeg; `pretend` shows a countdown instead. Left out: local when ffmpeg is installed, pretend in production. |
 | `GEN8R_DEV_TOOLS` | `on` shows the Mock panel and the step counts in a production build. Off by default there. |
 
 Behind a proxy, set `X-Real-IP` to the visitor's address and overwrite any

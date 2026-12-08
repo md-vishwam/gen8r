@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import sharp from "sharp";
 import type { LookSpec } from "@/core/shapes";
-import { CANVAS, captionStripSvg, endCardSvg, lookSvg } from "@/core/lookSvg";
+import { CANVAS, REEL_CANVAS, captionStripSvg, endCardSvg, lookSvg, reelCaptionSvg } from "@/core/lookSvg";
 
 // Real rendering, not faked: the same resvg and sharp pair the current
 // platform uses, with bundled fonts only. System font scanning stays off
@@ -17,10 +17,10 @@ function fontFiles(): string[] {
     .map((file) => join(FONT_DIR, file));
 }
 
-function rasterise(svg: string): Buffer {
+function rasterise(svg: string, width: number = CANVAS.width): Buffer {
   const resvg = new Resvg(svg, {
     font: { fontFiles: fontFiles(), loadSystemFonts: false, defaultFontFamily: "DM Sans" },
-    fitTo: { mode: "width", value: CANVAS.width },
+    fitTo: { mode: "width", value: width },
   });
   return Buffer.from(resvg.render().asPng());
 }
@@ -44,4 +44,24 @@ export function renderCaptioned(photo: Buffer, line: string, chip: string, withM
 
 export function renderEndCard(name: string, line: string, ground: string): Promise<Buffer> {
   return sharp(rasterise(endCardSvg(name, line, ground))).jpeg({ quality: 86 }).toBuffer();
+}
+
+// A reel's photos go to the video worker upright, cropped to 9:16 around what
+// matters in them, and a tenth larger than the frame for its slow zooms.
+const REEL_PHOTO_SCALE = 1.1;
+
+export function renderReelPhoto(photo: Buffer): Promise<Buffer> {
+  return sharp(photo)
+    .rotate()
+    .resize(Math.round(REEL_CANVAS.width * REEL_PHOTO_SCALE), Math.round(REEL_CANVAS.height * REEL_PHOTO_SCALE), { fit: "cover", position: "attention" })
+    .jpeg({ quality: 88 })
+    .toBuffer();
+}
+
+export function renderReelCaption(line: string): Buffer {
+  return rasterise(reelCaptionSvg(line), REEL_CANVAS.width);
+}
+
+export function renderReelEndCard(name: string, line: string, ground: string, withMark: boolean): Buffer {
+  return rasterise(endCardSvg(name, line, ground, REEL_CANVAS, withMark), REEL_CANVAS.width);
 }

@@ -1,6 +1,6 @@
 import { words } from "@/copy/words";
 import type { Piece } from "@/core/contracts";
-import { PieceImage, Slide, SlideStrip } from "@/ui";
+import { PieceImage, PieceVideo, Slide, SlideStrip } from "@/ui";
 
 export function secondsUntil(moment: string | null): number {
   return moment ? Math.max(0, (new Date(moment).getTime() - Date.now()) / 1000) : 0;
@@ -12,6 +12,7 @@ export function PieceMedia({ piece }: { piece: Piece }) {
   const alt = words.kinds[piece.kind];
   if (!piece.isReady) return <PieceImage src={null} alt={alt} pendingLabel={words.making.pending} />;
   if (piece.kind === "photo_post") return <PieceImage src={piece.imageUrl} alt={alt} pendingLabel={words.making.pending} />;
+  if (piece.videoUrl) return <PieceVideo src={piece.videoUrl} label={alt} />;
   return (
     <SlideStrip>
       {piece.slideUrls.map((url) => (
@@ -32,5 +33,6 @@ export function pieceStatus(piece: Piece): { label: string; tone: Tone } | null 
   if (piece.status === "approved") return { label: words.home.approved, tone: "positive" };
   if (piece.videoStatus === "rendering") return { label: words.set.videoRendering(secondsUntil(piece.videoReadyAt)), tone: "signal" };
   if (piece.videoStatus === "ready") return { label: words.set.videoReady, tone: "positive" };
+  if (piece.videoStatus === "failed") return { label: words.set.videoFailed, tone: "caution" };
   return null;
 }

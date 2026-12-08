@@ -4,6 +4,11 @@ import type { LookSpec } from "./shapes";
 // sizes and line breaks so text always fits the canvas.
 
 export const CANVAS = { width: 1080, height: 1350 } as const;
+export const REEL_CANVAS = { width: 1080, height: 1920 } as const;
+// Instagram lays its own name, caption and buttons over the bottom of a reel.
+const REEL_SAFE_BOTTOM = 430;
+
+type Canvas = { width: number; height: number };
 
 const MARGIN = 84;
 const TEXT_WIDTH = CANVAS.width - MARGIN * 2;
@@ -158,11 +163,28 @@ export function captionStripSvg(line: string, chip: string, options: { withMark:
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CANVAS.width}" height="${CANVAS.height}" viewBox="0 0 ${CANVAS.width} ${CANVAS.height}">${DEFS}<rect x="0" y="${CANVAS.height - 520}" width="${CANVAS.width}" height="520" fill="url(#floorFade)"/><g filter="url(#shadowDark)">${text}</g>${chipBox}${mark}</svg>`;
 }
 
-export function endCardSvg(name: string, line: string, ground: string): string {
+export function endCardSvg(name: string, line: string, ground: string, canvas: Canvas = CANVAS, withMark = false): string {
   const title = fitHeadline(name, "serif", 120);
+  const top = Math.round(canvas.height * 0.415);
   const titleText = title.lines
-    .map((part, index) => `<text x="540" y="${560 + index * title.size * 1.02}" text-anchor="middle" font-family="${FAMILY.serif}" font-size="${title.size}" fill="#FFFFFF">${escapeXml(part)}</text>`)
+    .map((part, index) => `<text x="540" y="${top + index * title.size * 1.02}" text-anchor="middle" font-family="${FAMILY.serif}" font-size="${title.size}" fill="#FFFFFF">${escapeXml(part)}</text>`)
     .join("");
-  const after = 560 + title.lines.length * title.size * 1.02;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${CANVAS.width}" height="${CANVAS.height}" viewBox="0 0 ${CANVAS.width} ${CANVAS.height}"><rect width="100%" height="100%" fill="${ground}"/>${titleText}<rect x="500" y="${after - 40}" width="80" height="3" fill="#FFFFFF" fill-opacity="0.7"/><text x="540" y="${after + 40}" text-anchor="middle" font-family="${FAMILY.sans}" font-weight="500" font-size="34" fill="#FFFFFF" fill-opacity="0.92">${escapeXml(line)}</text></svg>`;
+  const after = top + title.lines.length * title.size * 1.02;
+  const mark = withMark
+    ? `<text x="540" y="${canvas.height - REEL_SAFE_BOTTOM - 40}" text-anchor="middle" font-family="${FAMILY.sans}" font-weight="500" font-size="28" fill="#FFFFFF" fill-opacity="0.8">Made with Gen8r</text>`
+    : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}" viewBox="0 0 ${canvas.width} ${canvas.height}"><rect width="100%" height="100%" fill="${ground}"/>${titleText}<rect x="500" y="${after - 40}" width="80" height="3" fill="#FFFFFF" fill-opacity="0.7"/><text x="540" y="${after + 40}" text-anchor="middle" font-family="${FAMILY.sans}" font-weight="500" font-size="34" fill="#FFFFFF" fill-opacity="0.92">${escapeXml(line)}</text>${mark}</svg>`;
+}
+
+// One storyboard line, drawn on a clear layer the reel fades in over the photo.
+export function reelCaptionSvg(line: string): string {
+  const { width, height } = REEL_CANVAS;
+  const size = 70;
+  const lines = wrap(line, 22).slice(0, 3);
+  const baseline = height - REEL_SAFE_BOTTOM - 60 - (lines.length - 1) * size * 1.12;
+  const text = lines
+    .map((part, index) => `<text x="540" y="${baseline + index * size * 1.12}" text-anchor="middle" font-family="${FAMILY.sans}" font-weight="700" font-size="${size}" fill="#FFFFFF">${escapeXml(part)}</text>`)
+    .join("");
+  const fadeTop = baseline - size - 260;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${DEFS}<rect x="0" y="${fadeTop}" width="${width}" height="${height - fadeTop}" fill="url(#floorFade)"/><g filter="url(#shadowDark)">${text}</g></svg>`;
 }

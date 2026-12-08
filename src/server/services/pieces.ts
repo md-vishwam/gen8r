@@ -3,7 +3,7 @@ import type { EditPieceInput, IdeaInput, LookRecord, PhotoRecord, PieceRecord } 
 import { getDb, type Db } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { newId } from "@/core/ids";
-import { brands, deliveries, looks, pieces } from "@/core/schema";
+import { brands, deliveries, looks, pieces, renders } from "@/core/schema";
 import { engine } from "@/engine";
 import type { BrandBrief, PieceDraft } from "@/engine/port";
 import { readyAt } from "@/engine/pace";
@@ -12,6 +12,7 @@ import { logStep } from "../steps";
 import { loadBrand } from "./brands";
 import { listPhotos } from "./photos";
 import { settleDeliveries } from "./publishing";
+import { settleReel, videoView } from "./reels";
 
 type BrandRow = typeof brands.$inferSelect;
 type PieceRow = typeof pieces.$inferSelect;
@@ -31,6 +32,8 @@ async function toViews(db: Db, rows: PieceRow[]): Promise<PieceRecord[]> {
   const ids = rows.map((row) => row.id);
   const allLooks = await db.select().from(looks).where(inArray(looks.pieceId, ids)).orderBy(asc(looks.createdAt));
   const allDeliveries = await db.select().from(deliveries).where(inArray(deliveries.pieceId, ids)).orderBy(asc(deliveries.createdAt));
+  const reelIds = rows.filter((row) => row.kind === "reel").map((row) => row.id);
+  const allRenders = reelIds.length > 0 ? await db.select().from(renders).where(inArray(renders.pieceId, reelIds)).orderBy(desc(renders.createdAt)) : [];
   const now = Date.now();
 
   return rows.map((row) => {
@@ -41,9 +44,9 @@ async function toViews(db: Db, rows: PieceRow[]): Promise<PieceRecord[]> {
     const frames = row.storyboard?.length ?? 0;
     const slideCount = row.kind !== "carousel" ? frames : row.storyboard ? frames + CAROUSEL_ENDS : CAROUSEL_SLIDES;
     const slideUrls = isReady && row.kind !== "photo_post" ? Array.from({ length: slideCount }, (_, index) => `/api/v1/pieces/${row.id}/slides/${index}?v=${version}`) : [];
-    const videoStatus = row.kind !== "reel" ? "none" : row.videoReadyAt && row.videoReadyAt.getTime() <= now ? "ready" : "rendering";
+    const video = videoView(row, allRenders.filter((render) => render.pieceId === row.id), now);
     const imageUrl = !isReady ? null : row.kind === "reel" ? (slideUrls[0] ?? null) : (picked?.imageUrl ?? null);
-    return { ...row, isReady, videoStatus, imageUrl, slideUrls, pickedLookId: picked?.id ?? null, looks: pieceLooks, deliveries: allDeliveries.filter((delivery) => delivery.pieceId === row.id) };
+    return { ...row, ...video, isReady, imageUrl, slideUrls, pickedLookId: picked?.id ?? null, looks: pieceLooks, deliveries: allDeliveries.filter((delivery) => delivery.pieceId === row.id) };
   });
 }
 
@@ -57,6 +60,7 @@ export async function loadPiece(pieceId: string): Promise<PieceRow> {
 export async function getPiece(pieceId: string): Promise<PieceRecord> {
   const db = await getDb();
   await settleDeliveries(db, pieceId);
+  await settleReel(db, await loadPiece(pieceId));
   const [view] = await toViews(db, [await loadPiece(pieceId)]);
   return view;
 }
@@ -68,7 +72,10 @@ export async function listPieces(brandId: string, runNumber?: number): Promise<P
     .from(pieces)
     .where(and(eq(pieces.brandId, brandId), runNumber === undefined ? undefined : eq(pieces.runNumber, runNumber)))
     .orderBy(asc(pieces.createdAt));
-  for (const row of rows) await settleDeliveries(db, row.id);
+  for (const row of rows) {
+    await settleDeliveries(db, row.id);
+    await settleReel(db, row);
+  }
   return toViews(db, rows);
 }
 
