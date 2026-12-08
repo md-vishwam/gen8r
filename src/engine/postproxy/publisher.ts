@@ -16,6 +16,7 @@ const CHECK_WAIT_MS = 15_000;
 
 type PlatformEntry = { status?: string; permalink?: string | null };
 type PostBody = { id?: string; status?: string; platforms?: PlatformEntry[] };
+type ProfileBody = { name?: string; username?: string; platform?: string; status?: string };
 
 function base(): string {
   return (process.env.POSTPROXY_BASE_URL || DEFAULT_BASE).replace(/\/+$/, "");
@@ -58,11 +59,13 @@ export const postproxyPublisher: Publisher = {
     const profileKey = allowedFor(channel);
     const response = await call(`/api/profiles/${encodeURIComponent(profileKey)}`, {}, CHECK_WAIT_MS);
     if (!response.ok) throw new AppError("forbidden", `Postproxy does not know the ${channel} profile in POSTPROXY_PROFILES`);
-    const body = (await response.json()) as { data?: { name?: string; platform?: string; status?: string }; name?: string; platform?: string; status?: string };
+    const body = (await response.json()) as { data?: ProfileBody } & ProfileBody;
     const profile = body.data ?? body;
     if (profile.platform !== channel) throw new AppError("forbidden", `The profile in POSTPROXY_PROFILES for ${channel} is a ${profile.platform} account`);
     if (profile.status && profile.status !== "active") throw new AppError("forbidden", `The ${channel} account needs reconnecting in Postproxy (${profile.status})`);
-    return { profileKey, handle: profile.name ? `@${profile.name}` : channel };
+    // "name" is the display name, which is often a person's; the handle is the username.
+    const handle = profile.username || profile.name;
+    return { profileKey, handle: handle ? `@${handle}` : channel };
   },
 
   async publish({ channel, profileKey, caption, pictures }) {
