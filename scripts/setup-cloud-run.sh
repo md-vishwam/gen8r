@@ -55,7 +55,7 @@ gcloud iam service-accounts describe "$APP_SA@$PROJECT.iam.gserviceaccount.com" 
 
 echo "==> Building and deploying the worker (a few minutes the first time)"
 gcloud run jobs deploy "$JOB" --source workers/reel --region "$REGION" \
-  --cpu 2 --memory 1Gi --tasks 1 --max-retries 0 --task-timeout 15m \
+  --cpu 2 --memory 2Gi --set-env-vars WORKER_CPUS=2 --tasks 1 --max-retries 0 --task-timeout 15m \
   --service-account "$RUNTIME_SA@$PROJECT.iam.gserviceaccount.com" --quiet
 gcloud run jobs add-iam-policy-binding "$JOB" --region "$REGION" --quiet \
   --member "serviceAccount:$APP_SA@$PROJECT.iam.gserviceaccount.com" \
