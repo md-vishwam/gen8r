@@ -7,7 +7,8 @@
 set -euo pipefail
 
 PROJECT="${1:-}"
-REGION="${REGION:-us-central1}"
+# Sydney, so Australian customers' photos are processed in Australia.
+REGION="${REGION:-australia-southeast1}"
 JOB=reel-worker
 RUNTIME_SA=reel-worker-runtime
 APP_SA=gen8r-app
