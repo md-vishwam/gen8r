@@ -1,7 +1,7 @@
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { brands, channels, deliveries, helpRequests, looks, photos, pieces, stepEvents } from "./schema";
-import { CHANNELS, FOCUSES, REVIEW_MODES } from "./vocabulary";
+import { CHANNELS, FOCUSES, REVIEW_MODES, UNDERSTOOD_KEYS } from "./vocabulary";
 
 // API inputs are picked from the table definitions, so a field is validated
 // under the name and type the schema gave it.
@@ -19,10 +19,12 @@ export const startRunInput = brandFields
   });
 
 export const answerInput = brandFields
-  .pick({ audience: true, nextAction: true, voice: true, name: true })
+  .pick({ audience: true, nextAction: true, voice: true })
   .partial();
 
-export const confirmInput = z.object({ offers: z.string().trim().max(200).optional() });
+export const correctInput = z.object({ key: z.enum(UNDERSTOOD_KEYS), value: z.string().trim().min(1).max(300) });
+
+export const confirmInput = z.object({});
 
 export const samplePhotosInput = z.object({
   sampleNames: z.array(z.string().max(60)).min(1).max(10),
@@ -76,6 +78,7 @@ export type HelpRequest = Wire<typeof helpRequests.$inferSelect>;
 
 export type StartRunInput = z.infer<typeof startRunInput>;
 export type AnswerInput = z.infer<typeof answerInput>;
+export type CorrectInput = z.infer<typeof correctInput>;
 export type EditPieceInput = z.infer<typeof editPieceInput>;
 export type FocusInput = z.infer<typeof focusInput>;
 export type IdeaInput = z.infer<typeof ideaInput>;

@@ -1,6 +1,7 @@
 // Every word a customer reads lives here. Screens hold no text of their own,
 // so tone is reviewed in one file.
 
+import { AUDIENCES, NEXT_ACTIONS, VOICES } from "@/core/vocabulary";
 import { postWords } from "./post";
 
 const minutes = (seconds: number) => Math.max(1, Math.round(seconds / 60));
@@ -36,20 +37,26 @@ export const words = {
     leadWaiting: "About 30 seconds. Three quick taps while you wait help us sound like you.",
     titleDone: (name: string) => `Is this ${name}?`,
     leadDone: "Check what we understood. Tap anything that is wrong.",
-    reading: ["Reading what you gave us", "Looking at similar businesses", "Working out what you sell"],
+    reading: ["Reading what you gave us", "Working out what you sell", "Picking up how you talk"],
     questions: {
-      audience: { label: "Who do you mostly sell to?", options: ["Locals", "Visitors", "Other businesses", "Online shoppers"] },
-      nextAction: { label: "What should people do after a post?", options: ["Message us", "Book online", "Visit us", "Call us"] },
-      voice: { label: "How should you sound?", options: ["Warm", "Playful", "Polished", "Plain-spoken"] },
+      audience: { label: "Who do you mostly sell to?", options: AUDIENCES },
+      nextAction: { label: "What should people do after a post?", options: NEXT_ACTIONS },
+      voice: { label: "How should you sound?", options: VOICES },
     },
     found: "From what you gave us",
-    assumed: "Our guess from similar businesses",
+    assumed: "Our guess. Please check",
     change: "Change",
+    add: "Add",
     done: "Done",
-    nameLabel: "Business name",
-    nameExample: "The name your customers know you by",
-    offersLabel: "What you sell",
-    offersExample: "For example: wedding styling, floral arches, themed setups",
+    empty: "Not sure yet",
+    items: {
+      name: { label: "Business name", example: "The name your customers know you by" },
+      category: { label: "What you do", example: "For example: event decorator" },
+      offers: { label: "What you sell", example: "For example: wedding styling, floral arches, themed setups" },
+      place: { label: "Where", example: "For example: Western Sydney, or Australia-wide" },
+      difference: { label: "What sets you apart", example: "For example: we handle everything from design to pack-down" },
+      moments: { label: "When customers need you", example: "For example: weddings, baby showers, Diwali" },
+    },
     guessNotice: "Your website was hard to read, so parts of this are a guess from similar businesses. Fix anything that is wrong.",
     sentenceNotice: "We worked from your sentence and from similar businesses. Add your name and fix anything that is wrong.",
     action: "Yes, that is us",

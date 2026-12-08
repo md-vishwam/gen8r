@@ -50,6 +50,13 @@
       "when": 1796699233304,
       "tag": "0006_reel_renders",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796721121054,
+      "tag": "0007_business_profile",
+      "breakpoints": true
     }
   ]
 }

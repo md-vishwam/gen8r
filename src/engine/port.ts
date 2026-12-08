@@ -1,5 +1,5 @@
-import type { LookSpec, StoryboardFrame, UnderstoodItem } from "@/core/shapes";
-import type { PhotoVerdict, PieceKind, UnderstandingSource } from "@/core/vocabulary";
+import type { BusinessProfile, LookSpec, StoryboardFrame, UnderstoodItem } from "@/core/shapes";
+import type { AUDIENCES, NEXT_ACTIONS, PhotoVerdict, PieceKind, UnderstandingSource, VOICES } from "@/core/vocabulary";
 
 // The seam between the product and the engines. The fake engine and the real
 // carried engines implement this one interface, so swapping them changes no
@@ -16,6 +16,10 @@ export type BusinessUnderstanding = {
   understood: UnderstoodItem[];
   primaryColor: string;
   accentColor: string;
+  // Null from the fake engine, which reads nothing.
+  profile: BusinessProfile | null;
+  // Pre-picked answers to the three quick taps; the customer's own tap wins.
+  suggested: { audience: (typeof AUDIENCES)[number] | null; nextAction: (typeof NEXT_ACTIONS)[number] | null; voice: (typeof VOICES)[number] | null };
 };
 
 export type PhotoCheck = { verdict: PhotoVerdict; rejectReason: string | null };
