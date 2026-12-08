@@ -36,6 +36,17 @@ fi
 echo "==> Turning on Cloud Run, Cloud Build and Artifact Registry"
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com iam.googleapis.com
 
+# Newer organisations give Cloud Build no rights by default, so a deploy from
+# source fails until its account may build for Cloud Run.
+NUMBER=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
+BUILDER="serviceAccount:$NUMBER-compute@developer.gserviceaccount.com"
+if ! gcloud projects get-iam-policy "$PROJECT" --flatten=bindings --filter="bindings.role=roles/run.builder AND bindings.members=$BUILDER" --format='value(bindings.role)' | grep -q .; then
+  echo "==> Letting Cloud Build build for Cloud Run"
+  gcloud projects add-iam-policy-binding "$PROJECT" --member="$BUILDER" --role=roles/run.builder --condition=None --quiet >/dev/null
+  echo "    Waiting two minutes for that to take effect"
+  sleep 120
+fi
+
 echo "==> Two service accounts: one the job runs as (no rights), one the app uses (start this job only)"
 gcloud iam service-accounts describe "$RUNTIME_SA@$PROJECT.iam.gserviceaccount.com" >/dev/null 2>&1 ||
   gcloud iam service-accounts create "$RUNTIME_SA" --display-name="Reel worker (no permissions; uses short-lived links)"
