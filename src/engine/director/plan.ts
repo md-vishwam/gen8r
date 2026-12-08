@@ -31,11 +31,32 @@ export const planSchema = z.object({
 type Plan = z.infer<typeof planSchema>;
 type Message = z.infer<typeof message>;
 
-// Cut at a word boundary so the renderer never gets more than it can fit.
+// Cut so the renderer never gets more than it can fit: at the end of a
+// clause when one ends late enough, otherwise at a word.
 function fit(value: string, max: number): string {
   if (value.length <= max) return value;
   const cut = value.slice(0, max + 1);
+  const clause = Math.max(cut.lastIndexOf(", "), cut.lastIndexOf(". "), cut.lastIndexOf(": "));
+  if (clause > max / 2) return cut.slice(0, clause);
   return cut.slice(0, cut.lastIndexOf(" ") > 0 ? cut.lastIndexOf(" ") : max).replace(/[,;:\s-]+$/, "");
+}
+
+// Some models write a newline as the two characters backslash and n.
+function captionFrom(value: string): string {
+  return fit(value.replace(/\\n/g, "\n").trim(), 600);
+}
+
+// A plan missing a caption, its slides or its reel is sent to the next model
+// rather than shipped half-made.
+function complete(plan: Plan, withReel: boolean): Plan {
+  const missing = [
+    !plan.photoPost.caption && "photo post caption",
+    !plan.carousel.caption && "carousel caption",
+    plan.carousel.slides.filter((entry) => entry.line).length === 0 && "carousel slides",
+    withReel && (!plan.reel || plan.reel.frames.filter((entry) => entry.line).length < MIN_REEL_FRAMES || !plan.reel.caption) && "reel",
+  ].filter(Boolean);
+  if (missing.length > 0) throw new Error(`plan is missing: ${missing.join(", ")}`);
+  return plan;
 }
 
 function placementFor(notes: PhotoNotes | null): LookSpec["placement"] {
@@ -94,14 +115,14 @@ export function toDrafts(plan: Plan, brand: BrandBrief, photos: PhotoBrief[]): P
   const post = choose(plan.photoPost.photo);
   const cover = choose(plan.carousel.cover, photos.length > 1 ? [post] : []);
   const drafts: PieceDraft[] = [
-    { kind: "photo_post", caption: fit(plan.photoPost.caption, 600), photoIndex: post, looks: looksFor(plan.photoPost.message, brand, photos[post].notes), storyboard: null, videoTakesSeconds: null, takesSeconds: 0 },
+    { kind: "photo_post", caption: captionFrom(plan.photoPost.caption), photoIndex: post, looks: looksFor(plan.photoPost.message, brand, photos[post].notes), storyboard: null, videoTakesSeconds: null, takesSeconds: 0 },
   ];
   const slides = frames(plan.carousel.slides, photos, { min: 1, max: MOST_SLIDES }, photos.length > 1 ? [cover] : [], 0);
   const carouselLooks = looksFor(plan.carousel.message, brand, photos[cover].notes);
-  drafts.push({ kind: "carousel", caption: fit(plan.carousel.caption, 600), photoIndex: cover, looks: [carouselLooks[1], carouselLooks[0], carouselLooks[2]], storyboard: slides.length > 0 ? slides : null, videoTakesSeconds: null, takesSeconds: 0 });
+  drafts.push({ kind: "carousel", caption: captionFrom(plan.carousel.caption), photoIndex: cover, looks: [carouselLooks[1], carouselLooks[0], carouselLooks[2]], storyboard: slides.length > 0 ? slides : null, videoTakesSeconds: null, takesSeconds: 0 });
   if (plan.reel && photos.length >= MIN_REEL_PHOTOS) {
     const reel = frames(plan.reel.frames, photos, { min: MIN_REEL_FRAMES, max: REEL_FRAMES }, [], FRAME_SECONDS);
-    if (reel.length > 0) drafts.push({ kind: "reel", caption: fit(plan.reel.caption, 600), photoIndex: photos.findIndex((photo) => photo.id === reel[0].photoId), looks: [], storyboard: reel, videoTakesSeconds: REEL_VIDEO_SECONDS, takesSeconds: 0 });
+    if (reel.length > 0) drafts.push({ kind: "reel", caption: captionFrom(plan.reel.caption), photoIndex: photos.findIndex((photo) => photo.id === reel[0].photoId), looks: [], storyboard: reel, videoTakesSeconds: REEL_VIDEO_SECONDS, takesSeconds: 0 });
   }
   return drafts;
 }
@@ -111,7 +132,7 @@ async function direct(brand: BrandBrief, photos: PhotoBrief[], said: string[], t
   try {
     const withReel = photos.length >= MIN_REEL_PHOTOS;
     const prompt = buildPlanPrompt(brand, photos, said, thought, withReel);
-    const { value, usage } = await askJson(WRITERS, { system: SYSTEM, user: prompt, maxTokens: 6000, temperature: 0.7, effort: "low" }, (raw) => planSchema.parse(raw));
+    const { value, usage } = await askJson(WRITERS, { system: SYSTEM, user: prompt, maxTokens: 6000, temperature: 0.7, effort: "low" }, (raw) => complete(planSchema.parse(raw), withReel));
     console.log(`[director] planned a set for ${brand.name}: ${usage.model}, ${usage.promptTokens}+${usage.completionTokens} tokens, US$${usage.costUsd ?? "?"}`);
     return toDrafts(value, brand, photos);
   } catch (error) {

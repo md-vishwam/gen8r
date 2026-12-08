@@ -60,7 +60,9 @@ export async function askJson<Value>(models: readonly string[], request: Request
       const { text, usage } = await askOne(model, request);
       return { value: accept(parseObject(text)), usage };
     } catch (error) {
-      failures.push(`${model}: ${(error as Error).message}`);
+      const reason = `${model}: ${(error as Error).message.slice(0, 300)}`;
+      console.warn(`[ai] trying the next model after ${reason}`);
+      failures.push(reason);
     }
   }
   throw new Error(`No model gave a usable answer. ${failures.join(" | ")}`);

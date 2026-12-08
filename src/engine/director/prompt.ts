@@ -43,7 +43,9 @@ function photoBlock(photos: PhotoBrief[]): string {
     .join("\n");
 }
 
-const MESSAGE = `{ "label": "2 to 4 words naming the occasion or offer", "headline": "3 to 7 words", "emphasis": "one word copied from the headline", "subline": "6 to 12 words", "punch": "2 to 4 bold words", "cta": "4 to 8 words: the next step" }`;
+// Character limits are what the picture has room for, so they are given as
+// characters rather than words.
+const MESSAGE = `{ "label": "2 to 4 words naming the occasion or offer, at most 28 characters", "headline": "3 to 7 words, at most 50 characters", "emphasis": "one word copied from the headline", "subline": "one short sentence, at most 65 characters", "punch": "2 to 4 bold words, at most 28 characters", "cta": "the next step, at most 45 characters" }`;
 
 function shape(withReel: boolean): string {
   const reel = withReel
@@ -66,7 +68,7 @@ const RULES = `Rules:
 - The photo post and the carousel cover carry a headline, so put them on photos with room for words. A photo with no room for words goes in as a carousel slide or a reel frame, where a short line sits along the bottom.
 - The carousel has 2 to 4 slides after its cover, each a different photo from the cover, each line saying what that photo shows in the brand's voice.
 - The reel has exactly 4 frames that tell a short story in order, such as detail, then wider, then people, then the finished result.
-- Captions: 2 to 4 short sentences in the owner's voice, then the next step, then a new line with up to 5 hashtags that real customers would search. At most 2 emojis.
+- Every piece has its own caption: 2 to 4 short sentences in the owner's voice, then the next step, then a new line with up to 5 hashtags that real customers would search. At most 2 emojis.
 - Do not repeat what earlier posts said.`;
 
 export function buildPlanPrompt(brand: BrandBrief, photos: PhotoBrief[], said: string[], thought: string | null, withReel: boolean): string {
