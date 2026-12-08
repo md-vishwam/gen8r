@@ -1,4 +1,4 @@
-import { get, put } from "@vercel/blob";
+import { del, get, list, put } from "@vercel/blob";
 import type { FileStore } from "./keys";
 
 // Vercel's file store, used where the prototype is hosted on Vercel.
@@ -40,4 +40,9 @@ async function getFromStore(key: string): Promise<Buffer | null> {
   return null;
 }
 
-export const blobStore: FileStore = { put: putInStore, get: getFromStore };
+async function removeFolder(prefix: string): Promise<void> {
+  const { blobs } = await list({ prefix });
+  if (blobs.length > 0) await del(blobs.map((blob) => blob.url));
+}
+
+export const blobStore: FileStore = { put: putInStore, get: getFromStore, removeFolder };

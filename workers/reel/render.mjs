@@ -13,6 +13,9 @@ import { join } from "node:path";
 const ZOOM = 0.1;
 const CAPTION = { delay: 0.25, rise: 0.45, lift: 44 };
 const FETCH_WAIT_MS = 60_000;
+// Cloud Run shows ffmpeg every core on the host, not the ones it may use, and
+// x264 sizes its threads, and the frames they hold, to what it sees.
+const CPUS = Number(process.env.WORKER_CPUS) || 2;
 
 const isUrl = (where) => /^https?:\/\//.test(where);
 
@@ -117,9 +120,10 @@ export function buildArgs(spec, files, outPath) {
       "-hide_banner", "-loglevel", "error", "-y",
       ...inputs,
       "-f", "lavfi", "-t", total.toFixed(3), "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
+      "-filter_complex_threads", String(CPUS),
       "-filter_complex", chains.join(";"),
       "-map", "[video]", "-map", `${inputCount}:a`,
-      "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-maxrate", "6M", "-bufsize", "12M",
+      "-threads", String(CPUS + 1), "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-maxrate", "6M", "-bufsize", "12M",
       "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", String(fps),
       "-c:a", "aac", "-b:a", "64k", "-shortest", "-movflags", "+faststart",
       outPath,
@@ -133,7 +137,11 @@ function runFfmpeg(args) {
     let errors = "";
     child.stderr.on("data", (chunk) => (errors = (errors + chunk).slice(-2000)));
     child.on("error", reject);
-    child.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code}: ${errors.trim()}`))));
+    child.on("close", (code, signal) => {
+      if (code === 0) return resolve();
+      const why = signal === "SIGKILL" ? "ffmpeg was killed, usually for running out of memory" : `ffmpeg exited ${code ?? signal}`;
+      reject(new Error(`${why}: ${errors.trim()}`));
+    });
   });
 }
 

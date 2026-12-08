@@ -17,4 +17,5 @@ export function contentType(key: string): string {
 export type FileStore = {
   put(key: string, bytes: Buffer): Promise<void>;
   get(key: string): Promise<Buffer | null>;
+  removeFolder(prefix: string): Promise<void>;
 };

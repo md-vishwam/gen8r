@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { FileStore } from "./keys";
 
@@ -12,5 +12,8 @@ export const diskStore: FileStore = {
   },
   async get(key) {
     return readFile(join(ROOT, key)).catch(() => null);
+  },
+  async removeFolder(prefix) {
+    await rm(join(ROOT, prefix), { recursive: true, force: true });
   },
 };
