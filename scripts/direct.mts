@@ -23,16 +23,19 @@ mkdirSync(out, { recursive: true });
 const db = await getDb();
 const [brand] = await db.select().from(brands).where(eq(brands.id, brandId));
 if (!brand) throw new Error(`No brand ${brandId}`);
-const rows = await db.select().from(photos).where(and(eq(photos.brandId, brandId), eq(photos.verdict, "usable")));
+// Only the columns every version of the database has, so this runs before
+// the photo notes column exists; every photo is looked at fresh.
+const columns = { id: photos.id, storageKey: photos.storageKey, width: photos.width, height: photos.height };
+const rows = await db.select(columns).from(photos).where(and(eq(photos.brandId, brandId), eq(photos.verdict, "usable")));
 const bytes = new Map<string, Buffer>();
 const briefs: PhotoBrief[] = [];
 for (const row of rows) {
   const file = await getFile(row.storageKey);
   if (!file) continue;
   bytes.set(row.id, file);
-  const seen = row.notes ? null : (await seeForReal({ width: row.width, height: row.height, bytes: file })).value;
-  const notes = row.notes ?? seen?.notes ?? null;
-  console.log(`Photo ${briefs.length + 1}${seen?.verdict === "rejected" ? ` (would be rejected: ${seen.rejectReason})` : ""}: ${notes ? `${notes.description} | words fit: ${notes.textRoom} | ${notes.tags.join(", ")}` : "not seen"}`);
+  const seen = (await seeForReal({ width: row.width, height: row.height, bytes: file })).value;
+  const notes = seen.notes;
+  console.log(`Photo ${briefs.length + 1}${seen.verdict === "rejected" ? ` (would be rejected: ${seen.rejectReason})` : ""}: ${notes ? `${notes.description} | words fit: ${notes.textRoom} | ${notes.tags.join(", ")}` : "not seen"}`);
   briefs.push({ id: row.id, notes });
 }
 
