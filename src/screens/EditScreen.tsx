@@ -5,11 +5,12 @@ import { useState } from "react";
 import { api } from "@/client/api";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
-import type { Brand, Piece } from "@/core/contracts";
+import type { Brand, Photo, Piece } from "@/core/contracts";
 import { lookSvg } from "@/core/lookSvg";
 import type { LookSpec } from "@/core/shapes";
 import { Button, Choices, Field, LookPreview, Screen, Stack, Swatches, Text, TextArea, TextInput, toast } from "@/ui";
 import { PieceMedia } from "./PieceMedia";
+import { SlideLines } from "./SlideLines";
 import { useIds, useReturn, WhenLoaded } from "./shared";
 
 const INK = "#2A2420";
@@ -17,7 +18,7 @@ const NO_EMPHASIS = "";
 
 async function loadEditor(brandId: string, pieceId: string) {
   const [brand, piece, photos] = await Promise.all([api.brand(brandId), api.piece(pieceId), api.photos(brandId)]);
-  return { brand, piece, photoUrl: photos.find((photo) => photo.id === piece.photoId)?.url ?? null };
+  return { brand, piece, photos, photoUrl: photos.find((photo) => photo.id === piece.photoId)?.url ?? null };
 }
 
 function emphasisOptions(headline: string) {
@@ -25,19 +26,21 @@ function emphasisOptions(headline: string) {
   return [{ value: NO_EMPHASIS, label: words.edit.none }, ...unique.map((word) => ({ value: word, label: word }))];
 }
 
-function Editor({ brand, piece, photoUrl }: { brand: Brand; piece: Piece; photoUrl: string | null }) {
+function Editor({ brand, piece, photos, photoUrl }: { brand: Brand; piece: Piece; photos: Photo[]; photoUrl: string | null }) {
   const router = useRouter();
-  const back = useReturn(brand.id);
+  const back = useReturn(brand.id, piece.id);
   const picked = piece.looks.find((look) => look.id === piece.pickedLookId) ?? null;
   const [spec, setSpec] = useState<LookSpec | null>(picked?.spec ?? null);
   const [caption, setCaption] = useState(piece.caption);
+  const [lines, setLines] = useState((piece.storyboard ?? []).map((frame) => frame.line));
   const [busy, setBusy] = useState(false);
   const copy = words.edit;
   const change = (patch: Partial<LookSpec>) => setSpec((current) => (current ? { ...current, ...patch } : current));
 
   async function save() {
     setBusy(true);
-    await api.editPiece(piece.id, { caption, spec: spec ?? undefined });
+    const changedLines = lines.some((line, index) => line !== piece.storyboard?.[index]?.line);
+    await api.editPiece(piece.id, { caption, spec: spec ?? undefined, lines: changedLines ? lines.map((line, index) => line.trim() || (piece.storyboard?.[index]?.line ?? line)) : undefined });
     toast.success(copy.saved);
     router.push(back.href);
   }
@@ -85,6 +88,7 @@ function Editor({ brand, piece, photoUrl }: { brand: Brand; piece: Piece; photoU
             </Field>
           </Stack>
         )}
+        <SlideLines piece={piece} photos={photos} cover={spec} lines={lines} onChange={setLines} />
         <Field label={copy.caption} example={copy.captionExample} htmlFor="caption">
           <TextArea id="caption" maxLength={600} value={caption} onChange={(event) => setCaption(event.target.value)} />
         </Field>

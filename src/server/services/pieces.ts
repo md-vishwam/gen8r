@@ -211,8 +211,10 @@ export async function editPiece(pieceId: string, input: EditPieceInput): Promise
     const [look] = await db.select().from(looks).where(and(eq(looks.pieceId, pieceId), eq(looks.isPicked, true)));
     if (look) await db.update(looks).set({ spec: { ...look.spec, ...input.spec }, updatedAt: new Date() }).where(eq(looks.id, look.id));
   }
-  await touch(db, pieceId, input.caption === undefined ? {} : { caption: input.caption });
-  await logStep(db, piece.brandId, "piece_edited", { words: Boolean(input.spec), caption: input.caption !== undefined });
+  const lines = input.lines;
+  const storyboard = lines && piece.storyboard ? piece.storyboard.map((frame, index) => ({ ...frame, line: lines[index] ?? frame.line })) : undefined;
+  await touch(db, pieceId, { ...(input.caption === undefined ? {} : { caption: input.caption }), ...(storyboard ? { storyboard } : {}) });
+  await logStep(db, piece.brandId, "piece_edited", { words: Boolean(input.spec), caption: input.caption !== undefined, lines: Boolean(storyboard) });
   return getPiece(pieceId);
 }
 

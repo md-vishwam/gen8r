@@ -6,7 +6,7 @@ import type { PhotoRecord } from "@/core/contracts";
 import { getDb } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { newId } from "@/core/ids";
-import { photos } from "@/core/schema";
+import { photos, pieces } from "@/core/schema";
 import { engine } from "@/engine";
 import { waitSeconds } from "@/engine/pace";
 import { logStep } from "../steps";
@@ -16,6 +16,9 @@ import { loadBrand } from "./brands";
 type PhotoRow = typeof photos.$inferSelect;
 
 export const MAX_FIRST_RUN_PHOTOS = 10;
+// After the first set, photos build up into a library the art director picks
+// from, so the cap is the library's, not the first set's.
+export const MAX_LIBRARY_PHOTOS = 50;
 const LONGEST_SIDE = 1620;
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const SAMPLE_NAME = /^[a-z-]+\.jpg$/;
@@ -40,7 +43,9 @@ export async function addPhoto(brandId: string, fileName: string, bytes: Buffer)
   const db = await getDb();
   await loadBrand(brandId);
   const existing = await listPhotos(brandId);
-  if (existing.length >= MAX_FIRST_RUN_PHOTOS) throw new AppError("too_many_photos", "Ten photos is the most for a first set");
+  const [made] = await db.select({ id: pieces.id }).from(pieces).where(eq(pieces.brandId, brandId)).limit(1);
+  const most = made ? MAX_LIBRARY_PHOTOS : MAX_FIRST_RUN_PHOTOS;
+  if (existing.length >= most) throw new AppError("too_many_photos", `${most} photos is the most for now`);
   if (bytes.length > MAX_UPLOAD_BYTES) throw new AppError("too_large", "That photo is too large to send");
 
   const normalised = await sharp(bytes)

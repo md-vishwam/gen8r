@@ -8,7 +8,7 @@ import { words } from "@/copy/words";
 import type { Brand, Piece } from "@/core/contracts";
 import { AskLink, Button, Notice, PieceCard, Row, Screen, Spinner, Stack, Surface, Text } from "@/ui";
 import { PieceMedia, pieceStatus } from "./PieceMedia";
-import { useIds, WhenLoaded } from "./shared";
+import { pieceAnchor, useIds, useJumpToPost, WhenLoaded } from "./shared";
 
 // The mock makes a second lot of posts for a paying brand so home has
 // something waiting. The real engine decides when to make more.
@@ -23,6 +23,7 @@ async function loadHome(brandId: string): Promise<{ brand: Brand; pieces: Piece[
 export function HomeScreen() {
   const { brandId } = useIds();
   const state = useLoaded(() => loadHome(brandId), { pollMs: 1000, until: (loaded) => !loaded.brand.isMaking && loaded.pieces.every((piece) => piece.isReady) });
+  useJumpToPost(state.value !== null);
   const copy = words.home;
 
   return (
@@ -120,7 +121,7 @@ function PieceList({ title, empty, pieces, onApprove }: { title: string; empty: 
                 </Text>
               </Surface>
             )}
-            <PieceCard kind={words.kinds[piece.kind]} status={status?.label ?? time} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption}>
+            <PieceCard id={pieceAnchor(piece.id)} kind={words.kinds[piece.kind]} status={status?.label ?? time} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption}>
               {piece.isReady && (
                 <Row wrap>
                   {piece.kind !== "reel" && (

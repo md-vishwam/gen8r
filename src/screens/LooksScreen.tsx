@@ -6,12 +6,13 @@ import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import { Button, Grid, PickTile, PieceImage, Screen, Stack, Text } from "@/ui";
+import { PieceMedia } from "./PieceMedia";
 import { useIds, useReturn, WhenLoaded } from "./shared";
 
 export function LooksScreen() {
   const router = useRouter();
   const { brandId, pieceId } = useIds();
-  const back = useReturn(brandId);
+  const back = useReturn(brandId, pieceId);
   const state = useLoaded(() => api.piece(pieceId));
   const copy = words.looks;
 
@@ -54,6 +55,12 @@ export function LooksScreen() {
               );
             })}
           </Grid>
+          {piece.kind === "carousel" && (
+            <Stack gap="sm" className="mt-8">
+              <Text tone="muted">{copy.followNote}</Text>
+              <PieceMedia piece={piece} />
+            </Stack>
+          )}
         </Screen>
       )}
     </WhenLoaded>

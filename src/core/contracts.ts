@@ -46,9 +46,11 @@ const lookSpecFields = z.object({
   accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
 });
 
+// "lines" are a carousel's slide lines or a reel's frame lines, in order.
 export const editPieceInput = z.object({
   caption: z.string().trim().max(600).optional(),
   spec: lookSpecFields.partial().optional(),
+  lines: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
 });
 
 // A Turnstile token is at most 2048 characters, by Cloudflare's own limit.
