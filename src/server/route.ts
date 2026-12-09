@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import type { z } from "zod";
@@ -21,9 +22,10 @@ type HandlerArgs<Input> = {
   requester: string;
 };
 
-// "public": anyone. "dev": only where the dev tools are on. A function names
-// the brand the request touches, and only that brand's people get through.
-type Access = "public" | "dev" | ((params: Params) => string | Promise<string>);
+// "public": anyone. "dev": only where the dev tools are on. "job": only the
+// host's scheduler, which sends the job secret. A function names the brand the
+// request touches, and only that brand's people get through.
+type Access = "public" | "dev" | "job" | ((params: Params) => string | Promise<string>);
 
 type RouteOptions<Input> = {
   access: Access;
@@ -74,6 +76,15 @@ function requesterOf(request: Request): string {
   return request.headers.get("x-real-ip") ?? forwarded ?? "unknown";
 }
 
+// The scheduler sends "Bearer <CRON_SECRET>". With no secret set, jobs are off.
+function fromScheduler(request: Request): boolean {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return false;
+  const sent = Buffer.from(request.headers.get("authorization") ?? "");
+  const expected = Buffer.from(`Bearer ${secret}`);
+  return sent.length === expected.length && timingSafeEqual(sent, expected);
+}
+
 export function defineRoute<Input = undefined>(options: RouteOptions<Input>) {
   return async (request: Request, context: RouteContext): Promise<Response> => {
     try {
@@ -81,6 +92,7 @@ export function defineRoute<Input = undefined>(options: RouteOptions<Input>) {
       if (!fromThisSite(request)) throw new AppError("forbidden", "Requests must come from this site");
       const params = flatten((await context.params) ?? {});
       if (options.access === "dev" && !devToolsOn()) throw new AppError("not_found", "Not found");
+      if (options.access === "job" && !fromScheduler(request)) throw new AppError("not_found", "Not found");
       const session = await currentSession();
       if (typeof options.access === "function") await requireBrand(session, await options.access(params));
       const input = options.input ? await readInput(request, options.input) : (undefined as Input);

@@ -7,6 +7,7 @@ import { words } from "@/copy/words";
 import type { Piece } from "@/core/contracts";
 import { Button, PieceCard, Row, Stack, Surface, Text } from "@/ui";
 import { PieceMedia, pieceStatus } from "./PieceMedia";
+import { PostTime } from "./PostTime";
 import { pieceAnchor } from "./shared";
 
 export type Stage = "ready" | "coming" | "posted";
@@ -20,9 +21,19 @@ export function stageOf(piece: Piece): Stage | null {
   return "posted";
 }
 
-// The latest lot of posts leads, in the order it was made.
+const goesOut = (piece: Piece) => (piece.goesOutAt ? Date.parse(piece.goesOutAt) : Number.POSITIVE_INFINITY);
+
+// The latest lot of posts leads. Within a lot, the next to go out comes first.
 export function newestFirst(pieces: Piece[]): Piece[] {
-  return [...pieces].sort((a, b) => b.runNumber - a.runNumber);
+  return [...pieces].sort((a, b) => b.runNumber - a.runNumber || goesOut(a) - goesOut(b));
+}
+
+// What a post's card says about it on home.
+function statusOf(piece: Piece, confirmedAt: string | undefined): ReturnType<typeof pieceStatus> {
+  const copy = words.home;
+  if (piece.status === "published") return { label: copy.postedOn(confirmedAt ?? piece.updatedAt), tone: "positive" };
+  if (piece.status === "approved" && piece.goesOutAt) return { label: Date.parse(piece.goesOutAt) <= Date.now() ? copy.dueNow : copy.goesOut(piece.goesOutAt), tone: "positive" };
+  return pieceStatus(piece);
 }
 
 type Group = { runNumber: number; thought: string | null; pieces: Piece[] };
@@ -37,12 +48,12 @@ function bySet(pieces: Piece[]): Group[] {
   return groups;
 }
 
-type Actions = { onApprove: (pieceId: string) => void; onReject: (piece: Piece) => void };
+type Actions = { onApprove: (pieceId: string) => void; onReject: (piece: Piece) => void; onChanged: (piece: Piece) => void };
 type SectionProps = Actions & { stage: Stage; empty: string; pieces: Piece[]; top?: ReactNode };
 
 // One stage of home, with its posts grouped under the idea, or the photos,
 // each set came from.
-export function PieceSection({ stage, empty, pieces, top, onApprove, onReject }: SectionProps) {
+export function PieceSection({ stage, empty, pieces, top, ...actions }: SectionProps) {
   const copy = words.home;
   return (
     <Stack gap="md">
@@ -61,7 +72,7 @@ export function PieceSection({ stage, empty, pieces, top, onApprove, onReject }:
             )}
           </Surface>
           {group.pieces.map((piece) => (
-            <HomeCard key={piece.id} piece={piece} stage={stage} onApprove={onApprove} onReject={onReject} />
+            <HomeCard key={piece.id} piece={piece} stage={stage} {...actions} />
           ))}
         </Stack>
       ))}
@@ -69,10 +80,10 @@ export function PieceSection({ stage, empty, pieces, top, onApprove, onReject }:
   );
 }
 
-function HomeCard({ piece, stage, onApprove, onReject }: Actions & { piece: Piece; stage: Stage }) {
+function HomeCard({ piece, stage, onApprove, onReject, onChanged }: Actions & { piece: Piece; stage: Stage }) {
   const copy = words.home;
   const confirmed = piece.deliveries.filter((delivery) => delivery.status === "confirmed").at(-1);
-  const status = piece.status === "published" ? { label: copy.postedOn(confirmed?.createdAt ?? piece.updatedAt), tone: "positive" as const } : pieceStatus(piece);
+  const status = statusOf(piece, confirmed?.createdAt);
   return (
     <PieceCard id={pieceAnchor(piece.id)} kind={words.kinds[piece.kind]} status={status?.label} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption}>
       {piece.isReady && stage !== "posted" && (
@@ -97,6 +108,7 @@ function HomeCard({ piece, stage, onApprove, onReject }: Actions & { piece: Piec
           )}
         </Row>
       )}
+      {piece.status === "approved" && piece.isReady && <PostTime piece={piece} onSaved={onChanged} />}
       {stage !== "posted" && (
         <Button size="sm" variant="link" className="justify-start self-start px-0 text-muted-foreground" onClick={() => onReject(piece)}>
           {copy.reject}

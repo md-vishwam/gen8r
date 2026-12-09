@@ -16,6 +16,7 @@ import { alreadySaid, briefFor, photoBriefs } from "./brief";
 import { listPhotos } from "./photos";
 import { settleDeliveries } from "./publishing";
 import { settleReel, videoView } from "./reels";
+import { giveTimes, rememberTimeZone } from "./times";
 
 type BrandRow = typeof brands.$inferSelect;
 type PieceRow = typeof pieces.$inferSelect;
@@ -222,13 +223,28 @@ export async function editPiece(pieceId: string, input: EditPieceInput): Promise
   return getPiece(pieceId);
 }
 
-export async function approvePieces(brandId: string, pieceId?: string): Promise<PieceRecord[]> {
+export async function approvePieces(brandId: string, pieceId?: string, timeZone?: string): Promise<PieceRecord[]> {
   const db = await getDb();
   const scope = pieceId ? and(eq(pieces.brandId, brandId), eq(pieces.id, pieceId)) : eq(pieces.brandId, brandId);
   await db.update(pieces).set({ status: "approved", updatedAt: new Date() }).where(and(scope, eq(pieces.status, "draft")));
+  await rememberTimeZone(db, brandId, timeZone);
+  await giveTimes(db, brandId);
   const all = await listPieces(brandId);
   if (all.every((piece) => piece.status !== "draft")) await logStep(db, brandId, "all_approved", { pieces: all.length });
   return all;
+}
+
+// Moves an approved post's time. The owner sees at least a minute's notice.
+export async function setPostTime(pieceId: string, at: Date): Promise<PieceRecord> {
+  if (at.getTime() < Date.now() + 60_000) throw new AppError("too_soon", "Pick a time from a minute from now", "at");
+  const db = await getDb();
+  const [moved] = await db
+    .update(pieces)
+    .set({ goesOutAt: at, updatedAt: new Date() })
+    .where(and(eq(pieces.id, pieceId), eq(pieces.status, "approved")))
+    .returning({ id: pieces.id });
+  if (!moved) throw new AppError("already_posted", "Only an approved post that has not gone out can move");
+  return getPiece(pieceId);
 }
 
 // Takes a post out of the queue. Undo puts it back where it was. A post that

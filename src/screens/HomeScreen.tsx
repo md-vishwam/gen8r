@@ -157,6 +157,7 @@ function HomeBody({ brand, pieces, onChange }: HomeBodyProps) {
               pieces={inStage(stage)}
               onApprove={approve}
               onReject={reject}
+              onChanged={(changed) => onChange({ brand, pieces: pieces.map((piece) => (piece.id === changed.id ? changed : piece)) })}
               top={
                 stage === "ready" &&
                 canApproveAll && (
