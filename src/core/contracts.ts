@@ -1,7 +1,7 @@
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { brands, channels, deliveries, helpRequests, looks, photos, pieces, stepEvents } from "./schema";
-import { CHANNELS, FOCUSES, REVIEW_MODES, UNDERSTOOD_KEYS } from "./vocabulary";
+import { CHANNELS, FOCUSES, LETTERINGS, REVIEW_MODES, UNDERSTOOD_KEYS } from "./vocabulary";
 import { hashtagsFrom, MOST_HASHTAGS } from "./hashtags";
 
 // API inputs are picked from the table definitions, so a field is validated
@@ -69,6 +69,14 @@ export const confirmLinkInput = z.object({ token: z.string().min(20).max(100) })
 
 export const connectInput = z.object({ channel: z.enum(CHANNELS) });
 
+const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/, "A colour like #7304CD");
+export const brandKitInput = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  primaryColor: colour.optional(),
+  accentColor: colour.optional(),
+  lettering: z.enum(LETTERINGS).nullable().optional(),
+});
+
 export const publishInput = z.object({ channel: z.enum(CHANNELS) });
 
 export const focusInput = z.object({
@@ -92,12 +100,13 @@ export type AnswerInput = z.infer<typeof answerInput>;
 export type CorrectInput = z.infer<typeof correctInput>;
 export type FollowUpsInput = z.infer<typeof followUpsInput>;
 export type EditPieceInput = z.infer<typeof editPieceInput>;
+export type BrandKitInput = z.infer<typeof brandKitInput>;
 export type FocusInput = z.infer<typeof focusInput>;
 export type IdeaInput = z.infer<typeof ideaInput>;
 
 // Server shapes: the stored row plus what the server works out on read.
 // isMaking is only worked out when a brand is read on its own.
-export type BrandRecord = typeof brands.$inferSelect & { isLearned: boolean; isMaking?: boolean };
+export type BrandRecord = typeof brands.$inferSelect & { isLearned: boolean; isMaking?: boolean; logoUrl: string | null };
 export type PhotoRecord = typeof photos.$inferSelect & { url: string };
 export type LookRecord = typeof looks.$inferSelect & { imageUrl: string };
 export type ChannelRecord = typeof channels.$inferSelect;

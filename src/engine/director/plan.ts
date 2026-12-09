@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { hashtagsFrom, splitHashtags } from "@/core/hashtags";
+import { letteringOf } from "@/core/lettering";
 import { placementForRoom } from "@/core/lookSvg";
 import { REEL_FRAME_SECONDS } from "@/core/storyboard";
 import type { LookSpec, PhotoNotes, StoryboardFrame } from "@/core/shapes";
@@ -22,7 +23,6 @@ const LEAST_TAGS = 3;
 const MOST_PLANNED_TAGS = 5;
 // What the pretend countdown shows until a real render reports in.
 const REEL_VIDEO_SECONDS = 60;
-const SERIF = /serif|playfair|lora|merriweather|cormorant|baskerville|garamond|georgia|times|bodoni|didot|fraunces|crimson/i;
 
 const text = (max: number) => z.string().trim().max(max * 2).catch("");
 const message = z.object({ label: text(40), headline: text(60), emphasis: text(30), subline: text(70), punch: text(40), cta: text(70) });
@@ -83,7 +83,7 @@ function looksFor(said: Message, brand: BrandBrief, notes: PhotoNotes | null): L
   const emphasis = headline.toLowerCase().includes(said.emphasis.toLowerCase()) ? fit(said.emphasis, 30) : "";
   const label = fit(said.label.toUpperCase(), 40);
   const placement = placementForRoom(notes?.textRoom, "top");
-  const brandFont = SERIF.test(brand.profile?.fonts.headline ?? "") ? "serif" : "sans";
+  const brandFont = letteringOf(brand.lettering, brand.profile?.fonts.headline);
   const punch = fit(said.punch, 40) || headline;
   const base = { label, headline, emphasis, subline: fit(said.subline, 70), placement, accentColor: brand.accentColor };
   return [

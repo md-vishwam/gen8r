@@ -68,7 +68,7 @@ function lookFor(treatment: Treatment, category: CategoryEntry, brand: BrandBrie
     emphasis: words.emphasis,
     subline: words.subline,
     placement: treatment === "grounded" ? "bottom" : "top",
-    font: treatment === "brand" ? "sans" : "serif",
+    font: treatment === "brand" ? (brand.lettering ?? "sans") : "serif",
     accentColor: treatment === "brand" ? brand.primaryColor : brand.accentColor,
   };
 }

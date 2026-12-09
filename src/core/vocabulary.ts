@@ -21,6 +21,10 @@ export type Treatment = (typeof TREATMENTS)[number];
 export const CHANNELS = ["instagram", "facebook", "linkedin", "tiktok", "youtube", "pinterest", "google_business", "whatsapp", "reddit"] as const;
 export type Channel = (typeof CHANNELS)[number];
 
+// The two letterings the renderer carries: Classic (serif) and Modern (sans).
+export const LETTERINGS = ["serif", "sans"] as const;
+export type Lettering = (typeof LETTERINGS)[number];
+
 export const DELIVERY_STATUSES = ["accepted", "confirmed", "rejected", "downloaded"] as const;
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
 

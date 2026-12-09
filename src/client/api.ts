@@ -1,6 +1,7 @@
 import type {
   AnswerInput,
   Brand,
+  BrandKitInput,
   ChannelLink,
   CorrectInput,
   EditPieceInput,
@@ -101,6 +102,12 @@ export const api = {
   connect: (brandId: string, channel: Channel) => send<ChannelLink[]>("POST", `/brands/${brandId}/channels`, { channel }),
   disconnect: (brandId: string, channel: Channel) => send<ChannelLink[]>("DELETE", `/brands/${brandId}/channels`, { channel }),
   platforms: (brandId: string) => call<Platform[]>(`/brands/${brandId}/platforms`),
+  updateBrandKit: (brandId: string, input: BrandKitInput) => send<Brand>("PATCH", `/brands/${brandId}/kit`, input),
+  uploadLogo: (brandId: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return sendForm<Brand>(`/brands/${brandId}/logo`, form);
+  },
   publish: (pieceId: string, channel: Channel) => send<Piece>("POST", `/pieces/${pieceId}/publish`, { channel }),
   download: (pieceId: string) => send<Piece>("POST", `/pieces/${pieceId}/download`),
   subscribe: (brandId: string) => send<Brand>("POST", `/brands/${brandId}/subscribe`),
