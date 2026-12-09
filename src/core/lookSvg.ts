@@ -146,12 +146,12 @@ export function placementForRoom(room: PhotoNotes["textRoom"] | undefined, other
 }
 
 // A carousel's inner slides wear the cover's look, so the swipe reads as one
-// piece: the cover's type, colour and label, with the slide's own line as its
-// headline, placed where that slide's photo has room. A grounded look keeps
-// its words at the bottom on every slide.
+// piece: the cover's type and colour, with the slide's own line as its
+// headline, placed where that slide's photo has room. The small label stays on
+// the cover. A grounded look keeps its words at the bottom on every slide.
 export function slideLook(cover: LookSpec, line: string, room: PhotoNotes["textRoom"] | undefined): LookSpec {
   const placement = cover.treatment === "grounded" ? "bottom" : placementForRoom(room, cover.placement);
-  return { ...cover, headline: line, emphasis: "", subline: "", placement };
+  return { ...cover, label: "", headline: line, emphasis: "", subline: "", placement };
 }
 
 export function lookSvg(spec: LookSpec, options: { withMark: boolean }): string {
