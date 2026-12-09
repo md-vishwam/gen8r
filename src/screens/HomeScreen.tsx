@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/client/api";
 import { paths } from "@/client/paths";
@@ -105,6 +106,14 @@ function HomeBody({ brand, pieces, onChange }: HomeBodyProps) {
   return (
     <Screen
       home
+      menu={
+        <Link href={paths.settings(brandId)} className="-mr-2 flex h-11 items-center gap-1.5 px-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          <Settings className="size-5" />
+          <Text role="label" as="span">
+            {words.settings.open}
+          </Text>
+        </Link>
+      }
       title={copy.title}
       lead={copy.lead}
       action={

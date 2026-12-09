@@ -13,12 +13,14 @@ type ScreenProps = {
   home?: boolean;
   lead?: string;
   back?: { href: string; label: string };
+  // A way out to the rest of the app, at the top right.
+  menu?: ReactNode;
   action?: ReactNode;
   next?: string;
   children?: ReactNode;
 };
 
-export function Screen({ context, progress, title, home = false, lead, back, action, next, children }: ScreenProps) {
+export function Screen({ context, progress, title, home = false, lead, back, menu, action, next, children }: ScreenProps) {
   const hasFooter = Boolean(action || next);
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
@@ -41,6 +43,7 @@ export function Screen({ context, progress, title, home = false, lead, back, act
               {context}
             </Text>
           )}
+          {menu}
         </div>
         {progress !== undefined && (
           <div className="h-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>

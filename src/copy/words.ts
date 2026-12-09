@@ -2,6 +2,7 @@
 // so tone is reviewed in one file.
 
 import { homeWords } from "./home";
+import { settingsWords } from "./settings";
 import { followUpWords, learnWords } from "./learn";
 import { postWords } from "./post";
 
@@ -191,7 +192,17 @@ export const words = {
   connect: {
     title: "Where should it go?",
     lead: "Connect one account and we post for you. Or download the post and share it yourself.",
-    channels: { instagram: "Instagram", facebook: "Facebook" },
+    channels: {
+      instagram: "Instagram",
+      facebook: "Facebook",
+      linkedin: "LinkedIn",
+      tiktok: "TikTok",
+      youtube: "YouTube Shorts",
+      pinterest: "Pinterest",
+      google_business: "Google Business Profile",
+      whatsapp: "WhatsApp",
+      reddit: "Reddit",
+    },
     connect: (channel: string) => `Connect ${channel}`,
     connected: (handle: string) => `Connected as ${handle}`,
     privacy: "Connecting opens the platform's own sign-in. We never see your password.",
@@ -238,6 +249,7 @@ export const words = {
     next: "Paying happens on Stripe's own page. We never see your card.",
   },
   home: homeWords,
+  settings: settingsWords,
   help: {
     title: "Need a hand?",
     lead: "Tell us where you are stuck. A person replies, usually the same day.",

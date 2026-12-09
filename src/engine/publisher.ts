@@ -20,6 +20,9 @@ export class NotPosted extends Error {}
 
 export interface Publisher {
   readonly postsVideo: boolean;
+  // The platforms an account can be linked on, and those a post can go to.
+  readonly connects: readonly Channel[];
+  readonly postsTo: readonly Channel[];
   link(channel: Channel, brandName: string): Promise<Link>;
   // Never retried: the provider cannot tell a repeat from a new post.
   publish(input: { channel: Channel; profileKey: string | null; caption: string; pictures: Picture[] }): Promise<{ postKey: string }>;

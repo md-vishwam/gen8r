@@ -1,3 +1,4 @@
+import { CHANNELS } from "@/core/vocabulary";
 import type { Publisher } from "../publisher";
 import { getScenario, readyAt } from "./scenario";
 
@@ -7,6 +8,8 @@ const SETTLES_SECONDS = 100;
 
 export const mockPublisher: Publisher = {
   postsVideo: true,
+  connects: CHANNELS,
+  postsTo: ["instagram", "facebook"],
   async link(_channel, brandName) {
     return { profileKey: null, handle: `@${brandName.toLowerCase().replace(/[^a-z0-9]+/g, "")}` };
   },
