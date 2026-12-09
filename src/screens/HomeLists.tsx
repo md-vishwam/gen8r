@@ -36,17 +36,14 @@ function bySet(pieces: Piece[]): Group[] {
   return groups;
 }
 
-type SectionProps = { stage: Stage; title: string; empty: string; pieces: Piece[]; top?: ReactNode; onApprove?: (pieceId: string) => void };
+type SectionProps = { stage: Stage; empty: string; pieces: Piece[]; top?: ReactNode; onApprove?: (pieceId: string) => void };
 
-// One part of home, with its posts grouped under the idea, or the photos,
+// One stage of home, with its posts grouped under the idea, or the photos,
 // each set came from.
-export function PieceSection({ stage, title, empty, pieces, top, onApprove }: SectionProps) {
+export function PieceSection({ stage, empty, pieces, top, onApprove }: SectionProps) {
   const copy = words.home;
   return (
     <Stack gap="md">
-      <Text role="heading" as="h2">
-        {title}
-      </Text>
       {top}
       {pieces.length === 0 && empty && <Text tone="muted">{empty}</Text>}
       {bySet(pieces).map((group) => (
