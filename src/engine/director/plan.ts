@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { hashtagsFrom, splitHashtags } from "@/core/hashtags";
 import { placementForRoom } from "@/core/lookSvg";
+import { REEL_FRAME_SECONDS } from "@/core/storyboard";
 import type { LookSpec, PhotoNotes, StoryboardFrame } from "@/core/shapes";
 import { WRITERS } from "../ai/models";
 import { askJson } from "../ai/openrouter";
@@ -16,7 +17,7 @@ const MIN_REEL_PHOTOS = 4;
 const REEL_FRAMES = 4;
 const MIN_REEL_FRAMES = 3;
 const MOST_SLIDES = 4;
-const FRAME_SECONDS = 3;
+const FRAME_SECONDS = REEL_FRAME_SECONDS;
 const LEAST_TAGS = 3;
 const MOST_PLANNED_TAGS = 5;
 // What the pretend countdown shows until a real render reports in.

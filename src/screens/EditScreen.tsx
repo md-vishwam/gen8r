@@ -13,7 +13,7 @@ import { lookSvg } from "@/core/lookSvg";
 import type { LookSpec } from "@/core/shapes";
 import { Button, Choices, Field, LookPreview, Screen, Stack, Swatches, Text, TextArea, TextInput, toast } from "@/ui";
 import { PieceMedia } from "./PieceMedia";
-import { SlideLines } from "./SlideLines";
+import { type Frame, SlideLines } from "./SlideLines";
 import { useIds, useReturn, WhenLoaded } from "./shared";
 
 const INK = "#2A2420";
@@ -36,17 +36,18 @@ function Editor({ brand, piece, photos, photoUrl }: { brand: Brand; piece: Piece
   const [spec, setSpec] = useState<LookSpec | null>(picked?.spec ?? null);
   const [caption, setCaption] = useState(piece.caption);
   const [tagsText, setTagsText] = useState(piece.hashtags.map((tag) => `#${tag}`).join(" "));
-  const [lines, setLines] = useState((piece.storyboard ?? []).map((frame) => frame.line));
+  const [frames, setFrames] = useState<Frame[]>((piece.storyboard ?? []).map(({ photoId, line }) => ({ photoId, line })));
   const [busy, setBusy] = useState(false);
   const copy = words.edit;
   const change = (patch: Partial<LookSpec>) => setSpec((current) => (current ? { ...current, ...patch } : current));
 
   async function save() {
     setBusy(true);
-    const changedLines = lines.some((line, index) => line !== piece.storyboard?.[index]?.line);
+    const was = (piece.storyboard ?? []).map(({ photoId, line }) => ({ photoId, line }));
+    const changedFrames = JSON.stringify(frames.map((frame) => ({ ...frame, line: frame.line.trim() }))) !== JSON.stringify(was);
     const hashtags = hashtagsFrom(tagsText);
     const changedTags = hashtags.join(" ") !== piece.hashtags.join(" ");
-    await api.editPiece(piece.id, { caption, hashtags: changedTags ? hashtags : undefined, spec: spec ?? undefined, lines: changedLines ? lines.map((line, index) => line.trim() || (piece.storyboard?.[index]?.line ?? line)) : undefined });
+    await api.editPiece(piece.id, { caption, hashtags: changedTags ? hashtags : undefined, spec: spec ?? undefined, frames: changedFrames ? frames.map((frame) => ({ ...frame, line: frame.line.trim() })) : undefined });
     toast.success(copy.saved);
     router.push(back.href);
   }
@@ -58,7 +59,7 @@ function Editor({ brand, piece, photos, photoUrl }: { brand: Brand; piece: Piece
       back={{ href: back.href, label: back.label }}
       next={copy.next}
       action={
-        <Button size="touch" disabled={busy || (spec !== null && !spec.headline.trim())} onClick={save}>
+        <Button size="touch" disabled={busy || (spec !== null && !spec.headline.trim()) || frames.some((frame) => !frame.line.trim())} onClick={save}>
           {copy.action}
         </Button>
       }
@@ -99,7 +100,7 @@ function Editor({ brand, piece, photos, photoUrl }: { brand: Brand; piece: Piece
             </Field>
           </Stack>
         )}
-        <SlideLines piece={piece} photos={photos} cover={spec} lines={lines} onChange={setLines} />
+        <SlideLines piece={piece} photos={photos} cover={spec} frames={frames} onChange={setFrames} />
         <Field label={copy.caption} example={copy.captionExample} htmlFor="caption">
           <TextArea id="caption" maxLength={600} value={caption} onChange={(event) => setCaption(event.target.value)} />
         </Field>
