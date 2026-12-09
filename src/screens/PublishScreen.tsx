@@ -13,9 +13,11 @@ import { Button, Choices, Notice, Screen, Spinner, Stack, Text } from "@/ui";
 import { PieceMedia } from "./PieceMedia";
 import { TOTAL_STEPS, useIds, useReturn, WhenLoaded } from "./shared";
 
+// Only the accounts a post can go to yet are offered.
 async function loadPublish(brandId: string, pieceId: string) {
-  const [piece, channels] = await Promise.all([api.piece(pieceId), api.channels(brandId)]);
-  return { piece, channels };
+  const [piece, links, platforms] = await Promise.all([api.piece(pieceId), api.channels(brandId), api.platforms(brandId)]);
+  const postable = new Set(platforms.filter((platform) => platform.canPost).map((platform) => platform.channel));
+  return { piece, channels: links.filter((link) => postable.has(link.channel)) };
 }
 
 export function PublishScreen() {

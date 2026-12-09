@@ -6,13 +6,16 @@ import { api } from "@/client/api";
 import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
-import { CHANNELS, type Channel } from "@/core/vocabulary";
+import type { Channel } from "@/core/vocabulary";
 import { Button, Notice, Row, Screen, Spinner, Stack, Surface, Text } from "@/ui";
 import { TOTAL_STEPS, useIds, WhenLoaded } from "./shared";
 
+// The first post goes to a platform it can be posted to, so only those are
+// offered here. Every platform is in Settings.
 async function loadConnect(brandId: string) {
-  const [channels, pieces] = await Promise.all([api.channels(brandId), api.pieces(brandId, 1)]);
-  return { channels, first: pieces[0] ?? null };
+  const [channels, pieces, platforms] = await Promise.all([api.channels(brandId), api.pieces(brandId, 1), api.platforms(brandId)]);
+  const offered = platforms.filter((platform) => platform.canPost && platform.canConnect).map((platform) => platform.channel);
+  return { channels, first: pieces[0] ?? null, offered };
 }
 
 export function ConnectScreen() {
@@ -25,12 +28,12 @@ export function ConnectScreen() {
 
   return (
     <WhenLoaded state={state}>
-      {({ channels, first }) => {
+      {({ channels, first, offered }) => {
         const connected = channels.length > 0;
 
         async function connect(channel: Channel) {
           setConnecting(channel);
-          state.replace({ channels: await api.connect(brandId, channel), first });
+          state.replace({ channels: await api.connect(brandId, channel), first, offered });
           setConnecting(null);
         }
 
@@ -63,7 +66,7 @@ export function ConnectScreen() {
             }
           >
             <Stack gap="md">
-              {CHANNELS.map((channel) => {
+              {offered.map((channel) => {
                 const link = channels.find((item) => item.channel === channel);
                 const name = copy.channels[channel];
                 return (

@@ -1,10 +1,10 @@
 import { and, eq, gt, isNull, lt, notInArray, or } from "drizzle-orm";
-import type { ChannelRecord, PieceRecord } from "@/core/contracts";
+import type { ChannelRecord, PieceRecord, PlatformRecord } from "@/core/contracts";
 import { getDb, type Db } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { newId } from "@/core/ids";
 import { channels, deliveries, pieces } from "@/core/schema";
-import type { Channel } from "@/core/vocabulary";
+import { CHANNELS, type Channel } from "@/core/vocabulary";
 import { postWords } from "@/copy/post";
 import { publisher } from "@/engine";
 import { NotPosted, type Picture } from "@/engine/publisher";
@@ -27,16 +27,33 @@ export async function listChannels(brandId: string): Promise<ChannelRecord[]> {
   return db.select().from(channels).where(eq(channels.brandId, brandId));
 }
 
+// Every platform, with whether an account can be linked there and whether a
+// post can go there yet. The answer depends on the publisher in use.
+export function listPlatforms(): PlatformRecord[] {
+  const sender = publisher();
+  return CHANNELS.map((channel) => ({ channel, canConnect: sender.connects.includes(channel), canPost: sender.postsTo.includes(channel) }));
+}
+
 export async function connectChannel(brandId: string, channel: Channel): Promise<ChannelRecord[]> {
   const db = await getDb();
   const brand = await loadBrand(brandId);
   if (!brand.accountId) throw new AppError("account_required", "Keep your posts before connecting a channel");
+  if (!publisher().connects.includes(channel)) throw new AppError("forbidden", "Connecting this platform is not available yet");
   const existing = await listChannels(brandId);
   if (!existing.some((link) => link.channel === channel)) {
     const link = await publisher().link(channel, brand.name);
     await db.insert(channels).values({ id: newId("channel"), brandId, channel, handle: link.handle, providerProfileKey: link.profileKey });
     await logStep(db, brandId, "channel_connected", { channel });
   }
+  return listChannels(brandId);
+}
+
+// Forgets the link to a platform. The account itself is untouched, and posts
+// that went out stay where they are.
+export async function disconnectChannel(brandId: string, channel: Channel): Promise<ChannelRecord[]> {
+  const db = await getDb();
+  const removed = await db.delete(channels).where(and(eq(channels.brandId, brandId), eq(channels.channel, channel))).returning({ id: channels.id });
+  if (removed.length > 0) await logStep(db, brandId, "channel_disconnected", { channel });
   return listChannels(brandId);
 }
 
@@ -119,6 +136,7 @@ export async function sendPiece(
   if (!link) throw new AppError("channel_not_connected", "Connect this channel first");
   if (!piece.isReady) throw new AppError("not_ready", "This piece is still being made");
   const sender = publisher();
+  if (!sender.postsTo.includes(channel)) throw new AppError("forbidden", "Posting to this platform is not available yet");
   if (piece.kind === "reel" && !sender.postsVideo) throw new AppError("not_ready", "Reels can be downloaded for now");
   const pictures = await picturesFor(piece);
 

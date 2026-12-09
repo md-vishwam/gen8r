@@ -22,7 +22,7 @@ export async function postDue(now = new Date()): Promise<Round> {
     .limit(25);
   const round: Round = { posted: 0, failed: 0, waiting: 0 };
   for (const piece of due) {
-    const [link] = await listChannels(piece.brandId);
+    const link = (await listChannels(piece.brandId)).find((candidate) => publisher().postsTo.includes(candidate.channel));
     if (!link || (piece.kind === "reel" && !publisher().postsVideo)) {
       round.waiting += 1;
       continue;

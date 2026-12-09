@@ -54,6 +54,8 @@ function outcomeOf(entry: PlatformEntry, post: PostBody): Outcome {
 
 export const postproxyPublisher: Publisher = {
   postsVideo: false,
+  connects: ["instagram", "facebook", "linkedin", "tiktok", "youtube", "pinterest", "google_business"],
+  postsTo: ["instagram"],
 
   async link(channel) {
     const profileKey = allowedFor(channel);
