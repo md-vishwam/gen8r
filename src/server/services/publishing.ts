@@ -113,7 +113,7 @@ export async function publishPiece(
   const [claimed] = await db
     .update(pieces)
     .set({ status: "publishing", updatedAt: new Date() })
-    .where(and(eq(pieces.id, pieceId), notInArray(pieces.status, ["publishing", "published"])))
+    .where(and(eq(pieces.id, pieceId), notInArray(pieces.status, ["publishing", "published", "rejected"])))
     .returning({ id: pieces.id });
   if (!claimed) return load(pieceId);
 

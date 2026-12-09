@@ -231,6 +231,17 @@ export async function approvePieces(brandId: string, pieceId?: string): Promise<
   return all;
 }
 
+// Takes a post out of the queue. Undo puts it back where it was. A post that
+// has gone out stays where it is.
+export async function rejectPiece(brandId: string, pieceId: string, restoreTo?: "draft" | "approved"): Promise<PieceRecord[]> {
+  const db = await getDb();
+  const mine = and(eq(pieces.brandId, brandId), eq(pieces.id, pieceId));
+  const now = new Date();
+  if (restoreTo) await db.update(pieces).set({ status: restoreTo, updatedAt: now }).where(and(mine, eq(pieces.status, "rejected")));
+  else await db.update(pieces).set({ status: "rejected", updatedAt: now }).where(and(mine, inArray(pieces.status, ["draft", "approved", "publish_failed"])));
+  return listPieces(brandId);
+}
+
 export async function removeMark(db: Db, brandId: string): Promise<void> {
   await db.update(pieces).set({ hasGen8rMark: false, updatedAt: new Date() }).where(eq(pieces.brandId, brandId));
 }

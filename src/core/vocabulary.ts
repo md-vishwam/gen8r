@@ -9,6 +9,7 @@ export const PIECE_STATUSES = [
   "publishing",
   "published",
   "publish_failed",
+  "rejected",
 ] as const;
 export type PieceStatus = (typeof PIECE_STATUSES)[number];
 
