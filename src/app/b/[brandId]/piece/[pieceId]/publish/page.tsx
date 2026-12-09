@@ -1,5 +1,10 @@
+import { Suspense } from "react";
 import { PublishScreen } from "@/screens/PublishScreen";
 
 export default function Page() {
-  return <PublishScreen />;
+  return (
+    <Suspense fallback={null}>
+      <PublishScreen />
+    </Suspense>
+  );
 }

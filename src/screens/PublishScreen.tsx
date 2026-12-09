@@ -10,7 +10,7 @@ import { words } from "@/copy/words";
 import type { Channel } from "@/core/vocabulary";
 import { Button, Choices, Notice, Screen, Spinner, Stack, Text } from "@/ui";
 import { PieceMedia } from "./PieceMedia";
-import { TOTAL_STEPS, useIds, WhenLoaded } from "./shared";
+import { TOTAL_STEPS, useIds, useReturn, WhenLoaded } from "./shared";
 
 async function loadPublish(brandId: string, pieceId: string) {
   const [piece, channels] = await Promise.all([api.piece(pieceId), api.channels(brandId)]);
@@ -20,6 +20,8 @@ async function loadPublish(brandId: string, pieceId: string) {
 export function PublishScreen() {
   const router = useRouter();
   const { brandId, pieceId } = useIds();
+  const back = useReturn(brandId, pieceId);
+  const fromHome = back.from === "home";
   const state = useLoaded(() => loadPublish(brandId, pieceId), { pollMs: 1000, until: (loaded) => loaded.piece.status !== "publishing" });
   const [chosen, setChosen] = useState<Channel | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -47,8 +49,8 @@ export function PublishScreen() {
 
         const action =
           status === "published" ? (
-            <Button size="touch" onClick={() => router.push(paths.plan(brandId))}>
-              {copy.done}
+            <Button size="touch" onClick={() => router.push(fromHome ? back.href : paths.plan(brandId))}>
+              {fromHome ? copy.backToPosts : copy.done}
             </Button>
           ) : status === "publishing" ? (
             <Button size="touch" disabled>
@@ -57,17 +59,17 @@ export function PublishScreen() {
             </Button>
           ) : (
             <Button size="touch" disabled={!channel} onClick={post}>
-              {status === "publish_failed" ? copy.retry : copy.action(channelName)}
+              {status === "publish_failed" ? copy.retry : fromHome ? copy.homeAction(channelName) : copy.action(channelName)}
             </Button>
           );
 
         return (
           <Screen
-            context={words.common.step(8, TOTAL_STEPS)}
-            progress={1}
-            title={copy.title}
+            context={fromHome ? undefined : words.common.step(8, TOTAL_STEPS)}
+            progress={fromHome ? undefined : 1}
+            title={fromHome ? copy.homeTitle : copy.title}
             lead={copy.lead}
-            back={{ href: paths.set(brandId), label: words.common.backToSet }}
+            back={{ href: back.href, label: back.label }}
             next={status === "publishing" ? copy.next : undefined}
             action={action}
           >
