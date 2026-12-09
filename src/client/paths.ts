@@ -11,7 +11,7 @@ export const paths = {
   edit: (brandId: string, pieceId: string, from?: "home") => `/b/${brandId}/piece/${pieceId}/edit${from ? `?from=${from}` : ""}`,
   keep: (brandId: string) => `/b/${brandId}/keep`,
   connect: (brandId: string) => `/b/${brandId}/connect`,
-  publish: (brandId: string, pieceId: string) => `/b/${brandId}/piece/${pieceId}/publish`,
+  publish: (brandId: string, pieceId: string, from?: "home") => `/b/${brandId}/piece/${pieceId}/publish${from ? `?from=${from}` : ""}`,
   plan: (brandId: string) => `/b/${brandId}/plan`,
   home: (brandId: string) => `/b/${brandId}/home`,
   help: (brandId: string) => `/b/${brandId}/help`,
