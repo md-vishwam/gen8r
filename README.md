@@ -209,16 +209,16 @@ Local work needs nothing: the database runs in-process and files go to
 Approving a post gives it a time: one post a day at 9 am in the owner's time
 zone, on days nothing else goes out. The owner can move it on Home. A post goes
 out when the scheduler next calls the job route after its time, so a call every
-five minutes means up to five minutes late. Any scheduler that can send a
+minute means up to a minute late. Any scheduler that can send a
 request with a header will do:
 
 ```sh
 curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/v1/jobs/post-due
 ```
 
-Vercel's own cron sends that header itself when `CRON_SECRET` is set, but its
-free plan runs a job once a day only. Locally, "Post what is due" in the Mock
-panel does the same thing once.
+In production that caller is Google Cloud Scheduler, the same platform that
+renders reels, calling the app on the OCI box every minute. Locally, "Post
+what is due" in the Mock panel does the same thing once.
 
 Behind a proxy, set `X-Real-IP` to the visitor's address and overwrite any
 value the visitor sent. The sign-in limits count requests by that address.
