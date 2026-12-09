@@ -93,7 +93,7 @@ export const words = {
   },
   looks: {
     title: "Pick a look",
-    lead: "Four designs made for this photo. Tap one to use it.",
+    lead: "Designs made for this photo. Tap one to use it.",
     names: { editorial: "Editorial", brand: "Your brand", grounded: "Grounded", statement: "Statement" },
     reasons: {
       editorial: "Quiet and elegant, one word picked out",

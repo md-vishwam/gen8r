@@ -5,6 +5,7 @@ import { getDb, type Db } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { newId } from "@/core/ids";
 import { brands, deliveries, looks, pieces, renders, runs } from "@/core/schema";
+import { TREATMENTS } from "@/core/vocabulary";
 import { engine } from "@/engine";
 import type { PieceDraft } from "@/engine/port";
 import { readyAt } from "@/engine/pace";
@@ -32,7 +33,10 @@ function lookView(row: LookRow, withMark: boolean): LookRecord {
 async function toViews(db: Db, rows: PieceRow[]): Promise<PieceRecord[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
-  const allLooks = await db.select().from(looks).where(inArray(looks.pieceId, ids)).orderBy(asc(looks.createdAt));
+  // A post's looks are saved together, so they share a creation time; a fixed
+  // order keeps each tile in its place when the pick changes.
+  const saved = await db.select().from(looks).where(inArray(looks.pieceId, ids));
+  const allLooks = saved.sort((a, b) => TREATMENTS.indexOf(a.treatment) - TREATMENTS.indexOf(b.treatment));
   const allDeliveries = await db.select().from(deliveries).where(inArray(deliveries.pieceId, ids)).orderBy(asc(deliveries.createdAt));
   const reelIds = rows.filter((row) => row.kind === "reel").map((row) => row.id);
   const allRenders = reelIds.length > 0 ? await db.select().from(renders).where(inArray(renders.pieceId, reelIds)).orderBy(desc(renders.createdAt)) : [];
