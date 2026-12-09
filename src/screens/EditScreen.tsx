@@ -8,6 +8,7 @@ import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import type { Brand, Photo, Piece } from "@/core/contracts";
+import { hashtagsFrom } from "@/core/hashtags";
 import { lookSvg } from "@/core/lookSvg";
 import type { LookSpec } from "@/core/shapes";
 import { Button, Choices, Field, LookPreview, Screen, Stack, Swatches, Text, TextArea, TextInput, toast } from "@/ui";
@@ -34,6 +35,7 @@ function Editor({ brand, piece, photos, photoUrl }: { brand: Brand; piece: Piece
   const picked = piece.looks.find((look) => look.id === piece.pickedLookId) ?? null;
   const [spec, setSpec] = useState<LookSpec | null>(picked?.spec ?? null);
   const [caption, setCaption] = useState(piece.caption);
+  const [tagsText, setTagsText] = useState(piece.hashtags.map((tag) => `#${tag}`).join(" "));
   const [lines, setLines] = useState((piece.storyboard ?? []).map((frame) => frame.line));
   const [busy, setBusy] = useState(false);
   const copy = words.edit;
@@ -42,7 +44,9 @@ function Editor({ brand, piece, photos, photoUrl }: { brand: Brand; piece: Piece
   async function save() {
     setBusy(true);
     const changedLines = lines.some((line, index) => line !== piece.storyboard?.[index]?.line);
-    await api.editPiece(piece.id, { caption, spec: spec ?? undefined, lines: changedLines ? lines.map((line, index) => line.trim() || (piece.storyboard?.[index]?.line ?? line)) : undefined });
+    const hashtags = hashtagsFrom(tagsText);
+    const changedTags = hashtags.join(" ") !== piece.hashtags.join(" ");
+    await api.editPiece(piece.id, { caption, hashtags: changedTags ? hashtags : undefined, spec: spec ?? undefined, lines: changedLines ? lines.map((line, index) => line.trim() || (piece.storyboard?.[index]?.line ?? line)) : undefined });
     toast.success(copy.saved);
     router.push(back.href);
   }
@@ -98,6 +102,9 @@ function Editor({ brand, piece, photos, photoUrl }: { brand: Brand; piece: Piece
         <SlideLines piece={piece} photos={photos} cover={spec} lines={lines} onChange={setLines} />
         <Field label={copy.caption} example={copy.captionExample} htmlFor="caption">
           <TextArea id="caption" maxLength={600} value={caption} onChange={(event) => setCaption(event.target.value)} />
+        </Field>
+        <Field label={copy.hashtags} example={copy.hashtagsExample} htmlFor="hashtags">
+          <TextInput id="hashtags" value={tagsText} onChange={(event) => setTagsText(event.target.value)} />
         </Field>
       </Stack>
     </Screen>

@@ -85,6 +85,8 @@ export const pieces = pgTable("pieces", {
   status: text({ enum: PIECE_STATUSES }).notNull().default("draft"),
   runNumber: integer().notNull().default(1),
   caption: text().notNull(),
+  // Without their "#"; joined onto the caption only when the post goes out.
+  hashtags: jsonb().$type<string[]>().notNull().default([]),
   thought: text(),
   photoId: text().references(() => photos.id),
   storyboard: jsonb().$type<StoryboardFrame[]>(),

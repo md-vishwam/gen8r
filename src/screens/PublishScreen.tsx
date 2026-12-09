@@ -7,6 +7,7 @@ import { api, ApiError } from "@/client/api";
 import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
+import { fullCaption } from "@/core/hashtags";
 import type { Channel } from "@/core/vocabulary";
 import { Button, Choices, Notice, Screen, Spinner, Stack, Text } from "@/ui";
 import { PieceMedia } from "./PieceMedia";
@@ -103,7 +104,9 @@ export function PublishScreen() {
               {status === "publish_failed" && <Notice tone="danger">{unconfirmed ? copy.unconfirmed(channelName) : copy.failed(channelName)}</Notice>}
               {problem && <Notice tone="caution">{problem}</Notice>}
               <PieceMedia piece={piece} />
-              <Text tone="muted">{piece.hasGen8rMark ? `${piece.caption} ${copy.tag}` : piece.caption}</Text>
+              <Text tone="muted" className="whitespace-pre-line">
+                {fullCaption(piece.caption, piece.hashtags, piece.hasGen8rMark ? [copy.tag] : [])}
+              </Text>
               {channels.length > 1 && status !== "published" && (
                 <Stack gap="sm">
                   <Text role="label">{copy.where}</Text>

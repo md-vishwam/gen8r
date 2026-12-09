@@ -42,6 +42,7 @@ export type PhotoBrief = { id: string; notes: PhotoNotes | null };
 export type PieceDraft = {
   kind: PieceKind;
   caption: string;
+  hashtags: string[];
   photoIndex: number;
   looks: LookSpec[];
   storyboard: StoryboardFrame[] | null;

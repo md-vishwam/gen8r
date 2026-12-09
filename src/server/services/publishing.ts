@@ -10,6 +10,7 @@ import { publisher } from "@/engine";
 import { NotPosted, type Picture } from "@/engine/publisher";
 import { logStep, logStepOnce } from "../steps";
 import { loadBrand } from "./brands";
+import { fullCaption } from "@/core/hashtags";
 
 const SECOND_MS = 1000;
 const MINUTE_MS = 60 * SECOND_MS;
@@ -88,7 +89,7 @@ export async function settleDeliveries(db: Db, pieceId: string): Promise<void> {
 }
 
 function captionFor(piece: PieceRecord): string {
-  return piece.hasGen8rMark ? `${piece.caption} ${postWords.tag}` : piece.caption;
+  return fullCaption(piece.caption, piece.hashtags, piece.hasGen8rMark ? [postWords.tag] : []);
 }
 
 // One tap posts once. The piece is claimed before anything is sent, so a

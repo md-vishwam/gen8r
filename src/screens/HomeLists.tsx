@@ -82,7 +82,7 @@ function HomeCard({ piece, stage, onApprove, onReject, onChanged }: Actions & { 
   const confirmed = piece.deliveries.filter((delivery) => delivery.status === "confirmed").at(-1);
   const status = statusOf(piece, confirmed?.createdAt);
   return (
-    <PieceCard id={pieceAnchor(piece.id)} kind={words.kinds[piece.kind]} status={status?.label} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption}>
+    <PieceCard id={pieceAnchor(piece.id)} kind={words.kinds[piece.kind]} status={status?.label} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption} hashtags={piece.hashtags}>
       {stage === "ready" && <WaitingActions piece={piece} onApprove={onApprove} onReject={onReject} />}
       {stage === "coming" && <ReadyActions piece={piece} onReject={onReject} onChanged={onChanged} />}
       {stage === "posted" && confirmed?.permalink && (

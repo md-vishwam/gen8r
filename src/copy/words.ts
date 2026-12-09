@@ -134,6 +134,8 @@ export const words = {
     frameLine: (number: number) => `Line ${number}`,
     lineExample: "Up to 60 characters. Say what this photo shows.",
     otherDesigns: "Try another design",
+    hashtags: "Hashtags",
+    hashtagsExample: "Separate them with spaces. Three to five that customers search works best.",
     action: "Save changes",
     saved: "Saved",
     next: "Saving makes the final image.",

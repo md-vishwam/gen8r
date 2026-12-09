@@ -49,12 +49,12 @@ const MESSAGE = `{ "label": "2 to 4 words naming the occasion or offer, at most 
 
 function shape(withReel: boolean): string {
   const reel = withReel
-    ? `"reel": { "angle": "", "frames": [ { "photo": 1, "line": "at most 8 words" } ], "caption": "" }`
+    ? `"reel": { "angle": "", "frames": [ { "photo": 1, "line": "at most 8 words" } ], "caption": "", "hashtags": [] }`
     : `"reel": null`;
   return `Return exactly this JSON:
 {
-  "photoPost": { "photo": 1, "angle": "one sentence: what this post is about", "message": ${MESSAGE}, "caption": "" },
-  "carousel": { "cover": 2, "angle": "", "message": ${MESSAGE}, "slides": [ { "photo": 3, "line": "at most 8 words" } ], "caption": "" },
+  "photoPost": { "photo": 1, "angle": "one sentence: what this post is about", "message": ${MESSAGE}, "caption": "", "hashtags": [] },
+  "carousel": { "cover": 2, "angle": "", "message": ${MESSAGE}, "slides": [ { "photo": 3, "line": "at most 8 words" } ], "caption": "", "hashtags": [] },
   ${reel}
 }`;
 }
@@ -68,7 +68,8 @@ const RULES = `Rules:
 - The photo post and the carousel cover carry a headline, so put them on photos with room for words. A photo with no room for words goes in as a carousel slide or a reel frame, where a short line sits along the bottom.
 - The carousel has 2 to 4 slides after its cover, each a different photo from the cover, each line saying what that photo shows in the brand's voice.
 - The reel has exactly 4 frames that tell a short story in order, such as detail, then wider, then people, then the finished result.
-- Every piece has its own caption: 2 to 4 short sentences in the owner's voice, then the next step, then a new line with up to 5 hashtags that real customers would search. At most 2 emojis.
+- Every piece has its own caption: 2 to 4 short sentences in the owner's voice, then the next step. At most 2 emojis. No hashtags in the caption.
+- Every piece has its own "hashtags": 3 to 5 that real customers would search, mixing the place, the occasion and the service, each without the # sign.
 - Do not repeat what earlier posts said.`;
 
 export function buildPlanPrompt(brand: BrandBrief, photos: PhotoBrief[], said: string[], thought: string | null, withReel: boolean): string {

@@ -2,6 +2,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { brands, channels, deliveries, helpRequests, looks, photos, pieces, stepEvents } from "./schema";
 import { CHANNELS, FOCUSES, REVIEW_MODES, UNDERSTOOD_KEYS } from "./vocabulary";
+import { hashtagsFrom, MOST_HASHTAGS } from "./hashtags";
 
 // API inputs are picked from the table definitions, so a field is validated
 // under the name and type the schema gave it.
@@ -51,6 +52,7 @@ export const editPieceInput = z.object({
   caption: z.string().trim().max(600).optional(),
   spec: lookSpecFields.partial().optional(),
   lines: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
+  hashtags: z.array(z.string().max(60)).max(MOST_HASHTAGS).transform((tags) => hashtagsFrom(tags)).optional(),
 });
 
 // A Turnstile token is at most 2048 characters, by Cloudflare's own limit.
