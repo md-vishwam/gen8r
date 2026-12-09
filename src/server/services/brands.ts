@@ -8,6 +8,7 @@ import { brands, pieces, runs } from "@/core/schema";
 import { engine } from "@/engine";
 import { readyAt } from "@/engine/pace";
 import { logStep } from "../steps";
+import { fileUrl } from "../storage";
 
 type BrandRow = typeof brands.$inferSelect;
 
@@ -17,7 +18,8 @@ const EXPECTED_SECONDS = 20;
 const WAITING_COLOURS = { primaryColor: "#1F2937", accentColor: "#9CA3AF" };
 
 function view(row: BrandRow): BrandRecord {
-  return { ...row, isLearned: row.understoodAt !== null && row.learnedAt.getTime() <= Date.now() };
+  const logoUrl = row.logoKey ? fileUrl(row.logoKey) : (row.profile?.logoUrl ?? null);
+  return { ...row, logoUrl, isLearned: row.understoodAt !== null && row.learnedAt.getTime() <= Date.now() };
 }
 
 export async function loadBrand(brandId: string): Promise<BrandRow> {
