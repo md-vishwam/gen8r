@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/client/api";
+import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import type { Brand, Photo, Piece } from "@/core/contracts";
@@ -59,6 +61,11 @@ function Editor({ brand, piece, photos, photoUrl }: { brand: Brand; piece: Piece
     >
       <Stack gap="lg">
         {spec && photoUrl ? <LookPreview photoUrl={photoUrl} overlaySvg={lookSvg(spec, { withMark: piece.hasGen8rMark })} alt={words.kinds[piece.kind]} /> : <PieceMedia piece={piece} />}
+        {spec && (
+          <Button size="sm" variant="link" className="justify-start self-start px-0" render={<Link href={paths.looks(brand.id, piece.id, back.from)} />}>
+            {copy.otherDesigns}
+          </Button>
+        )}
         {spec && (
           <Stack gap="lg">
             <Field label={copy.headline} example={copy.headlineExample} htmlFor="headline">
