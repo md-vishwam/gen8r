@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { api, type Scenario } from "@/client/api";
 import { paths } from "@/client/paths";
-import { Button, Choices, Row, Swatches, useLook, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, Stack, Text } from "@/ui";
+import { Button, Choices, Row, Swatches, useLook, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, Stack, Text, toast } from "@/ui";
 
 // Dev only. Says which parts are real, and switches the stand-in engine
 // between normal, slow and broken so the path can be watched under each.
@@ -29,6 +29,12 @@ export function MockControls() {
 
   async function open(isOpen: boolean) {
     if (isOpen) setScenario(await api.scenario());
+  }
+
+  // Does what the host's scheduler does every few minutes, for every brand.
+  async function postDue() {
+    const round = await api.postDue();
+    toast(`Posted ${round.posted}, failed ${round.failed}, still waiting ${round.waiting}`);
   }
 
   async function change(key: GroupKey, value: string) {
@@ -76,6 +82,9 @@ export function MockControls() {
             </Button>
             <Button variant="outline" size="touch-inline" render={<Link href={paths.gallery()} />}>
               Components
+            </Button>
+            <Button variant="outline" size="touch-inline" onClick={postDue}>
+              Post what is due
             </Button>
           </div>
         </Stack>

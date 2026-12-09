@@ -78,6 +78,13 @@
       "when": 1796732407424,
       "tag": "0010_art_director",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796787011498,
+      "tag": "0011_scheduling",
+      "breakpoints": true
     }
   ]
 }

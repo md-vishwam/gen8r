@@ -99,6 +99,17 @@ export async function publishPiece(
   load: (id: string) => Promise<PieceRecord>,
   picturesFor: (piece: PieceRecord) => Promise<Picture[]>,
 ): Promise<PieceRecord> {
+  return (await sendPiece(pieceId, channel, load, picturesFor)).piece;
+}
+
+// As publishPiece, and says whether this call was the one that sent it: a post
+// already claimed by another call is left alone.
+export async function sendPiece(
+  pieceId: string,
+  channel: Channel,
+  load: (id: string) => Promise<PieceRecord>,
+  picturesFor: (piece: PieceRecord) => Promise<Picture[]>,
+): Promise<{ piece: PieceRecord; sent: boolean }> {
   const db = await getDb();
   const piece = await load(pieceId);
   const brand = await loadBrand(piece.brandId);
@@ -115,7 +126,7 @@ export async function publishPiece(
     .set({ status: "publishing", updatedAt: new Date() })
     .where(and(eq(pieces.id, pieceId), notInArray(pieces.status, ["publishing", "published", "rejected"])))
     .returning({ id: pieces.id });
-  if (!claimed) return load(pieceId);
+  if (!claimed) return { piece: await load(pieceId), sent: false };
 
   const delivery = { id: newId("delivery"), brandId: piece.brandId, pieceId, channel };
   try {
@@ -133,7 +144,7 @@ export async function publishPiece(
       await db.insert(deliveries).values({ ...delivery, status: "accepted", providerPostKey: null });
     }
   }
-  return load(pieceId);
+  return { piece: await load(pieceId), sent: true };
 }
 
 export async function recordDownload(pieceId: string, load: (id: string) => Promise<PieceRecord>): Promise<PieceRecord> {
