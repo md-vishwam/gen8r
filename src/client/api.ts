@@ -104,6 +104,7 @@ export const api = {
   answerFocus: (brandId: string, input: FocusInput) => send<Brand>("POST", `/brands/${brandId}/focus`, input),
   setReviewMode: (brandId: string, reviewMode: ReviewMode) => send<Brand>("POST", `/brands/${brandId}/review-mode`, { reviewMode }),
   approve: (brandId: string, pieceId?: string) => send<Piece[]>("POST", `/brands/${brandId}/approve`, { pieceId }),
+  reject: (brandId: string, pieceId: string, restoreTo?: "draft" | "approved") => send<Piece[]>("POST", `/brands/${brandId}/reject`, { pieceId, restoreTo }),
   brandSteps: (brandId: string) => call<StepEvent[]>(`/brands/${brandId}/steps`),
   askForHelp: (brandId: string, input: HelpRequestInput) => send<HelpRequest>("POST", `/brands/${brandId}/help-requests`, input),
   funnel: () => call<Funnel>("/funnel"),

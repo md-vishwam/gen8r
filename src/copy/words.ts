@@ -257,6 +257,9 @@ export const words = {
     approve: "Approve",
     approved: "Approved",
     approveAll: "Approve everything",
+    reject: "Not this one",
+    rejected: "Taken out of your posts.",
+    undo: "Undo",
     readyNote: "You can still change a post until it goes out.",
   },
   help: {

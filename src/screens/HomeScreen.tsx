@@ -8,7 +8,7 @@ import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import type { Brand, Piece } from "@/core/contracts";
 import type { PieceKind } from "@/core/vocabulary";
-import { AskLink, Button, Choices, CountTabs, Notice, Row, Screen, Spinner, Stack, Surface, Text } from "@/ui";
+import { AskLink, Button, Choices, CountTabs, Notice, Row, Screen, Spinner, Stack, Surface, Text, toast } from "@/ui";
 import { newestFirst, PieceSection, type Stage, stageOf } from "./HomeLists";
 import { pieceAnchor, useIds, WhenLoaded } from "./shared";
 
@@ -68,7 +68,7 @@ function HomeBody({ brand, pieces, onChange }: HomeBodyProps) {
   const [filter, setFilter] = useState<Filter>("all");
   const [chosen, setChosen] = useState<Stage>(() => openingStage(pieces));
   const returning = returningTo(pieces);
-  const stage = returning ? stageOf(returning) : chosen;
+  const stage = (returning && stageOf(returning)) ?? chosen;
   const returningId = returning?.id;
   useEffect(() => {
     if (returningId) document.getElementById(pieceAnchor(returningId))?.scrollIntoView({ block: "start" });
@@ -89,6 +89,12 @@ function HomeBody({ brand, pieces, onChange }: HomeBodyProps) {
   function choose(next: Stage) {
     forgetReturn();
     setChosen(next);
+  }
+
+  async function reject(piece: Piece) {
+    const restoreTo = piece.status === "draft" ? "draft" : "approved";
+    onChange({ brand, pieces: await api.reject(brandId, piece.id) });
+    toast(copy.rejected, { action: { label: copy.undo, onClick: async () => onChange({ brand, pieces: await api.reject(brandId, piece.id, restoreTo) }) } });
   }
 
   async function approve(pieceId?: string) {
@@ -150,6 +156,7 @@ function HomeBody({ brand, pieces, onChange }: HomeBodyProps) {
               empty={stage === "ready" && brand.isMaking ? "" : emptyFor(empties[stage])}
               pieces={inStage(stage)}
               onApprove={approve}
+              onReject={reject}
               top={
                 stage === "ready" &&
                 canApproveAll && (
