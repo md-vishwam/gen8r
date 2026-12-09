@@ -66,7 +66,7 @@ export function SetScreen() {
               {pieces.map((piece) => {
                 const status = pieceStatus(piece);
                 return (
-                  <PieceCard key={piece.id} id={pieceAnchor(piece.id)} kind={words.kinds[piece.kind]} status={status?.label} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption}>
+                  <PieceCard key={piece.id} id={pieceAnchor(piece.id)} kind={words.kinds[piece.kind]} status={status?.label} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption} hashtags={piece.hashtags}>
                     <Row wrap>
                       {piece.kind !== "reel" && !hasGoneOut(piece) && (
                         <Button size="touch-inline" variant="outline" render={<Link href={paths.looks(brandId, piece.id)} />}>

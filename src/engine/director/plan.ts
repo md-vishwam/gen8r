@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hashtagsFrom, splitHashtags } from "@/core/hashtags";
 import { placementForRoom } from "@/core/lookSvg";
 import type { LookSpec, PhotoNotes, StoryboardFrame } from "@/core/shapes";
 import { WRITERS } from "../ai/models";
@@ -16,6 +17,8 @@ const REEL_FRAMES = 4;
 const MIN_REEL_FRAMES = 3;
 const MOST_SLIDES = 4;
 const FRAME_SECONDS = 3;
+const LEAST_TAGS = 3;
+const MOST_PLANNED_TAGS = 5;
 // What the pretend countdown shows until a real render reports in.
 const REEL_VIDEO_SECONDS = 60;
 const SERIF = /serif|playfair|lora|merriweather|cormorant|baskerville|garamond|georgia|times|bodoni|didot|fraunces|crimson/i;
@@ -24,10 +27,11 @@ const text = (max: number) => z.string().trim().max(max * 2).catch("");
 const message = z.object({ label: text(40), headline: text(60), emphasis: text(30), subline: text(70), punch: text(40), cta: text(70) });
 const line = z.object({ photo: z.number().int().catch(0), line: text(70) });
 const caption = z.string().trim().catch("");
+const hashtags = z.array(z.string()).catch([]);
 export const planSchema = z.object({
-  photoPost: z.object({ photo: z.number().int().catch(1), message, caption }),
-  carousel: z.object({ cover: z.number().int().catch(2), message, slides: z.array(line).catch([]), caption }),
-  reel: z.object({ frames: z.array(line).catch([]), caption }).nullable().catch(null),
+  photoPost: z.object({ photo: z.number().int().catch(1), message, caption, hashtags }),
+  carousel: z.object({ cover: z.number().int().catch(2), message, slides: z.array(line).catch([]), caption, hashtags }),
+  reel: z.object({ frames: z.array(line).catch([]), caption, hashtags }).nullable().catch(null),
 });
 type Plan = z.infer<typeof planSchema>;
 type Message = z.infer<typeof message>;
@@ -43,8 +47,11 @@ function fit(value: string, max: number): string {
 }
 
 // Some models write a newline as the two characters backslash and n.
-function captionFrom(value: string): string {
-  return fit(value.replace(/\\n/g, "\n").trim(), 600);
+// The caption and its tags, with any tags the model left in the caption
+// moved across.
+function wordsFrom(piece: { caption: string; hashtags: string[] }): { caption: string; hashtags: string[] } {
+  const split = splitHashtags(piece.caption.replace(/\\n/g, "\n").trim());
+  return { caption: fit(split.caption, 600), hashtags: hashtagsFrom([...piece.hashtags, ...split.hashtags]).slice(0, MOST_PLANNED_TAGS) };
 }
 
 // A plan missing a caption, its slides or its reel is sent to the next model
@@ -53,6 +60,7 @@ function complete(plan: Plan, withReel: boolean): Plan {
   const missing = [
     !plan.photoPost.caption && "photo post caption",
     !plan.carousel.caption && "carousel caption",
+    [plan.photoPost, plan.carousel, ...(withReel && plan.reel ? [plan.reel] : [])].some((piece) => wordsFrom(piece).hashtags.length < LEAST_TAGS) && "hashtags",
     plan.carousel.slides.filter((entry) => entry.line).length === 0 && "carousel slides",
     withReel && (!plan.reel || plan.reel.frames.filter((entry) => entry.line).length < MIN_REEL_FRAMES || !plan.reel.caption) && "reel",
   ].filter(Boolean);
@@ -112,14 +120,14 @@ export function toDrafts(plan: Plan, brand: BrandBrief, photos: PhotoBrief[]): P
   const post = choose(plan.photoPost.photo);
   const cover = choose(plan.carousel.cover, photos.length > 1 ? [post] : []);
   const drafts: PieceDraft[] = [
-    { kind: "photo_post", caption: captionFrom(plan.photoPost.caption), photoIndex: post, looks: looksFor(plan.photoPost.message, brand, photos[post].notes), storyboard: null, videoTakesSeconds: null, takesSeconds: 0 },
+    { kind: "photo_post", ...wordsFrom(plan.photoPost), photoIndex: post, looks: looksFor(plan.photoPost.message, brand, photos[post].notes), storyboard: null, videoTakesSeconds: null, takesSeconds: 0 },
   ];
   const slides = frames(plan.carousel.slides, photos, { min: 1, max: MOST_SLIDES }, photos.length > 1 ? [cover] : [], 0);
   const carouselLooks = looksFor(plan.carousel.message, brand, photos[cover].notes);
-  drafts.push({ kind: "carousel", caption: captionFrom(plan.carousel.caption), photoIndex: cover, looks: [carouselLooks[1], carouselLooks[0], carouselLooks[2]], storyboard: slides.length > 0 ? slides : null, videoTakesSeconds: null, takesSeconds: 0 });
+  drafts.push({ kind: "carousel", ...wordsFrom(plan.carousel), photoIndex: cover, looks: [carouselLooks[1], carouselLooks[0], carouselLooks[2]], storyboard: slides.length > 0 ? slides : null, videoTakesSeconds: null, takesSeconds: 0 });
   if (plan.reel && photos.length >= MIN_REEL_PHOTOS) {
     const reel = frames(plan.reel.frames, photos, { min: MIN_REEL_FRAMES, max: REEL_FRAMES }, [], FRAME_SECONDS);
-    if (reel.length > 0) drafts.push({ kind: "reel", caption: captionFrom(plan.reel.caption), photoIndex: photos.findIndex((photo) => photo.id === reel[0].photoId), looks: [], storyboard: reel, videoTakesSeconds: REEL_VIDEO_SECONDS, takesSeconds: 0 });
+    if (reel.length > 0) drafts.push({ kind: "reel", ...wordsFrom(plan.reel), photoIndex: photos.findIndex((photo) => photo.id === reel[0].photoId), looks: [], storyboard: reel, videoTakesSeconds: REEL_VIDEO_SECONDS, takesSeconds: 0 });
   }
   return drafts;
 }
