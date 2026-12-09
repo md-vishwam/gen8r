@@ -32,7 +32,7 @@ export function PostTime({ piece, onSaved }: { piece: Piece; onSaved: (piece: Pi
   if (!isOpen) {
     return (
       <Button size="sm" variant="link" className="justify-start px-0" onClick={() => setIsOpen(true)}>
-        {copy.changeTime}
+        {piece.goesOutAt ? copy.changeTime : copy.pickTime}
       </Button>
     );
   }

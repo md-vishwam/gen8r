@@ -260,6 +260,7 @@ export const words = {
     goesOut: (iso: string) => `Goes out ${new Date(iso).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`,
     dueNow: "Going out now",
     changeTime: "Change time",
+    pickTime: "Pick a time",
     when: "When it goes out",
     whenExample: "Your time. It posts on its own then.",
     saveTime: "Save time",
