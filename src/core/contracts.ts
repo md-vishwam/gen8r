@@ -51,7 +51,10 @@ const lookSpecFields = z.object({
 export const editPieceInput = z.object({
   caption: z.string().trim().max(600).optional(),
   spec: lookSpecFields.partial().optional(),
-  lines: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
+  frames: z
+    .array(z.object({ photoId: z.string().max(40), line: z.string().trim().min(1).max(60) }))
+    .max(8)
+    .optional(),
   hashtags: z.array(z.string().max(60)).max(MOST_HASHTAGS).transform((tags) => hashtagsFrom(tags)).optional(),
 });
 
