@@ -202,6 +202,23 @@ Local work needs nothing: the database runs in-process and files go to
 | `POSTPROXY_API_KEY`, `POSTPROXY_PROFILES` | Publish for real through Postproxy. `POSTPROXY_PROFILES` lists the only accounts this copy may post to, as `instagram=<profile id>`. Without both, publishing is pretend. |
 | `REEL_RUNNER` | `local` renders reels on this machine with ffmpeg; `pretend` shows a countdown instead. Left out: local when ffmpeg is installed, pretend in production. |
 | `GEN8R_DEV_TOOLS` | `on` shows the Mock panel and the step counts in a production build. Off by default there. |
+| `CRON_SECRET` | Turns on scheduled posting. The host's scheduler calls `/api/v1/jobs/post-due` every few minutes with `Authorization: Bearer <CRON_SECRET>`. Without it the route answers 404 and approved posts wait. |
+
+### Scheduled posting
+
+Approving a post gives it a time: one post a day at 9 am in the owner's time
+zone, on days nothing else goes out. The owner can move it on Home. A post goes
+out when the scheduler next calls the job route after its time, so a call every
+minute means up to a minute late. Any scheduler that can send a
+request with a header will do:
+
+```sh
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/v1/jobs/post-due
+```
+
+In production that caller is Google Cloud Scheduler, the same platform that
+renders reels, calling the app on the OCI box every minute. Locally, "Post
+what is due" in the Mock panel does the same thing once.
 
 Behind a proxy, set `X-Real-IP` to the visitor's address and overwrite any
 value the visitor sent. The sign-in limits count requests by that address.

@@ -58,6 +58,9 @@ export const brands = pgTable("brands", {
   reviewMode: text({ enum: REVIEW_MODES }).notNull().default("each_post"),
   focus: text({ enum: FOCUSES }),
   focusNote: text(),
+  // The owner's time zone, taken from their device, so suggested posting
+  // times land at a sensible hour for them.
+  timeZone: text(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -88,6 +91,8 @@ export const pieces = pgTable("pieces", {
   readyAt: moment().notNull(),
   videoReadyAt: moment(),
   hasGen8rMark: boolean().notNull().default(true),
+  // When an approved post goes out on its own. Empty until it is approved.
+  goesOutAt: moment(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

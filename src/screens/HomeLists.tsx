@@ -7,21 +7,33 @@ import { words } from "@/copy/words";
 import type { Piece } from "@/core/contracts";
 import { Button, PieceCard, Row, Stack, Surface, Text } from "@/ui";
 import { PieceMedia, pieceStatus } from "./PieceMedia";
+import { PostTime } from "./PostTime";
 import { pieceAnchor } from "./shared";
 
 export type Stage = "ready" | "coming" | "posted";
 
 // Where a post sits on home: waiting for a yes, approved and not yet out, or
-// out (or on its way).
-export function stageOf(piece: Piece): Stage {
+// out (or on its way). A post the owner turned down is not on home.
+export function stageOf(piece: Piece): Stage | null {
+  if (piece.status === "rejected") return null;
   if (piece.status === "draft") return "ready";
   if (piece.status === "approved" || piece.status === "publish_failed") return "coming";
   return "posted";
 }
 
-// The latest lot of posts leads, in the order it was made.
+const goesOut = (piece: Piece) => (piece.goesOutAt ? Date.parse(piece.goesOutAt) : Number.POSITIVE_INFINITY);
+
+// The latest lot of posts leads. Within a lot, the next to go out comes first.
 export function newestFirst(pieces: Piece[]): Piece[] {
-  return [...pieces].sort((a, b) => b.runNumber - a.runNumber);
+  return [...pieces].sort((a, b) => b.runNumber - a.runNumber || goesOut(a) - goesOut(b));
+}
+
+// What a post's card says about it on home.
+function statusOf(piece: Piece, confirmedAt: string | undefined): ReturnType<typeof pieceStatus> {
+  const copy = words.home;
+  if (piece.status === "published") return { label: copy.postedOn(confirmedAt ?? piece.updatedAt), tone: "positive" };
+  if (piece.status === "approved" && piece.goesOutAt) return { label: Date.parse(piece.goesOutAt) <= Date.now() ? copy.dueNow : copy.goesOut(piece.goesOutAt), tone: "positive" };
+  return pieceStatus(piece);
 }
 
 type Group = { runNumber: number; thought: string | null; pieces: Piece[] };
@@ -36,17 +48,15 @@ function bySet(pieces: Piece[]): Group[] {
   return groups;
 }
 
-type SectionProps = { stage: Stage; title: string; empty: string; pieces: Piece[]; top?: ReactNode; onApprove?: (pieceId: string) => void };
+type Actions = { onApprove: (pieceId: string) => void; onReject: (piece: Piece) => void; onChanged: (piece: Piece) => void };
+type SectionProps = Actions & { stage: Stage; empty: string; pieces: Piece[]; top?: ReactNode };
 
-// One part of home, with its posts grouped under the idea, or the photos,
+// One stage of home, with its posts grouped under the idea, or the photos,
 // each set came from.
-export function PieceSection({ stage, title, empty, pieces, top, onApprove }: SectionProps) {
+export function PieceSection({ stage, empty, pieces, top, ...actions }: SectionProps) {
   const copy = words.home;
   return (
     <Stack gap="md">
-      <Text role="heading" as="h2">
-        {title}
-      </Text>
       {top}
       {pieces.length === 0 && empty && <Text tone="muted">{empty}</Text>}
       {bySet(pieces).map((group) => (
@@ -62,7 +72,7 @@ export function PieceSection({ stage, title, empty, pieces, top, onApprove }: Se
             )}
           </Surface>
           {group.pieces.map((piece) => (
-            <HomeCard key={piece.id} piece={piece} stage={stage} onApprove={onApprove} />
+            <HomeCard key={piece.id} piece={piece} stage={stage} {...actions} />
           ))}
         </Stack>
       ))}
@@ -70,10 +80,10 @@ export function PieceSection({ stage, title, empty, pieces, top, onApprove }: Se
   );
 }
 
-function HomeCard({ piece, stage, onApprove }: { piece: Piece; stage: Stage; onApprove?: (pieceId: string) => void }) {
+function HomeCard({ piece, stage, onApprove, onReject, onChanged }: Actions & { piece: Piece; stage: Stage }) {
   const copy = words.home;
   const confirmed = piece.deliveries.filter((delivery) => delivery.status === "confirmed").at(-1);
-  const status = piece.status === "published" ? { label: copy.postedOn(confirmed?.createdAt ?? piece.updatedAt), tone: "positive" as const } : pieceStatus(piece);
+  const status = statusOf(piece, confirmed?.createdAt);
   return (
     <PieceCard id={pieceAnchor(piece.id)} kind={words.kinds[piece.kind]} status={status?.label} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption}>
       {piece.isReady && stage !== "posted" && (
@@ -86,7 +96,7 @@ function HomeCard({ piece, stage, onApprove }: { piece: Piece; stage: Stage; onA
           <Button size="touch-inline" variant="outline" render={<Link href={paths.edit(piece.brandId, piece.id, "home")} />}>
             {words.set.editWords}
           </Button>
-          {stage === "ready" && onApprove && (
+          {stage === "ready" && (
             <Button size="touch-inline" variant="secondary" onClick={() => onApprove(piece.id)}>
               {copy.approve}
             </Button>
@@ -97,6 +107,12 @@ function HomeCard({ piece, stage, onApprove }: { piece: Piece; stage: Stage; onA
             </Button>
           )}
         </Row>
+      )}
+      {piece.status === "approved" && piece.isReady && <PostTime piece={piece} onSaved={onChanged} />}
+      {stage !== "posted" && (
+        <Button size="sm" variant="link" className="justify-start self-start px-0 text-muted-foreground" onClick={() => onReject(piece)}>
+          {copy.reject}
+        </Button>
       )}
       {stage === "posted" && confirmed?.permalink && (
         <Button size="sm" variant="link" className="justify-start px-0" render={<a href={confirmed.permalink} target="_blank" rel="noopener noreferrer" />}>

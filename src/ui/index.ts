@@ -15,4 +15,5 @@ export { Screen } from "./screen";
 export { ErrorState, LoadingState, Notice, Spinner } from "./states";
 export { PageBeingRead } from "./reading";
 export { SlideStrip } from "./strip";
+export { CountTabs } from "./tabs";
 export { Text } from "./text";

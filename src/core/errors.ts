@@ -13,6 +13,7 @@ export const ERROR_CODES = {
   link_invalid: 410,
   rate_limited: 429,
   too_many_photos: 422,
+  too_soon: 422,
   unreadable_photo: 422,
   too_large: 413,
   plan_required: 402,
