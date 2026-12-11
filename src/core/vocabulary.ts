@@ -16,8 +16,14 @@ export type PieceStatus = (typeof PIECE_STATUSES)[number];
 export const TREATMENTS = ["editorial", "brand", "grounded", "statement"] as const;
 export type Treatment = (typeof TREATMENTS)[number];
 
-export const CHANNELS = ["instagram", "facebook"] as const;
+// The platforms the old platform reached: seven through Postproxy, and
+// WhatsApp and Reddit through Zernio.
+export const CHANNELS = ["instagram", "facebook", "linkedin", "tiktok", "youtube", "pinterest", "google_business", "whatsapp", "reddit"] as const;
 export type Channel = (typeof CHANNELS)[number];
+
+// The two letterings the renderer carries: Classic (serif) and Modern (sans).
+export const LETTERINGS = ["serif", "sans"] as const;
+export type Lettering = (typeof LETTERINGS)[number];
 
 export const DELIVERY_STATUSES = ["accepted", "confirmed", "rejected", "downloaded"] as const;
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
@@ -75,6 +81,7 @@ export const STEPS = [
   "piece_edited",
   "account_created",
   "channel_connected",
+  "channel_disconnected",
   "piece_downloaded",
   "first_publish",
   "subscribed",

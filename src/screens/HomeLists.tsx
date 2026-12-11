@@ -1,13 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { paths } from "@/client/paths";
 import { words } from "@/copy/words";
 import type { Piece } from "@/core/contracts";
-import { Button, PieceCard, Row, Stack, Surface, Text } from "@/ui";
+import { Button, PieceCard, Stack, Surface, Text } from "@/ui";
 import { PieceMedia, pieceStatus } from "./PieceMedia";
-import { PostTime } from "./PostTime";
+import { ReadyActions, WaitingActions } from "./CardActions";
 import { pieceAnchor } from "./shared";
 
 export type Stage = "ready" | "coming" | "posted";
@@ -81,39 +79,12 @@ export function PieceSection({ stage, empty, pieces, top, ...actions }: SectionP
 }
 
 function HomeCard({ piece, stage, onApprove, onReject, onChanged }: Actions & { piece: Piece; stage: Stage }) {
-  const copy = words.home;
   const confirmed = piece.deliveries.filter((delivery) => delivery.status === "confirmed").at(-1);
   const status = statusOf(piece, confirmed?.createdAt);
   return (
-    <PieceCard id={pieceAnchor(piece.id)} kind={words.kinds[piece.kind]} status={status?.label} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption}>
-      {piece.isReady && stage !== "posted" && (
-        <Row wrap>
-          {piece.kind !== "reel" && (
-            <Button size="touch-inline" variant="outline" render={<Link href={paths.looks(piece.brandId, piece.id, "home")} />}>
-              {words.set.changeLook}
-            </Button>
-          )}
-          <Button size="touch-inline" variant="outline" render={<Link href={paths.edit(piece.brandId, piece.id, "home")} />}>
-            {words.set.editWords}
-          </Button>
-          {stage === "ready" && (
-            <Button size="touch-inline" variant="secondary" onClick={() => onApprove(piece.id)}>
-              {copy.approve}
-            </Button>
-          )}
-          {stage === "coming" && (
-            <Button size="touch-inline" variant="secondary" render={<Link href={paths.publish(piece.brandId, piece.id, "home")} />}>
-              {piece.status === "publish_failed" ? words.publish.retry : copy.postNow}
-            </Button>
-          )}
-        </Row>
-      )}
-      {piece.status === "approved" && piece.isReady && <PostTime piece={piece} onSaved={onChanged} />}
-      {stage !== "posted" && (
-        <Button size="sm" variant="link" className="justify-start self-start px-0 text-muted-foreground" onClick={() => onReject(piece)}>
-          {copy.reject}
-        </Button>
-      )}
+    <PieceCard id={pieceAnchor(piece.id)} kind={words.kinds[piece.kind]} status={status?.label} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.caption} hashtags={piece.hashtags}>
+      {stage === "ready" && <WaitingActions piece={piece} onApprove={onApprove} onReject={onReject} />}
+      {stage === "coming" && <ReadyActions piece={piece} onReject={onReject} onChanged={onChanged} />}
       {stage === "posted" && confirmed?.permalink && (
         <Button size="sm" variant="link" className="justify-start px-0" render={<a href={confirmed.permalink} target="_blank" rel="noopener noreferrer" />}>
           {words.publish.seeIt(words.connect.channels[confirmed.channel])}

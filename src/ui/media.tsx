@@ -47,9 +47,9 @@ export function Slide({ children }: { children: ReactNode }) {
 
 type PieceCardProps = {
   // Lets a screen send someone straight back to this post.
-  id?: string; kind: string; status?: string; statusTone?: "muted" | "positive" | "caution" | "danger" | "signal"; media: ReactNode; caption?: string; children?: ReactNode };
+  id?: string; kind: string; status?: string; statusTone?: "muted" | "positive" | "caution" | "danger" | "signal"; media: ReactNode; caption?: string; hashtags?: string[]; children?: ReactNode };
 
-export function PieceCard({ id, kind, status, statusTone = "muted", media, caption, children }: PieceCardProps) {
+export function PieceCard({ id, kind, status, statusTone = "muted", media, caption, hashtags = [], children }: PieceCardProps) {
   return (
     <article id={id} className="flex scroll-mt-24 flex-col gap-3">
       {media}
@@ -66,6 +66,11 @@ export function PieceCard({ id, kind, status, statusTone = "muted", media, capti
       {caption && (
         <Text role="body" tone="muted" clamp={3}>
           {caption}
+        </Text>
+      )}
+      {hashtags.length > 0 && (
+        <Text role="caption" tone="signal" clamp={2}>
+          {hashtags.map((tag) => `#${tag}`).join(" ")}
         </Text>
       )}
       {children}

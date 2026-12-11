@@ -6,6 +6,7 @@ import {
   FOCUSES,
   PHOTO_VERDICTS,
   PIECE_KINDS,
+  LETTERINGS,
   PIECE_STATUSES,
   PLANS,
   RENDER_RUNNERS,
@@ -61,6 +62,10 @@ export const brands = pgTable("brands", {
   // The owner's time zone, taken from their device, so suggested posting
   // times land at a sensible hour for them.
   timeZone: text(),
+  // The owner's own choices in the brand kit. Empty lettering follows the
+  // website's font; an empty logo key falls back to the logo the website showed.
+  lettering: text({ enum: LETTERINGS }),
+  logoKey: text(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -85,6 +90,8 @@ export const pieces = pgTable("pieces", {
   status: text({ enum: PIECE_STATUSES }).notNull().default("draft"),
   runNumber: integer().notNull().default(1),
   caption: text().notNull(),
+  // Without their "#"; joined onto the caption only when the post goes out.
+  hashtags: jsonb().$type<string[]>().notNull().default([]),
   thought: text(),
   photoId: text().references(() => photos.id),
   storyboard: jsonb().$type<StoryboardFrame[]>(),

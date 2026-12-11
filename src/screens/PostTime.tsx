@@ -21,28 +21,20 @@ function tomorrowMorning(): Date {
   return at;
 }
 
+type PostTimeProps = { piece: Piece; onSaved: (piece: Piece) => void; onClose: () => void };
+
 // Moves when an approved post goes out, in the owner's own time.
-export function PostTime({ piece, onSaved }: { piece: Piece; onSaved: (piece: Piece) => void }) {
+export function PostTime({ piece, onSaved, onClose }: PostTimeProps) {
   const copy = words.home;
-  const [isOpen, setIsOpen] = useState(false);
   const [value, setValue] = useState(() => onThisDevice(piece.goesOutAt ? new Date(piece.goesOutAt) : tomorrowMorning()));
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-
-  if (!isOpen) {
-    return (
-      <Button size="sm" variant="link" className="justify-start px-0" onClick={() => setIsOpen(true)}>
-        {piece.goesOutAt ? copy.changeTime : copy.pickTime}
-      </Button>
-    );
-  }
 
   async function save() {
     setIsSaving(true);
     try {
       onSaved(await api.setTime(piece.id, new Date(value).toISOString()));
-      setIsOpen(false);
-      setError(null);
+      onClose();
     } catch (caught) {
       setError(caught instanceof ApiError && caught.code === "too_soon" ? copy.tooSoon : copy.timeFailed);
     } finally {
@@ -60,7 +52,7 @@ export function PostTime({ piece, onSaved }: { piece: Piece; onSaved: (piece: Pi
         <Button size="touch-inline" disabled={!value || isSaving} onClick={save}>
           {copy.saveTime}
         </Button>
-        <Button size="touch-inline" variant="ghost" onClick={() => setIsOpen(false)}>
+        <Button size="touch-inline" variant="ghost" onClick={onClose}>
           {copy.cancel}
         </Button>
       </Row>

@@ -1,5 +1,5 @@
 import type { BusinessProfile, FollowUp, LookSpec, PhotoNotes, StoryboardFrame, UnderstoodItem } from "@/core/shapes";
-import type { AUDIENCES, NEXT_ACTIONS, PhotoVerdict, PieceKind, UnderstandingSource, VOICES } from "@/core/vocabulary";
+import type { AUDIENCES, Lettering, NEXT_ACTIONS, PhotoVerdict, PieceKind, UnderstandingSource, VOICES } from "@/core/vocabulary";
 
 // The seam between the product and the engines. The fake engine and the real
 // carried engines implement this one interface, so swapping them changes no
@@ -42,6 +42,7 @@ export type PhotoBrief = { id: string; notes: PhotoNotes | null };
 export type PieceDraft = {
   kind: PieceKind;
   caption: string;
+  hashtags: string[];
   photoIndex: number;
   looks: LookSpec[];
   storyboard: StoryboardFrame[] | null;
@@ -60,6 +61,7 @@ export type BrandBrief = {
   audience: string | null;
   primaryColor: string;
   accentColor: string;
+  lettering: Lettering | null;
   understood: UnderstoodItem[];
   answers: { question: string; answer: string }[];
   profile: BusinessProfile | null;

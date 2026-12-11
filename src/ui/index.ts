@@ -10,6 +10,7 @@ export { Choices, Swatches } from "./choices";
 export { AskLink, Field, TextArea, TextInput } from "./field";
 export { Grid, Row, Stack, Surface } from "./layout";
 export { LookGate, useLook } from "./look";
+export { LogoPick } from "./logo";
 export { LookPreview, PhotoPick, PhotoTile, PickTile, PieceCard, PieceImage, PieceVideo, Slide, Tick, VideoBeingMade } from "./media";
 export { Screen } from "./screen";
 export { ErrorState, LoadingState, Notice, Spinner } from "./states";

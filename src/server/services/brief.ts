@@ -22,6 +22,7 @@ export function briefFor(brand: BrandRow): BrandBrief {
     audience: brand.audience,
     primaryColor: brand.primaryColor,
     accentColor: brand.accentColor,
+    lettering: brand.lettering,
     understood: brand.understood,
     answers,
     profile: brand.profile,

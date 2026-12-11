@@ -1,6 +1,7 @@
 import type {
   AnswerInput,
   Brand,
+  BrandKitInput,
   ChannelLink,
   CorrectInput,
   EditPieceInput,
@@ -12,6 +13,7 @@ import type {
   IdeaInput,
   Photo,
   Piece,
+  Platform,
   StartRunInput,
   StepEvent,
 } from "@/core/contracts";
@@ -51,7 +53,7 @@ async function call<Data>(path: string, init?: RequestInit): Promise<Data> {
   return body.data as Data;
 }
 
-function send<Data>(method: "POST" | "PATCH", path: string, payload?: unknown): Promise<Data> {
+function send<Data>(method: "POST" | "PATCH" | "DELETE", path: string, payload?: unknown): Promise<Data> {
   return call<Data>(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload ?? {}) });
 }
 
@@ -98,6 +100,14 @@ export const api = {
   signOut: () => send<null>("POST", "/sign-out"),
   channels: (brandId: string) => call<ChannelLink[]>(`/brands/${brandId}/channels`),
   connect: (brandId: string, channel: Channel) => send<ChannelLink[]>("POST", `/brands/${brandId}/channels`, { channel }),
+  disconnect: (brandId: string, channel: Channel) => send<ChannelLink[]>("DELETE", `/brands/${brandId}/channels`, { channel }),
+  platforms: (brandId: string) => call<Platform[]>(`/brands/${brandId}/platforms`),
+  updateBrandKit: (brandId: string, input: BrandKitInput) => send<Brand>("PATCH", `/brands/${brandId}/kit`, input),
+  uploadLogo: (brandId: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return sendForm<Brand>(`/brands/${brandId}/logo`, form);
+  },
   publish: (pieceId: string, channel: Channel) => send<Piece>("POST", `/pieces/${pieceId}/publish`, { channel }),
   download: (pieceId: string) => send<Piece>("POST", `/pieces/${pieceId}/download`),
   subscribe: (brandId: string) => send<Brand>("POST", `/brands/${brandId}/subscribe`),

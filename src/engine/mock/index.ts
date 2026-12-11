@@ -68,9 +68,14 @@ function lookFor(treatment: Treatment, category: CategoryEntry, brand: BrandBrie
     emphasis: words.emphasis,
     subline: words.subline,
     placement: treatment === "grounded" ? "bottom" : "top",
-    font: treatment === "brand" ? "sans" : "serif",
+    font: treatment === "brand" ? (brand.lettering ?? "sans") : "serif",
     accentColor: treatment === "brand" ? brand.primaryColor : brand.accentColor,
   };
+}
+
+// Stand-in tags, made from the words the category is recognised by.
+function standInTags(category: CategoryEntry): string[] {
+  return category.keywords.slice(0, 4).map((word) => word.charAt(0).toUpperCase() + word.slice(1));
 }
 
 function withNextAction(caption: string, nextAction: string | null): string {
@@ -83,13 +88,13 @@ function makeSet(brand: BrandBrief, photoIds: string[], runNumber: number): Piec
   const lead = (runNumber - 1) % Math.max(photoIds.length, 1);
 
   const drafts: PieceDraft[] = [
-    { kind: "photo_post", caption: withNextAction(category.captions[0], brand.nextAction), photoIndex: lead, looks, storyboard: null, videoTakesSeconds: null, takesSeconds: SECONDS.photoPost },
-    { kind: "carousel", caption: withNextAction(category.captions[1], brand.nextAction), photoIndex: (lead + 1) % Math.max(photoIds.length, 1), looks: [looks[1], looks[0], looks[2]], storyboard: null, videoTakesSeconds: null, takesSeconds: SECONDS.carousel },
+    { kind: "photo_post", hashtags: standInTags(category), caption: withNextAction(category.captions[0], brand.nextAction), photoIndex: lead, looks, storyboard: null, videoTakesSeconds: null, takesSeconds: SECONDS.photoPost },
+    { kind: "carousel", hashtags: standInTags(category), caption: withNextAction(category.captions[1], brand.nextAction), photoIndex: (lead + 1) % Math.max(photoIds.length, 1), looks: [looks[1], looks[0], looks[2]], storyboard: null, videoTakesSeconds: null, takesSeconds: SECONDS.carousel },
   ];
 
   if (photoIds.length >= MIN_REEL_PHOTOS) {
     const storyboard: StoryboardFrame[] = category.reelLines.map((line, index) => ({ photoId: photoIds[index % photoIds.length], line, seconds: 3 }));
-    drafts.push({ kind: "reel", caption: withNextAction(category.captions[2], brand.nextAction), photoIndex: lead, looks: [], storyboard, videoTakesSeconds: SECONDS.reelVideo, takesSeconds: SECONDS.reelStoryboard });
+    drafts.push({ kind: "reel", hashtags: standInTags(category), caption: withNextAction(category.captions[2], brand.nextAction), photoIndex: lead, looks: [], storyboard, videoTakesSeconds: SECONDS.reelVideo, takesSeconds: SECONDS.reelStoryboard });
   }
   return drafts;
 }
@@ -108,7 +113,7 @@ function makeFromThought(brand: BrandBrief, thought: string, photoIds: string[])
   });
 
   const drafts: PieceDraft[] = [
-    { kind: "photo_post", caption: withNextAction(shaped.said, brand.nextAction), photoIndex: 0, looks, storyboard: null, videoTakesSeconds: null, takesSeconds: SECONDS.photoPost },
+    { kind: "photo_post", hashtags: standInTags(category), caption: withNextAction(shaped.said, brand.nextAction), photoIndex: 0, looks, storyboard: null, videoTakesSeconds: null, takesSeconds: SECONDS.photoPost },
   ];
 
   if (photoIds.length >= MIN_CAROUSEL_PHOTOS) {
@@ -118,13 +123,13 @@ function makeFromThought(brand: BrandBrief, thought: string, photoIds: string[])
       .filter((_, index) => index !== 1)
       .slice(0, MOST_MIDDLE_SLIDES)
       .map((photoId, index) => ({ photoId, line: lines[index] ?? category.label, seconds: 0 }));
-    drafts.push({ kind: "carousel", caption: withNextAction(`${shaped.said} Swipe to see more.`, brand.nextAction), photoIndex: 1, looks: [looks[1], looks[0], looks[2]], storyboard, videoTakesSeconds: null, takesSeconds: SECONDS.carousel });
+    drafts.push({ kind: "carousel", hashtags: standInTags(category), caption: withNextAction(`${shaped.said} Swipe to see more.`, brand.nextAction), photoIndex: 1, looks: [looks[1], looks[0], looks[2]], storyboard, videoTakesSeconds: null, takesSeconds: SECONDS.carousel });
   }
 
   if (photoIds.length >= MIN_REEL_PHOTOS) {
     const lines = [shaped.headline, ...category.reelLines.slice(1)];
     const storyboard: StoryboardFrame[] = lines.map((line, index) => ({ photoId: photoIds[index % photoIds.length], line, seconds: 3 }));
-    drafts.push({ kind: "reel", caption: withNextAction(`${shaped.said} Here is a quick look.`, brand.nextAction), photoIndex: 0, looks: [], storyboard, videoTakesSeconds: SECONDS.reelVideo, takesSeconds: SECONDS.reelStoryboard });
+    drafts.push({ kind: "reel", hashtags: standInTags(category), caption: withNextAction(`${shaped.said} Here is a quick look.`, brand.nextAction), photoIndex: 0, looks: [], storyboard, videoTakesSeconds: SECONDS.reelVideo, takesSeconds: SECONDS.reelStoryboard });
   }
   return drafts;
 }
