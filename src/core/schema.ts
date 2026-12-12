@@ -65,6 +65,10 @@ export const brands = pgTable("brands", {
   // The day an event focus builds up to, as YYYY-MM-DD in the owner's time zone.
   focusDay: text(),
   cadence: text({ enum: CADENCES }).notNull().default("weekly"),
+  // Whether the owner gets an email when a new set is ready. emailStopKey is
+  // in every such email's stop link; it can only turn these emails off.
+  hasReadyEmails: boolean().notNull().default(true),
+  emailStopKey: text(),
   // The owner's time zone, taken from their device, so suggested posting
   // times land at a sensible hour for them.
   timeZone: text(),

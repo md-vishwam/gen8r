@@ -106,6 +106,7 @@ export const api = {
   signIn: (email: string, returnTo?: string, humanToken?: string) => send<{ sentTo: string }>("POST", "/sign-in", { email, returnTo, humanToken }),
   confirmLink: (token: string) => send<{ next: string }>("POST", "/sign-in/confirm", { token }),
   signOut: () => send<null>("POST", "/sign-out"),
+  stopEmails: (brandKey: string, stopKey: string) => send<{ isStopped: true }>("POST", `/stop-emails?b=${encodeURIComponent(brandKey)}&k=${encodeURIComponent(stopKey)}`),
   channels: (brandId: string) => call<ChannelLink[]>(`/brands/${brandId}/channels`),
   connect: (brandId: string, channel: Channel, returnTo: string) => send<ConnectStart>("POST", `/brands/${brandId}/channels`, { channel, returnTo }),
   finishConnect: (brandId: string, channel: Channel) => send<ChannelLink[]>("POST", `/brands/${brandId}/channels/finish`, { channel }),

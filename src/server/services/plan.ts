@@ -20,7 +20,7 @@ export async function subscribe(brandId: string): Promise<BrandRecord> {
 
 export async function answerFocus(brandId: string, input: FocusInput): Promise<BrandRecord> {
   const db = await getDb();
-  const brand = await updateBrand(brandId, { focus: input.focus, focusNote: input.focusNote ?? null, focusDay: input.focus === "event" ? (input.focusDay ?? null) : null, ...(input.cadence ? { cadence: input.cadence } : {}) });
+  const brand = await updateBrand(brandId, { focus: input.focus, focusNote: input.focusNote ?? null, focusDay: input.focus === "event" ? (input.focusDay ?? null) : null, ...(input.cadence ? { cadence: input.cadence } : {}), ...(input.hasReadyEmails === undefined ? {} : { hasReadyEmails: input.hasReadyEmails }) });
   await logStep(db, brandId, "question_answered", { focus: input.focus });
   return brand;
 }

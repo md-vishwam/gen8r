@@ -17,7 +17,9 @@ const EXPECTED_SECONDS = 20;
 // Shown until the real answer lands, never as an answer.
 const WAITING_COLOURS = { primaryColor: "#1F2937", accentColor: "#9CA3AF" };
 
-function view(row: BrandRow): BrandRecord {
+// The stop key stays on the server: it belongs in the owner's inbox only.
+function view({ emailStopKey, ...row }: BrandRow): BrandRecord {
+  void emailStopKey;
   const logoUrl = row.logoKey ? fileUrl(row.logoKey) : (row.profile?.logoUrl ?? null);
   return { ...row, logoUrl, isLearned: row.understoodAt !== null && row.learnedAt.getTime() <= Date.now() };
 }

@@ -1,7 +1,10 @@
 // The words for Home: the owner's posts by stage, and what each card offers.
 // Kept apart only so words.ts stays readable.
 
+import { numbersText } from "./names";
+
 export const homeWords = {
+  numbersText,
   title: "Your posts",
   lead: "Approve a post and it goes out at its time. Change the time, or post it now, until then.",
   locked: "More posts are part of the plan.",
@@ -15,8 +18,6 @@ export const homeWords = {
   nothingPosted: "Nothing posted yet.",
   // A platform's own words for its numbers, in the owner's words. A number the
   // platform does not report is not shown.
-  metricNames: { impressions: "seen", likes: "likes", comments: "comments", saved: "saves", shares: "shares", clicks: "clicks", outbound_clicks: "link clicks", profile_visits: "profile visits", follows: "follows", replies: "replies", reposts: "reposts", quotes: "quotes", retweets: "reposts" } as Record<string, string>,
-  metricOne: { likes: "like", comments: "comment", saved: "save", shares: "share", clicks: "click", outbound_clicks: "link click", profile_visits: "profile visit", follows: "follow", replies: "reply", reposts: "repost", quotes: "quote", retweets: "repost" } as Record<string, string>,
   resultsOn: (channel: string, numbers: string) => `${channel}: ${numbers}`,
   postedOn: (iso: string) => `Posted ${new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}`,
   fromPhotos: "From your photos",
@@ -37,12 +38,15 @@ export const homeWords = {
   nextOn: (iso: string) => `Next set ${new Date(iso).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}.`,
   nextSoon: "Next set is on its way.",
   waitingFirst: "The next set waits until you've been through the posts waiting on you.",
+  noEmails: "No emails about new posts.",
   aboutDefault: "About: keeping you visible.",
   about: (focus: string, note: string | null) => `About: ${note ? `${focus.toLowerCase()}, ${note}` : focus.toLowerCase()}.`,
   change: "Change",
   howOften: "How often new posts arrive",
   focusDay: "The date",
   focusDayExample: "Posts build up to it.",
+  readyEmails: "Email me when they're ready",
+  readyEmailsNote: "With how your best post did lately.",
   saveLoop: "Save",
   loopSaved: "Saved. Your next posts will follow this.",
   focuses: { launch: "Something new", event: "An event or a date", best_work: "Our best work", stay_visible: "Just staying visible" },

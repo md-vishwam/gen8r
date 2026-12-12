@@ -4,6 +4,7 @@
 import { homeWords } from "./home";
 import { settingsWords } from "./settings";
 import { followUpWords, learnWords } from "./learn";
+import { channelNames } from "./names";
 import { postWords } from "./post";
 
 const minutes = (seconds: number) => Math.max(1, Math.round(seconds / 60));
@@ -192,17 +193,7 @@ export const words = {
   connect: {
     title: "Where should it go?",
     lead: "Connect one account and we post for you. Or download the post and share it yourself.",
-    channels: {
-      instagram: "Instagram",
-      facebook: "Facebook",
-      linkedin: "LinkedIn",
-      tiktok: "TikTok",
-      youtube: "YouTube Shorts",
-      pinterest: "Pinterest",
-      google_business: "Google Business Profile",
-      whatsapp: "WhatsApp",
-      reddit: "Reddit",
-    },
+    channels: channelNames,
     connect: (channel: string) => `Connect ${channel}`,
     connected: (handle: string) => `Connected as ${handle}`,
     privacy: "Connecting opens the platform's own sign-in. We never see your password.",

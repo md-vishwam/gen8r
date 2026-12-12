@@ -47,20 +47,26 @@ function scoreOf(metrics: Record<string, number>): number {
   return Object.entries(metrics).reduce((sum, [key, value]) => sum + (weight[key] ?? 0) * value, 0) + (metrics.impressions ?? 0) / 100;
 }
 
-// The brand's best recent posts, in words the art director can lean on.
-export async function whatWorked(db: Db, brandId: string): Promise<string[]> {
+export type BestPost = { kind: string; said: string; channel: string; metrics: Record<string, number>; permalink: string | null };
+
+// The brand's best recent posts, best first, with the words each carried.
+export async function bestPosts(db: Db, brandId: string, count = BEST_SHOWN): Promise<BestPost[]> {
   const rows = await db
-    .select({ kind: pieces.kind, caption: pieces.caption, pieceId: pieces.id, channel: deliveries.channel, metrics: deliveries.metrics })
+    .select({ kind: pieces.kind, caption: pieces.caption, pieceId: pieces.id, channel: deliveries.channel, metrics: deliveries.metrics, permalink: deliveries.permalink })
     .from(deliveries)
     .innerJoin(pieces, eq(pieces.id, deliveries.pieceId))
     .where(and(eq(deliveries.brandId, brandId), isNotNull(deliveries.metrics), gt(deliveries.createdAt, new Date(Date.now() - LOOKS_BACK_MS))))
     .orderBy(desc(deliveries.createdAt));
-  const best = rows.flatMap((row) => (row.metrics ? [{ ...row, metrics: row.metrics, score: scoreOf(row.metrics) }] : [])).sort((a, b) => b.score - a.score).slice(0, BEST_SHOWN);
+  const best = rows.flatMap((row) => (row.metrics ? [{ ...row, metrics: row.metrics, score: scoreOf(row.metrics) }] : [])).sort((a, b) => b.score - a.score).slice(0, count);
   if (best.length === 0) return [];
   const headlines = await db.select({ pieceId: looks.pieceId, spec: looks.spec }).from(looks).where(and(inArray(looks.pieceId, best.map((row) => row.pieceId)), eq(looks.isPicked, true)));
-  return best.map((row) => {
-    const said = headlines.find((look) => look.pieceId === row.pieceId)?.spec.headline ?? row.caption.slice(0, 100);
-    const numbers = Object.entries(row.metrics).map(([key, value]) => `${value} ${key.replace(/_/g, " ")}`).join(", ");
-    return `A ${row.kind.replace("_", " ")} on ${row.channel} saying "${said}" got ${numbers}.`;
+  return best.map((row) => ({ kind: row.kind, channel: row.channel, metrics: row.metrics, permalink: row.permalink, said: headlines.find((look) => look.pieceId === row.pieceId)?.spec.headline ?? row.caption.slice(0, 100) }));
+}
+
+// The same, in words the art director can lean on.
+export async function whatWorked(db: Db, brandId: string): Promise<string[]> {
+  return (await bestPosts(db, brandId)).map((post) => {
+    const numbers = Object.entries(post.metrics).map(([key, value]) => `${value} ${key.replace(/_/g, " ")}`).join(", ");
+    return `A ${post.kind.replace("_", " ")} on ${post.channel} saying "${post.said}" got ${numbers}.`;
   });
 }

@@ -79,7 +79,6 @@ export function PieceSection({ stage, empty, pieces, top, ...actions }: SectionP
   );
 }
 
-const SHOWN_FIRST = ["impressions", "likes", "comments", "saved", "shares", "follows"];
 
 // What each platform reported for a live post, most telling numbers first.
 function ResultsLines({ piece }: { piece: Piece }) {
@@ -89,13 +88,9 @@ function ResultsLines({ piece }: { piece: Piece }) {
   return (
     <Stack gap="xs">
       {live.map((delivery) => {
-        const metrics = delivery.metrics ?? {};
-        const order = [...SHOWN_FIRST.filter((key) => key in metrics), ...Object.keys(metrics).filter((key) => !SHOWN_FIRST.includes(key) && copy.metricNames[key])];
-        const name = (key: string) => (metrics[key] === 1 ? copy.metricOne[key] : undefined) ?? copy.metricNames[key] ?? key;
-        const numbers = order.map((key) => `${metrics[key].toLocaleString("en-AU")} ${name(key)}`).join(" · ");
         return (
           <Text key={delivery.id} role="caption" tone="muted">
-            {copy.resultsOn(words.connect.channels[delivery.channel], numbers)}
+            {copy.resultsOn(words.connect.channels[delivery.channel], copy.numbersText(delivery.metrics ?? {}))}
           </Text>
         );
       })}

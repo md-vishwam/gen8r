@@ -98,7 +98,7 @@ const RETRY_AFTER_MS = 30_000;
 // Only one request may make a given lot, however many arrive at once. Making
 // takes as long as the art director does, so it runs after the response and
 // the screens keep reading until the posts are there.
-async function makeLotOnce(db: Db, brandId: string, runNumber: number, make: () => Promise<void>, eventDay: string | null = null): Promise<PieceRecord[]> {
+async function makeLotOnce(db: Db, brandId: string, runNumber: number, make: () => Promise<void>, eventDay: string | null = null, onMade?: () => Promise<void>): Promise<PieceRecord[]> {
   const lot = and(eq(runs.brandId, brandId), eq(runs.runNumber, runNumber));
   await db.delete(runs).where(and(lot, lt(runs.failedAt, new Date(Date.now() - RETRY_AFTER_MS))));
   const claimed = await db.insert(runs).values({ id: newId("run"), brandId, runNumber, eventDay }).onConflictDoNothing().returning({ id: runs.id });
@@ -106,6 +106,7 @@ async function makeLotOnce(db: Db, brandId: string, runNumber: number, make: () 
     after(async () => {
       try {
         await make();
+        await onMade?.().catch((error) => console.error(`[pieces] lot ${runNumber} for ${brandId} was made, but what follows failed`, error));
       } catch (error) {
         console.error(`[pieces] could not make lot ${runNumber} for ${brandId}`, error);
         await db.update(runs).set({ failedAt: new Date() }).where(lot);
@@ -117,7 +118,7 @@ async function makeLotOnce(db: Db, brandId: string, runNumber: number, make: () 
 
 // Makes the posts for one run. Calling it again for the same run returns the
 // posts that exist, so a double tap or a reload never makes a second lot.
-export async function makeSet(brandId: string, runNumber: number, eventDay: string | null = null): Promise<PieceRecord[]> {
+export async function makeSet(brandId: string, runNumber: number, eventDay: string | null = null, onMade?: () => Promise<void>): Promise<PieceRecord[]> {
   const db = await getDb();
   const existing = await listPieces(brandId, runNumber);
   if (existing.length > 0) return existing;
@@ -127,7 +128,7 @@ export async function makeSet(brandId: string, runNumber: number, eventDay: stri
     const drafts = await engine.makeSet({ brand: { ...briefFor(brand), worked: await whatWorked(db, brandId) }, photos: photoBriefs(pictures), runNumber, said: await alreadySaid(db, brandId) });
     await saveDrafts(db, brand, { runNumber, drafts, photos: pictures, thought: null });
     if (runNumber === 1) await logStep(db, brandId, "first_set_shown", { pieces: drafts.length });
-  }, eventDay);
+  }, eventDay, onMade);
 }
 
 // Each draft is stored with the moment it becomes visible, one after another,
