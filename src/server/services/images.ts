@@ -10,8 +10,6 @@ import { getFile, putFile } from "../storage";
 import { loadBrand } from "./brands";
 import { listPhotos } from "./photos";
 import { loadPiece } from "./pieces";
-import type { PieceRecord } from "@/core/contracts";
-import type { Picture } from "@/engine/publisher";
 
 const LAST_SLIDE = 3;
 
@@ -93,15 +91,3 @@ export async function slideImage(pieceId: string, index: number): Promise<Buffer
 
 // The pictures that go out with a post: the picked look for a photo post, every
 // slide for a carousel. A reel goes out as video, which this does not make.
-export async function picturesFor(piece: PieceRecord): Promise<Picture[]> {
-  if (piece.kind === "photo_post") {
-    const lookId = piece.pickedLookId ?? piece.looks[0]?.id;
-    if (!lookId) throw new AppError("not_ready", "This post has no picture yet");
-    return [{ bytes: await lookImage(lookId), fileName: "post.jpg" }];
-  }
-  if (piece.kind === "carousel") {
-    const slides = await Promise.all(piece.slideUrls.map((_, index) => slideImage(piece.id, index)));
-    return slides.map((bytes, index) => ({ bytes, fileName: `slide-${index + 1}.jpg` }));
-  }
-  return [];
-}

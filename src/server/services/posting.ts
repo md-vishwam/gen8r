@@ -3,7 +3,7 @@ import { getDb } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { pieces } from "@/core/schema";
 import { publisher } from "@/engine";
-import { picturesFor } from "./images";
+import { mediaFor } from "./media";
 import { getPiece } from "./pieces";
 import { listChannels, sendPiece } from "./publishing";
 
@@ -28,7 +28,7 @@ export async function postDue(now = new Date()): Promise<Round> {
       continue;
     }
     try {
-      const { piece: after, sent } = await sendPiece(piece.id, link.channel, getPiece, picturesFor);
+      const { piece: after, sent } = await sendPiece(piece.id, link.channel, getPiece, mediaFor);
       if (!sent) continue;
       if (after.status === "publish_failed") round.failed += 1;
       else round.posted += 1;

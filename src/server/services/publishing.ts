@@ -7,7 +7,7 @@ import { channels, deliveries, pieces } from "@/core/schema";
 import { CHANNELS, type Channel } from "@/core/vocabulary";
 import { postWords } from "@/copy/post";
 import { publisher } from "@/engine";
-import { NotPosted, type Picture } from "@/engine/publisher";
+import { type Media, NotPosted } from "@/engine/publisher";
 import { logStep, logStepOnce } from "../steps";
 import { loadBrand } from "./brands";
 import { fullCaption } from "@/core/hashtags";
@@ -115,9 +115,9 @@ export async function publishPiece(
   pieceId: string,
   channel: Channel,
   load: (id: string) => Promise<PieceRecord>,
-  picturesFor: (piece: PieceRecord) => Promise<Picture[]>,
+  mediaFor: (piece: PieceRecord) => Promise<Media>,
 ): Promise<PieceRecord> {
-  return (await sendPiece(pieceId, channel, load, picturesFor)).piece;
+  return (await sendPiece(pieceId, channel, load, mediaFor)).piece;
 }
 
 // As publishPiece, and says whether this call was the one that sent it: a post
@@ -126,7 +126,7 @@ export async function sendPiece(
   pieceId: string,
   channel: Channel,
   load: (id: string) => Promise<PieceRecord>,
-  picturesFor: (piece: PieceRecord) => Promise<Picture[]>,
+  mediaFor: (piece: PieceRecord) => Promise<Media>,
 ): Promise<{ piece: PieceRecord; sent: boolean }> {
   const db = await getDb();
   const piece = await load(pieceId);
@@ -138,7 +138,7 @@ export async function sendPiece(
   const sender = publisher();
   if (!sender.postsTo.includes(channel)) throw new AppError("forbidden", "Posting to this platform is not available yet");
   if (piece.kind === "reel" && !sender.postsVideo) throw new AppError("not_ready", "Reels can be downloaded for now");
-  const pictures = await picturesFor(piece);
+  const media = await mediaFor(piece);
 
   const [claimed] = await db
     .update(pieces)
@@ -149,7 +149,7 @@ export async function sendPiece(
 
   const delivery = { id: newId("delivery"), brandId: piece.brandId, pieceId, channel };
   try {
-    const { postKey } = await sender.publish({ channel, profileKey: link.providerProfileKey, caption: captionFor(piece), pictures });
+    const { postKey } = await sender.publish({ channel, profileKey: link.providerProfileKey, caption: captionFor(piece), media });
     await db.insert(deliveries).values({ ...delivery, status: "accepted", providerPostKey: postKey });
   } catch (error) {
     if (error instanceof NotPosted || error instanceof AppError) {
