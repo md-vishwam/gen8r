@@ -269,6 +269,9 @@ export const words = {
     lead: "Say it in your own words. One line is enough.",
     field: "Your idea",
     example: "For example: 20% off bookings made this month",
+    make: "What to make",
+    makes: { set: "Post, carousel and reel", photo_post: "Just a post", carousel: "Just a carousel", reel: "Just a reel" },
+    reelNeeds: "A reel needs 4 photos. Pick more, or add some.",
     photos: "Photos to use",
     photosHint: "Pick the ones that go with it, or leave it to us.",
     noPhotos: "Add a photo so there is something to post.",
@@ -278,7 +281,7 @@ export const words = {
     locked: "Posts from your own ideas are part of the plan.",
     toPlan: "See the plan",
     failed: "That did not go through. Check your connection and try again.",
-    action: "Make posts",
+    action: { set: "Make posts", photo_post: "Make the post", carousel: "Make the carousel", reel: "Make the reel" },
     next: "Next: we make posts from this. Nothing goes out until you approve.",
   },
 };

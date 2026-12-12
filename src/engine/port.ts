@@ -55,7 +55,7 @@ export type PieceDraft = {
 };
 
 // "said" in makeSet and makeFromThought is what earlier posts already said, so
-// a new lot does not repeat it.
+// a new lot does not repeat it. "only" names the one kind of post asked for.
 export type BrandBrief = {
   name: string;
   category: string;
@@ -77,7 +77,7 @@ export interface Engine {
   refineBusiness(input: RefineInput): Promise<BusinessProfile | null>;
   checkPhoto(input: { fileName: string; width: number; height: number; position: number; bytes: Buffer }): Promise<Timed<PhotoCheck>>;
   makeSet(input: { brand: BrandBrief; photos: PhotoBrief[]; runNumber: number; said: string[] }): Promise<PieceDraft[]>;
-  makeFromThought(input: { brand: BrandBrief; thought: string; photos: PhotoBrief[]; said: string[] }): Promise<PieceDraft[]>;
+  makeFromThought(input: { brand: BrandBrief; thought: string; photos: PhotoBrief[]; said: string[]; only: PieceKind | null }): Promise<PieceDraft[]>;
   pictureIdea(input: { brand: BrandBrief; thought: string | null; count: number }): Promise<ImageWish[]>;
   makeImage(input: { prompt: string; style: ImageStyle; anchor: Buffer | null }): Promise<Buffer | null>;
   findStock(input: { query: string; count: number }): Promise<FoundImage[]>;

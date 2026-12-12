@@ -1,7 +1,7 @@
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { brands, channels, deliveries, helpRequests, looks, photos, pieces, stepEvents } from "./schema";
-import { CHANNELS, FOCUSES, IMAGE_PACKAGES, IMAGE_STYLES, LETTERINGS, REVIEW_MODES, UNDERSTOOD_KEYS, type ImagePackage, type ImageStyle } from "./vocabulary";
+import { CHANNELS, FOCUSES, IDEA_MAKES, IMAGE_PACKAGES, IMAGE_STYLES, LETTERINGS, REVIEW_MODES, UNDERSTOOD_KEYS, type ImagePackage, type ImageStyle } from "./vocabulary";
 import { hashtagsFrom, MOST_HASHTAGS } from "./hashtags";
 
 // API inputs are picked from the table definitions, so a field is validated
@@ -102,6 +102,7 @@ export const reviewModeInput = z.object({ reviewMode: z.enum(REVIEW_MODES) });
 export const ideaInput = z.object({
   thought: z.string().trim().min(3).max(280),
   photoIds: z.array(z.string().max(40)).max(10),
+  make: z.enum(IDEA_MAKES).default("set"),
 });
 
 export const helpRequestInput = createInsertSchema(helpRequests, { note: (field) => field.trim().min(1).max(500) }).pick({ note: true, isCallRequested: true });

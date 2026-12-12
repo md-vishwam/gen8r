@@ -3,6 +3,10 @@
 export const PIECE_KINDS = ["photo_post", "carousel", "reel"] as const;
 export type PieceKind = (typeof PIECE_KINDS)[number];
 
+// What an idea makes: a whole set, or one kind of post on its own.
+export const IDEA_MAKES = ["set", ...PIECE_KINDS] as const;
+export type IdeaMake = (typeof IDEA_MAKES)[number];
+
 export const PIECE_STATUSES = [
   "draft",
   "approved",

@@ -1,3 +1,4 @@
+import type { PieceKind } from "@/core/vocabulary";
 import type { BrandBrief, PhotoBrief } from "../port";
 
 // The brief the art director writes a set from: who the business is, what each
@@ -72,10 +73,13 @@ const RULES = `Rules:
 - Every piece has its own "hashtags": 3 to 5 that real customers would search, mixing the place, the occasion and the service, each without the # sign.
 - Do not repeat what earlier posts said.`;
 
-export function buildPlanPrompt(brand: BrandBrief, photos: PhotoBrief[], said: string[], thought: string | null, withReel: boolean): string {
+const ONLY_NAME: Record<PieceKind, string> = { photo_post: "photo post", carousel: "carousel", reel: "reel" };
+
+export function buildPlanPrompt(brand: BrandBrief, photos: PhotoBrief[], said: string[], thought: string | null, withReel: boolean, only: PieceKind | null = null): string {
   const parts = [`The brief:\n${brandBlock(brand)}`, `Their photos:\n${photoBlock(photos)}`];
   if (thought) parts.push(`The owner wants to post about: "${thought}". Every piece is about this. Photo 1 is the one they chose first; lead with it.`);
   if (said.length > 0) parts.push(`Earlier posts already said:\n${said.map((line) => `- ${line}`).join("\n")}`);
   parts.push(`Plan one set: a photo post, a carousel${withReel ? " and a reel" : ""}.`);
+  if (only) parts.push(`The owner will only use the ${ONLY_NAME[only]}, so it gets your best photos and words. Still return the whole JSON.`);
   return `${parts.join("\n\n")}\n\n${RULES}\n\n${shape(withReel)}`;
 }

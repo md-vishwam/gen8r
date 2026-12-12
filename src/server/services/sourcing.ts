@@ -4,6 +4,7 @@ import { getDb } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { brands, photos } from "@/core/schema";
 import { engine } from "@/engine";
+import type { IdeaMake } from "@/core/vocabulary";
 import type { ImageWish } from "@/engine/port";
 import { entitlementsFor } from "../entitlements";
 import { logStep } from "../steps";
@@ -14,8 +15,14 @@ import { listPhotos, storePicture } from "./photos";
 
 type BrandRow = typeof brands.$inferSelect;
 
-// Enough pictures for a photo post, a carousel and a reel.
-export const PICTURES_PER_LOT = 4;
+// Enough pictures for what is being made: a reel needs four, a carousel a
+// cover and two slides, a photo post one.
+const PICTURES_FOR: Record<IdeaMake, number> = { set: 4, photo_post: 1, carousel: 3, reel: 4 };
+export const LEAST_REEL_PICTURES = PICTURES_FOR.reel;
+
+export function picturesWanted(make: IdeaMake): number {
+  return PICTURES_FOR[make];
+}
 
 export function ownUsable(all: PhotoRecord[]): PhotoRecord[] {
   return all.filter((photo) => photo.source === "own" && photo.verdict === "usable");
@@ -90,7 +97,7 @@ async function findPictures(brand: BrandRow, thought: string | null, wanted: num
 // The pictures one lot is made from. Photos the owner picked are used as they
 // are; otherwise their own photos lead, starting from a different one each
 // lot, and found pictures fill the rest.
-export async function picturesForLot(brand: BrandRow, lot: { runNumber: number; thought: string | null; photoIds: string[] }): Promise<PhotoRecord[]> {
+export async function picturesForLot(brand: BrandRow, lot: { runNumber: number; thought: string | null; photoIds: string[]; wanted: number }): Promise<PhotoRecord[]> {
   const all = await listPhotos(brand.id);
   const usable = all.filter((photo) => photo.verdict === "usable");
   const picked = lot.photoIds.flatMap((id) => usable.filter((photo) => photo.id === id));
@@ -99,7 +106,7 @@ export async function picturesForLot(brand: BrandRow, lot: { runNumber: number; 
   const own = brand.imagePackages.includes("own") ? ownUsable(all) : [];
   const start = (lot.runNumber - 1) % Math.max(own.length, 1);
   const rotated = [...own.slice(start), ...own.slice(0, start)];
-  const wanted = PICTURES_PER_LOT - rotated.length;
+  const wanted = lot.wanted - rotated.length;
   if (wanted <= 0) return rotated;
   return [...rotated, ...(await findPictures(brand, lot.thought, wanted, all))];
 }
