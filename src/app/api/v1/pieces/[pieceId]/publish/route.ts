@@ -8,5 +8,5 @@ import { publishPiece } from "@/server/services/publishing";
 export const POST = defineRoute({
   access: ({ pieceId }) => brandOfPiece(pieceId),
   input: publishInput,
-  handler: ({ params, input }) => publishPiece(params.pieceId, input.channel, getPiece, mediaFor),
+  handler: ({ params, input }) => publishPiece(params.pieceId, input.channels, getPiece, mediaFor),
 });

@@ -2,17 +2,21 @@
 
 import { useState } from "react";
 import { api } from "@/client/api";
+import { finishReturnedLink, startLinking } from "@/client/linking";
 import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import type { Channel } from "@/core/vocabulary";
 import { BOOK_A_CALL_URL, SUPPORT_EMAIL } from "@/core/contact";
+import { PLACED } from "@/core/destinations";
 import { Button, Notice, Row, Screen, Spinner, Stack, Surface, Text, toast } from "@/ui";
+import { PlacementPick } from "./PlacementPick";
 import { useIds, WhenLoaded } from "./shared";
 
 async function loadConnections(brandId: string) {
+  const notReturned = await finishReturnedLink(brandId);
   const [links, platforms, brand] = await Promise.all([api.channels(brandId), api.platforms(brandId), api.brand(brandId)]);
-  return { links, platforms, business: brand.name };
+  return { links, platforms, business: brand.name, notReturned };
 }
 
 // A person to help, right where people get stuck: a call booked straight
@@ -52,13 +56,15 @@ export function ConnectionsScreen() {
 
   return (
     <WhenLoaded state={state}>
-      {({ links, platforms, business }) => {
+      {({ links, platforms, business, notReturned }) => {
+        const replaceLinks = (next: typeof links) => state.replace({ links: next, platforms, business, notReturned: null });
         async function change(channel: Channel, linked: boolean) {
           setBusy(channel);
           setFailed(null);
           try {
-            const next = linked ? await api.disconnect(brandId, channel) : await api.connect(brandId, channel);
-            state.replace({ links: next, platforms, business });
+            const next = linked ? await api.disconnect(brandId, channel) : await startLinking(brandId, channel, paths.connections(brandId));
+            if (!next) return;
+            replaceLinks(next);
             if (linked) toast(copy.disconnected(names[channel]));
           } catch {
             setFailed(channel);
@@ -70,9 +76,9 @@ export function ConnectionsScreen() {
         return (
           <Screen title={copy.title} lead={copy.lead} back={{ href: paths.settings(brandId), label: words.settings.back }}>
             <Stack gap="sm">
-              {failed && (
+              {(failed || notReturned) && (
                 <Stack gap="sm">
-                  <Notice tone="caution">{copy.failed(names[failed])}</Notice>
+                  <Notice tone="caution">{failed ? copy.failed(names[failed]) : copy.returnFailed(names[notReturned ?? "instagram"])}</Notice>
                   <StuckHelp business={business} />
                 </Stack>
               )}
@@ -105,10 +111,11 @@ export function ConnectionsScreen() {
                         </Button>
                       )}
                     </Row>
+                    {link && canPost && PLACED.includes(channel) && <PlacementPick brandId={brandId} link={link} onChosen={replaceLinks} />}
                   </Surface>
                 );
               })}
-              {!failed && <StuckHelp business={business} />}
+              {!failed && !notReturned && <StuckHelp business={business} />}
             </Stack>
           </Screen>
         );

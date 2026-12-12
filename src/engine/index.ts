@@ -30,8 +30,9 @@ const realEngine: Engine = {
 };
 export const engine: Engine = process.env.OPENROUTER_API_KEY ? realEngine : mockEngine;
 
-// Real posting needs a key and at least one allowed account; without both,
-// nothing can leave the app.
+// Real posting needs a key, and either a list of allowed accounts or hosted
+// connecting turned on; without both, nothing can leave the app.
 export function publisher(): Publisher {
-  return process.env.POSTPROXY_API_KEY && process.env.POSTPROXY_PROFILES ? postproxyPublisher : mockPublisher;
+  const allowed = process.env.POSTPROXY_PROFILES || process.env.POSTPROXY_CONNECT === "hosted";
+  return process.env.POSTPROXY_API_KEY && allowed ? postproxyPublisher : mockPublisher;
 }

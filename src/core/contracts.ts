@@ -68,6 +68,9 @@ export const signInInput = z.object({ email: z.email().max(200), returnTo: z.str
 export const confirmLinkInput = z.object({ token: z.string().min(20).max(100) });
 
 export const connectInput = z.object({ channel: z.enum(CHANNELS) });
+// returnTo is the page the owner comes back to after signing in on the platform.
+export const connectStartInput = connectInput.extend({ returnTo: z.string().max(200) });
+export const placementInput = connectInput.extend({ placementKey: z.string().min(1).max(200) });
 
 const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/, "A colour like #7304CD");
 export const brandKitInput = z.object({
@@ -90,7 +93,8 @@ export const imageSettingsInput = z.object({
 export type ImageSettingsInput = z.infer<typeof imageSettingsInput>;
 export type ImageSettings = { packages: ImagePackage[]; style: ImageStyle; anchorPhotoId: string | null; aiUsed: number; aiLimit: number };
 
-export const publishInput = z.object({ channel: z.enum(CHANNELS) });
+// The accounts to post to; empty means every linked account the post fits.
+export const publishInput = z.object({ channels: z.array(z.enum(CHANNELS)).max(CHANNELS.length).default([]) });
 
 export const focusInput = z.object({
   focus: z.enum(FOCUSES),
@@ -125,6 +129,8 @@ export type PhotoRecord = typeof photos.$inferSelect & { url: string };
 export type LookRecord = typeof looks.$inferSelect & { imageUrl: string };
 export type ChannelRecord = typeof channels.$inferSelect;
 export type PlatformRecord = { channel: (typeof CHANNELS)[number]; canConnect: boolean; canPost: boolean };
+export type PlacementRecord = { key: string; name: string };
+export type ConnectStartRecord = { links: ChannelRecord[]; redirectUrl: string | null };
 export type DeliveryRecord = typeof deliveries.$inferSelect;
 export type StepEventRecord = typeof stepEvents.$inferSelect;
 export type PieceRecord = typeof pieces.$inferSelect & {
@@ -155,6 +161,7 @@ export type Brand = Wire<BrandRecord>;
 export type Photo = Wire<PhotoRecord>;
 export type Look = Wire<LookRecord>;
 export type ChannelLink = Wire<ChannelRecord>;
+export type ConnectStart = Wire<ConnectStartRecord>;
 export type Platform = PlatformRecord;
 export type Delivery = Wire<DeliveryRecord>;
 export type StepEvent = Wire<StepEventRecord>;

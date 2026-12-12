@@ -70,6 +70,9 @@ export const brands = pgTable("brands", {
   logoKey: text(),
   imagePackages: jsonb().$type<(typeof IMAGE_PACKAGES)[number][]>().notNull().default(["own"]),
   imageStyle: text({ enum: IMAGE_STYLES }).notNull().default("photo"),
+  // The publishing provider's container for this brand's accounts, made the
+  // first time an account is connected.
+  providerGroupKey: text(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -132,6 +135,10 @@ export const channels = pgTable("channels", {
   handle: text().notNull(),
   // The publishing provider's own id for the account. Empty for pretend links.
   providerProfileKey: text(),
+  // Where on the account posts land: a Page, a board, a location or a company
+  // page. Empty until chosen, for platforms that have them.
+  placementKey: text(),
+  placementName: text(),
   createdAt: createdAt(),
 });
 
