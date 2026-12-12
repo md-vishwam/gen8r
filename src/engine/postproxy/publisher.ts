@@ -53,7 +53,7 @@ function outcomeOf(entry: PlatformEntry, post: PostBody): Outcome {
 }
 
 export const postproxyPublisher: Publisher = {
-  postsVideo: false,
+  postsVideo: true,
   connects: ["instagram", "facebook", "linkedin", "tiktok", "youtube", "pinterest", "google_business"],
   postsTo: ["instagram"],
 
@@ -70,14 +70,15 @@ export const postproxyPublisher: Publisher = {
     return { profileKey, handle: handle ? `@${handle}` : channel };
   },
 
-  async publish({ channel, profileKey, caption, pictures }) {
+  async publish({ channel, profileKey, caption, media }) {
     if (!profileKey || profileKey !== allowedFor(channel)) throw new AppError("forbidden", `This copy may not post to that ${channel} account`);
     if (channel !== "instagram") throw new AppError("forbidden", "Only Instagram is wired to Postproxy so far");
     const form = new FormData();
     form.append("post[body]", caption);
     form.append("profiles[]", profileKey);
-    form.append("platforms", JSON.stringify({ [channel]: {} }));
-    for (const picture of pictures) form.append("media[]", new Blob([new Uint8Array(picture.bytes)], { type: "image/jpeg" }), picture.fileName);
+    form.append("platforms", JSON.stringify({ [channel]: media.video ? { format: "reel" } : {} }));
+    if (media.video) form.append("media[]", new Blob([new Uint8Array(media.video.bytes)], { type: "video/mp4" }), media.video.fileName);
+    for (const picture of media.pictures) form.append("media[]", new Blob([new Uint8Array(picture.bytes)], { type: "image/jpeg" }), picture.fileName);
 
     const response = await call("/api/posts", { method: "POST", body: form });
     if (response.status >= 400 && response.status < 500) {

@@ -6,7 +6,7 @@ import { AppError } from "@/core/errors";
 import { newId } from "@/core/ids";
 import { brands, deliveries, looks, pieces, renders, runs } from "@/core/schema";
 import { TREATMENTS } from "@/core/vocabulary";
-import { engine } from "@/engine";
+import { engine, publisher } from "@/engine";
 import type { PieceDraft } from "@/engine/port";
 import { readyAt } from "@/engine/pace";
 import { entitlementsFor } from "../entitlements";
@@ -54,7 +54,8 @@ async function toViews(db: Db, rows: PieceRow[]): Promise<PieceRecord[]> {
     const slideUrls = isReady && row.kind !== "photo_post" ? Array.from({ length: slideCount }, (_, index) => `/api/v1/pieces/${row.id}/slides/${index}?v=${version}`) : [];
     const video = videoView(row, allRenders.filter((render) => render.pieceId === row.id), now);
     const imageUrl = !isReady ? null : row.kind === "reel" ? (slideUrls[0] ?? null) : (picked?.imageUrl ?? null);
-    return { ...row, ...video, isReady, imageUrl, slideUrls, pickedLookId: picked?.id ?? null, looks: pieceLooks, deliveries: allDeliveries.filter((delivery) => delivery.pieceId === row.id) };
+    const canPost = row.kind !== "reel" || publisher().postsVideo;
+    return { ...row, ...video, isReady, canPost, imageUrl, slideUrls, pickedLookId: picked?.id ?? null, looks: pieceLooks, deliveries: allDeliveries.filter((delivery) => delivery.pieceId === row.id) };
   });
 }
 
