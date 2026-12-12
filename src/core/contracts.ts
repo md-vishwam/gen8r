@@ -72,6 +72,7 @@ export const connectInput = z.object({ channel: z.enum(CHANNELS) });
 const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/, "A colour like #7304CD");
 export const brandKitInput = z.object({
   name: z.string().trim().min(1).max(80).optional(),
+  websiteUrl: z.string().trim().max(200).optional(),
   primaryColor: colour.optional(),
   accentColor: colour.optional(),
   lettering: z.enum(LETTERINGS).nullable().optional(),

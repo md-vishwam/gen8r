@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Palette } from "lucide-react";
 import { cn } from "cn";
 
 type Option<Value extends string> = { value: Value; label: string };
@@ -60,5 +60,20 @@ export function Swatches({ label, colors, value, onChange }: { label: string; co
         />
       ))}
     </div>
+  );
+}
+
+// A colour of the owner's own choosing. The device's own picker opens from a
+// chip that shows the colour and its code, so it reads as a button, not as
+// one more swatch.
+export function ColourPick({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (color: string) => void }) {
+  return (
+    <label htmlFor={id} className="type-label relative flex h-11 cursor-pointer items-center gap-2 rounded-full border border-input bg-card pr-4 pl-1.5 focus-within:ring-3 focus-within:ring-ring/50">
+      <span className="size-8 rounded-full border border-input" style={{ backgroundColor: value }} />
+      <Palette className="size-4" />
+      {label}
+      <span className="text-muted-foreground">{value.toUpperCase()}</span>
+      <input id={id} type="color" value={value} onChange={(event) => onChange(event.target.value.toUpperCase())} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+    </label>
   );
 }

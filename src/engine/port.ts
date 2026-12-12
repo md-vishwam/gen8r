@@ -74,4 +74,8 @@ export interface Engine {
   checkPhoto(input: { fileName: string; width: number; height: number; position: number; bytes: Buffer }): Promise<Timed<PhotoCheck>>;
   makeSet(input: { brand: BrandBrief; photos: PhotoBrief[]; runNumber: number; said: string[] }): Promise<PieceDraft[]>;
   makeFromThought(input: { brand: BrandBrief; thought: string; photos: PhotoBrief[]; said: string[] }): Promise<PieceDraft[]>;
+  // A website's logo, colours and fonts, read without a model. Null when it cannot be read.
+  readLook(websiteUrl: string): Promise<SiteLook | null>;
 }
+
+export type SiteLook = { logoUrl: string | null; colours: string[]; fonts: { headline: string | null; body: string | null } };

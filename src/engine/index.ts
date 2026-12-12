@@ -5,6 +5,7 @@ import { postproxyPublisher } from "./postproxy/publisher";
 import type { Publisher } from "./publisher";
 import { directSet, directThought } from "./director/plan";
 import { seeForReal } from "./director/see";
+import { readSite } from "./site/readSite";
 import { refineForReal, understandForReal } from "./understand";
 
 // The one place that chooses which engine and publisher the product talks to.
@@ -16,6 +17,10 @@ const realEngine: Engine = {
   checkPhoto: seeForReal,
   makeSet: directSet,
   makeFromThought: directThought,
+  readLook: async (websiteUrl) => {
+    const reading = await readSite(websiteUrl).catch(() => null);
+    return reading ? { logoUrl: reading.logoUrl, colours: reading.colours, fonts: reading.fonts } : null;
+  },
 };
 export const engine: Engine = process.env.OPENROUTER_API_KEY ? realEngine : mockEngine;
 

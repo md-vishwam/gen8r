@@ -151,6 +151,10 @@ export const mockEngine: Engine = {
     return null;
   },
 
+  async readLook() {
+    return null;
+  },
+
   async checkPhoto({ width, height, position }) {
     if (Math.min(width, height) < MIN_PHOTO_SIDE) {
       return { value: { verdict: "rejected", rejectReason: "Too small to look sharp", notes: null }, takesSeconds: SECONDS.checkPhoto };

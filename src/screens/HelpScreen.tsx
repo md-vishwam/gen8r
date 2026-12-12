@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { api } from "@/client/api";
-import { paths } from "@/client/paths";
 import { words } from "@/copy/words";
 import { Button, Choices, Field, Notice, Screen, Stack, Text, TextArea } from "@/ui";
-import { useIds } from "./shared";
+import { useCameFrom, useIds } from "./shared";
 
 export function HelpScreen() {
   const { brandId } = useIds();
+  const back = useCameFrom(brandId);
   const [note, setNote] = useState("");
   const [call, setCall] = useState<"yes" | "no">("no");
   const [sent, setSent] = useState(false);
@@ -23,7 +23,7 @@ export function HelpScreen() {
     <Screen
       title={copy.title}
       lead={copy.lead}
-      back={{ href: paths.set(brandId), label: words.common.backToSet }}
+      back={{ href: back.href, label: back.label }}
       next={copy.next}
       action={
         <Button size="touch" disabled={sent || !note.trim()} onClick={send}>

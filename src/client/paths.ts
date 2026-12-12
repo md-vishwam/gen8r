@@ -1,3 +1,7 @@
+// Where a shared screen such as Plan or Help was opened from, so its back link
+// returns there.
+export type CameFrom = "home" | "settings" | "connections";
+
 // Every in-app address, built in one place.
 export const paths = {
   start: () => "/",
@@ -12,9 +16,9 @@ export const paths = {
   keep: (brandId: string) => `/b/${brandId}/keep`,
   connect: (brandId: string) => `/b/${brandId}/connect`,
   publish: (brandId: string, pieceId: string, from?: "home") => `/b/${brandId}/piece/${pieceId}/publish${from ? `?from=${from}` : ""}`,
-  plan: (brandId: string) => `/b/${brandId}/plan`,
+  plan: (brandId: string, from?: CameFrom) => `/b/${brandId}/plan${from ? `?from=${from}` : ""}`,
   home: (brandId: string) => `/b/${brandId}/home`,
-  help: (brandId: string) => `/b/${brandId}/help`,
+  help: (brandId: string, from?: CameFrom) => `/b/${brandId}/help${from ? `?from=${from}` : ""}`,
   settings: (brandId: string) => `/b/${brandId}/settings`,
   brandKit: (brandId: string) => `/b/${brandId}/brand-kit`,
   connections: (brandId: string) => `/b/${brandId}/connections`,
