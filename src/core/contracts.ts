@@ -1,7 +1,7 @@
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { brands, channels, deliveries, helpRequests, looks, photos, pieces, stepEvents } from "./schema";
-import { CHANNELS, FOCUSES, LETTERINGS, REVIEW_MODES, UNDERSTOOD_KEYS } from "./vocabulary";
+import { CHANNELS, FOCUSES, IDEA_MAKES, IMAGE_PACKAGES, IMAGE_STYLES, LETTERINGS, REVIEW_MODES, UNDERSTOOD_KEYS, type ImagePackage, type ImageStyle } from "./vocabulary";
 import { hashtagsFrom, MOST_HASHTAGS } from "./hashtags";
 
 // API inputs are picked from the table definitions, so a field is validated
@@ -68,6 +68,9 @@ export const signInInput = z.object({ email: z.email().max(200), returnTo: z.str
 export const confirmLinkInput = z.object({ token: z.string().min(20).max(100) });
 
 export const connectInput = z.object({ channel: z.enum(CHANNELS) });
+// returnTo is the page the owner comes back to after signing in on the platform.
+export const connectStartInput = connectInput.extend({ returnTo: z.string().max(200) });
+export const placementInput = connectInput.extend({ placementKey: z.string().min(1).max(200) });
 
 const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/, "A colour like #7304CD");
 export const brandKitInput = z.object({
@@ -78,7 +81,20 @@ export const brandKitInput = z.object({
   lettering: z.enum(LETTERINGS).nullable().optional(),
 });
 
-export const publishInput = z.object({ channel: z.enum(CHANNELS) });
+// Packages are kept in the order they are used, whatever order they came in.
+export const imageSettingsInput = z.object({
+  packages: z
+    .array(z.enum(IMAGE_PACKAGES))
+    .max(IMAGE_PACKAGES.length)
+    .transform((list) => IMAGE_PACKAGES.filter((item) => list.includes(item))),
+  style: z.enum(IMAGE_STYLES),
+  anchorPhotoId: z.string().max(40).nullable(),
+});
+export type ImageSettingsInput = z.infer<typeof imageSettingsInput>;
+export type ImageSettings = { packages: ImagePackage[]; style: ImageStyle; anchorPhotoId: string | null; aiUsed: number; aiLimit: number };
+
+// The accounts to post to; empty means every linked account the post fits.
+export const publishInput = z.object({ channels: z.array(z.enum(CHANNELS)).max(CHANNELS.length).default([]) });
 
 export const focusInput = z.object({
   focus: z.enum(FOCUSES),
@@ -90,7 +106,16 @@ export const reviewModeInput = z.object({ reviewMode: z.enum(REVIEW_MODES) });
 export const ideaInput = z.object({
   thought: z.string().trim().min(3).max(280),
   photoIds: z.array(z.string().max(40)).max(10),
+  make: z.enum(IDEA_MAKES).default("set"),
+  // A day the posts build up to, such as a departure.
+  eventDay: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "A date like 2027-03-15")
+    .nullable()
+    .optional(),
 });
+
+export const stopIdeaInput = z.object({ runNumber: z.number().int().min(1) });
 
 export const helpRequestInput = createInsertSchema(helpRequests, { note: (field) => field.trim().min(1).max(500) }).pick({ note: true, isCallRequested: true });
 export type HelpRequestInput = z.infer<typeof helpRequestInput>;
@@ -112,6 +137,8 @@ export type PhotoRecord = typeof photos.$inferSelect & { url: string };
 export type LookRecord = typeof looks.$inferSelect & { imageUrl: string };
 export type ChannelRecord = typeof channels.$inferSelect;
 export type PlatformRecord = { channel: (typeof CHANNELS)[number]; canConnect: boolean; canPost: boolean };
+export type PlacementRecord = { key: string; name: string };
+export type ConnectStartRecord = { links: ChannelRecord[]; redirectUrl: string | null };
 export type DeliveryRecord = typeof deliveries.$inferSelect;
 export type StepEventRecord = typeof stepEvents.$inferSelect;
 export type PieceRecord = typeof pieces.$inferSelect & {
@@ -128,6 +155,7 @@ export type PieceRecord = typeof pieces.$inferSelect & {
   deliveries: DeliveryRecord[];
 };
 export type FunnelRecord = { step: string; brands: number }[];
+export type IdeaRecord = { runNumber: number; eventDay: string | null; stoppedAt: Date | null; createdAt: Date };
 
 // What travels over the wire: the same shapes with dates as ISO strings.
 export type Wire<Value> = Value extends Date
@@ -142,8 +170,10 @@ export type Brand = Wire<BrandRecord>;
 export type Photo = Wire<PhotoRecord>;
 export type Look = Wire<LookRecord>;
 export type ChannelLink = Wire<ChannelRecord>;
+export type ConnectStart = Wire<ConnectStartRecord>;
 export type Platform = PlatformRecord;
 export type Delivery = Wire<DeliveryRecord>;
 export type StepEvent = Wire<StepEventRecord>;
 export type Piece = Wire<PieceRecord>;
 export type Funnel = Wire<FunnelRecord>;
+export type Idea = Wire<IdeaRecord>;

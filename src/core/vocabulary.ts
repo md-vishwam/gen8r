@@ -1,7 +1,11 @@
 // The closed lists every layer shares. A value is spelled once, here.
 
-export const PIECE_KINDS = ["photo_post", "carousel", "reel"] as const;
+export const PIECE_KINDS = ["photo_post", "carousel", "reel", "story"] as const;
 export type PieceKind = (typeof PIECE_KINDS)[number];
+
+// What an idea makes: a whole set, or one kind of post on its own.
+export const IDEA_MAKES = ["set", ...PIECE_KINDS] as const;
+export type IdeaMake = (typeof IDEA_MAKES)[number];
 
 export const PIECE_STATUSES = [
   "draft",
@@ -65,6 +69,14 @@ export type UnderstandingSource = (typeof UNDERSTANDING_SOURCES)[number];
 export const PHOTO_VERDICTS = ["usable", "rejected"] as const;
 export type PhotoVerdict = (typeof PHOTO_VERDICTS)[number];
 
+// Where a lot's pictures come from, in the order they are used: the owner's
+// own photos, then AI images, then stock. Each is a package the owner turns on.
+export const IMAGE_PACKAGES = ["own", "ai", "stock"] as const;
+export type ImagePackage = (typeof IMAGE_PACKAGES)[number];
+
+export const IMAGE_STYLES = ["photo", "illustration", "auto"] as const;
+export type ImageStyle = (typeof IMAGE_STYLES)[number];
+
 export const FOCUSES = ["launch", "event", "best_work", "stay_visible"] as const;
 export type Focus = (typeof FOCUSES)[number];
 
@@ -88,5 +100,7 @@ export const STEPS = [
   "all_approved",
   "question_answered",
   "idea_given",
+  "images_sourced",
+  "idea_stopped",
 ] as const;
 export type Step = (typeof STEPS)[number];

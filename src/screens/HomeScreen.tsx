@@ -7,9 +7,11 @@ import { api } from "@/client/api";
 import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
-import type { Brand, Piece } from "@/core/contracts";
+import type { Brand, Idea, Piece } from "@/core/contracts";
 import type { PieceKind } from "@/core/vocabulary";
 import { AskLink, Button, Choices, CountTabs, Notice, Row, Screen, Spinner, Stack, Surface, Text, toast } from "@/ui";
+import { CalendarView } from "./HomeCalendar";
+import { IdeasView } from "./HomeIdeas";
 import { newestFirst, PieceSection, type Stage, stageOf } from "./HomeLists";
 import { pieceAnchor, useIds, WhenLoaded } from "./shared";
 
@@ -17,14 +19,20 @@ import { pieceAnchor, useIds, WhenLoaded } from "./shared";
 // something waiting. The real engine decides when to make more.
 const NEXT_RUN = 2;
 
-async function loadHome(brandId: string): Promise<{ brand: Brand; pieces: Piece[] }> {
+type Home = { brand: Brand; pieces: Piece[]; ideas: Idea[] };
+
+async function loadHome(brandId: string): Promise<Home> {
   const brand = await api.brand(brandId);
   if (brand.plan === "paid") await api.makeSet(brandId, NEXT_RUN);
-  return { brand, pieces: await api.pieces(brandId) };
+  const [pieces, ideas] = await Promise.all([api.pieces(brandId), api.ideas(brandId)]);
+  return { brand, pieces, ideas };
 }
 
+type Grouping = "next" | "idea" | "calendar";
+const GROUPINGS: Grouping[] = ["next", "idea", "calendar"];
+
 type Filter = "all" | PieceKind;
-const FILTERS: Filter[] = ["all", "photo_post", "carousel", "reel"];
+const FILTERS: Filter[] = ["all", "photo_post", "carousel", "reel", "story"];
 const STAGES: Stage[] = ["ready", "coming", "posted"];
 
 // Home opens on the stage that needs the owner: anything waiting, then
@@ -45,7 +53,7 @@ function forgetReturn() {
 }
 
 // Home polls while posts are being made or are on their way out.
-function isSettled(loaded: { brand: Brand; pieces: Piece[] }): boolean {
+function isSettled(loaded: Home): boolean {
   return !loaded.brand.isMaking && loaded.pieces.every((piece) => piece.isReady && piece.status !== "publishing");
 }
 
@@ -58,15 +66,12 @@ export function HomeScreen() {
   return <WhenLoaded state={state}>{(home) => <HomeBody {...home} onChange={state.replace} />}</WhenLoaded>;
 }
 
-type HomeBodyProps = {
-  brand: Brand;
-  pieces: Piece[];
-  onChange: (home: { brand: Brand; pieces: Piece[] }) => void;
-};
+type HomeBodyProps = Home & { onChange: (home: Home) => void };
 
-function HomeBody({ brand, pieces, onChange }: HomeBodyProps) {
+function HomeBody({ brand, pieces, ideas, onChange }: HomeBodyProps) {
   const brandId = brand.id;
   const [filter, setFilter] = useState<Filter>("all");
+  const [grouping, setGrouping] = useState<Grouping>("next");
   const [chosen, setChosen] = useState<Stage>(() => openingStage(pieces));
   const returning = returningTo(pieces);
   const stage = (returning && stageOf(returning)) ?? chosen;
@@ -94,14 +99,28 @@ function HomeBody({ brand, pieces, onChange }: HomeBodyProps) {
 
   async function reject(piece: Piece) {
     const restoreTo = piece.status === "draft" ? "draft" : "approved";
-    onChange({ brand, pieces: await api.reject(brandId, piece.id) });
-    toast(copy.rejected, { action: { label: copy.undo, onClick: async () => onChange({ brand, pieces: await api.reject(brandId, piece.id, restoreTo) }) } });
+    onChange({ brand, ideas, pieces: await api.reject(brandId, piece.id) });
+    toast(copy.rejected, { action: { label: copy.undo, onClick: async () => onChange({ brand, ideas, pieces: await api.reject(brandId, piece.id, restoreTo) }) } });
   }
 
   async function approve(pieceId?: string) {
-    onChange({ brand, pieces: await api.approve(brandId, pieceId) });
+    onChange({ brand, ideas, pieces: await api.approve(brandId, pieceId) });
     if (!pieceId) choose("coming");
   }
+
+  async function stopIdea(runNumber: number) {
+    const after = await api.stopIdea(brandId, runNumber);
+    onChange({ brand, pieces: after, ideas: await api.ideas(brandId) });
+    toast(copy.stoppedToast);
+  }
+
+  // Opening a post from the calendar shows it in its stage, as returning does.
+  function open(piece: Piece) {
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#${pieceAnchor(piece.id)}`);
+    setGrouping("next");
+  }
+
+  const changed = (next: Piece) => onChange({ brand, ideas, pieces: pieces.map((piece) => (piece.id === next.id ? next : piece)) });
 
   return (
     <Screen
@@ -146,43 +165,48 @@ function HomeBody({ brand, pieces, onChange }: HomeBodyProps) {
             </Row>
           </Surface>
         )}
-        <CountTabs label={copy.stages} tabs={tabs} value={stage} onChange={choose}>
-          <Stack gap="lg">
-            {pieces.length > 0 && (
-              <Choices
-                size="compact"
-                label={copy.show}
-                options={FILTERS.map((value) => ({
-                  value,
-                  label: copy.filters[value],
-                }))}
-                value={filter}
-                onChange={setFilter}
+        {pieces.length > 0 && <Choices size="compact" label={copy.groupBy} options={GROUPINGS.map((value) => ({ value, label: copy.groupings[value] }))} value={grouping} onChange={setGrouping} />}
+        {grouping === "calendar" && <CalendarView pieces={pieces} onOpen={open} />}
+        {grouping === "idea" && <IdeasView ideas={ideas} pieces={pieces} onStop={stopIdea} onApprove={approve} onReject={reject} onChanged={changed} />}
+        {grouping === "next" && (
+          <CountTabs label={copy.stages} tabs={tabs} value={stage} onChange={choose}>
+            <Stack gap="lg">
+              {pieces.length > 0 && (
+                <Choices
+                  size="compact"
+                  label={copy.show}
+                  options={FILTERS.map((value) => ({
+                    value,
+                    label: copy.filters[value],
+                  }))}
+                  value={filter}
+                  onChange={setFilter}
+                />
+              )}
+              <PieceSection
+                stage={stage}
+                empty={stage === "ready" && brand.isMaking ? "" : emptyFor(empties[stage])}
+                pieces={inStage(stage)}
+                onApprove={approve}
+                onReject={reject}
+                onChanged={changed}
+                top={
+                  stage === "ready" &&
+                  canApproveAll && (
+                    <Stack gap="sm">
+                      <Button size="touch" variant="outline" onClick={() => approve()}>
+                        {copy.approveAll}
+                      </Button>
+                      <Text role="caption" tone="muted" align="center">
+                        {copy.readyNote}
+                      </Text>
+                    </Stack>
+                  )
+                }
               />
-            )}
-            <PieceSection
-              stage={stage}
-              empty={stage === "ready" && brand.isMaking ? "" : emptyFor(empties[stage])}
-              pieces={inStage(stage)}
-              onApprove={approve}
-              onReject={reject}
-              onChanged={(changed) => onChange({ brand, pieces: pieces.map((piece) => (piece.id === changed.id ? changed : piece)) })}
-              top={
-                stage === "ready" &&
-                canApproveAll && (
-                  <Stack gap="sm">
-                    <Button size="touch" variant="outline" onClick={() => approve()}>
-                      {copy.approveAll}
-                    </Button>
-                    <Text role="caption" tone="muted" align="center">
-                      {copy.readyNote}
-                    </Text>
-                  </Stack>
-                )
-              }
-            />
-          </Stack>
-        </CountTabs>
+            </Stack>
+          </CountTabs>
+        )}
       </Stack>
     </Screen>
   );

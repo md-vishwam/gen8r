@@ -1,5 +1,5 @@
 import type { BusinessProfile, FollowUp, LookSpec, PhotoNotes, StoryboardFrame, UnderstoodItem } from "@/core/shapes";
-import type { AUDIENCES, Lettering, NEXT_ACTIONS, PhotoVerdict, PieceKind, UnderstandingSource, VOICES } from "@/core/vocabulary";
+import type { AUDIENCES, ImageStyle, Lettering, NEXT_ACTIONS, PhotoVerdict, PieceKind, UnderstandingSource, VOICES } from "@/core/vocabulary";
 
 // The seam between the product and the engines. The fake engine and the real
 // carried engines implement this one interface, so swapping them changes no
@@ -39,6 +39,10 @@ export type PhotoCheck = { verdict: PhotoVerdict; rejectReason: string | null; n
 // A photo as the art director gets it: its id and what was seen in it.
 export type PhotoBrief = { id: string; notes: PhotoNotes | null };
 
+// One picture a lot needs, as an image model prompt and a stock search.
+export type ImageWish = { aiPrompt: string; stockQuery: string };
+export type FoundImage = { bytes: Buffer; credit: string | null };
+
 export type PieceDraft = {
   kind: PieceKind;
   caption: string;
@@ -51,7 +55,7 @@ export type PieceDraft = {
 };
 
 // "said" in makeSet and makeFromThought is what earlier posts already said, so
-// a new lot does not repeat it.
+// a new lot does not repeat it. "only" names the one kind of post asked for.
 export type BrandBrief = {
   name: string;
   category: string;
@@ -73,7 +77,10 @@ export interface Engine {
   refineBusiness(input: RefineInput): Promise<BusinessProfile | null>;
   checkPhoto(input: { fileName: string; width: number; height: number; position: number; bytes: Buffer }): Promise<Timed<PhotoCheck>>;
   makeSet(input: { brand: BrandBrief; photos: PhotoBrief[]; runNumber: number; said: string[] }): Promise<PieceDraft[]>;
-  makeFromThought(input: { brand: BrandBrief; thought: string; photos: PhotoBrief[]; said: string[] }): Promise<PieceDraft[]>;
+  makeFromThought(input: { brand: BrandBrief; thought: string; photos: PhotoBrief[]; said: string[]; only: PieceKind | null }): Promise<PieceDraft[]>;
+  pictureIdea(input: { brand: BrandBrief; thought: string | null; count: number }): Promise<ImageWish[]>;
+  makeImage(input: { prompt: string; style: ImageStyle; anchor: Buffer | null }): Promise<Buffer | null>;
+  findStock(input: { query: string; count: number }): Promise<FoundImage[]>;
   // A website's logo, colours and fonts, read without a model. Null when it cannot be read.
   readLook(websiteUrl: string): Promise<SiteLook | null>;
 }

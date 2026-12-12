@@ -6,7 +6,7 @@ import { words } from "@/copy/words";
 import type { Photo, Piece } from "@/core/contracts";
 import { captionStripSvg, lookSvg, slideLook } from "@/core/lookSvg";
 import type { LookSpec } from "@/core/shapes";
-import { FRAME_LIMITS, lineFor } from "@/core/storyboard";
+import { FRAME_LIMITS, hasFrames, lineFor } from "@/core/storyboard";
 import { Button, Field, Grid, LookPreview, PhotoPick, Row, Stack, Text, TextInput } from "@/ui";
 
 export type Frame = { photoId: string; line: string };
@@ -33,9 +33,10 @@ function move(frames: Frame[], from: number, to: number): Frame[] {
 export function SlideLines({ piece, photos, cover, frames, onChange }: SlideLinesProps) {
   const copy = words.edit;
   const [isPicking, setIsPicking] = useState(false);
-  if (piece.kind === "photo_post" || !piece.storyboard?.length) return null;
-  const isReel = piece.kind === "reel";
-  const { least, most } = FRAME_LIMITS[piece.kind];
+  const kind = piece.kind;
+  if (!hasFrames(kind) || !piece.storyboard?.length) return null;
+  const isReel = kind === "reel";
+  const { least, most } = FRAME_LIMITS[kind];
   const used = new Set([...frames.map((frame) => frame.photoId), ...(isReel ? [] : [piece.photoId])]);
   const spare = photos.filter((photo) => photo.verdict === "usable" && !used.has(photo.id));
 

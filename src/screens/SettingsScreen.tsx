@@ -30,7 +30,10 @@ function SettingsRow({ href, title, note }: { href: string; title: string; note:
 export function SettingsScreen() {
   const router = useRouter();
   const { brandId } = useIds();
-  const state = useLoaded(() => api.channels(brandId));
+  const state = useLoaded(async () => {
+    const [links, brand] = await Promise.all([api.channels(brandId), api.brand(brandId)]);
+    return { links, brand };
+  });
   const copy = words.settings;
 
   async function signOut() {
@@ -40,10 +43,11 @@ export function SettingsScreen() {
 
   return (
     <WhenLoaded state={state}>
-      {(links) => (
+      {({ links, brand }) => (
         <Screen title={copy.title} lead={copy.lead} back={{ href: paths.home(brandId), label: words.common.backToHome }}>
           <Stack gap="sm">
             <SettingsRow href={paths.brandKit(brandId)} title={copy.brandKit} note={copy.brandKitNote} />
+            <SettingsRow href={paths.pictures(brandId)} title={copy.pictures} note={copy.picturesNote(brand.imagePackages.map((item) => copy.images.packages[item].title))} />
             <SettingsRow href={paths.connections(brandId)} title={copy.connections} note={copy.connectionsNote(links.length)} />
             <SettingsRow href={paths.plan(brandId, "settings")} title={copy.plan} note={copy.planNote} />
             <SettingsRow href={paths.help(brandId, "settings")} title={copy.help} note={copy.helpNote} />

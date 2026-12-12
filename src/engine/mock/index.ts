@@ -2,6 +2,7 @@ import type { LookSpec, StoryboardFrame, UnderstoodItem } from "@/core/shapes";
 import { TREATMENTS, type Treatment } from "@/core/vocabulary";
 import type { BrandBrief, BusinessUnderstanding, Engine, PieceDraft } from "../port";
 import { categoryByLabel, findCategory, type CategoryEntry } from "./catalogue";
+import { standInImage, standInStock, standInWishes } from "./imagery";
 import { getScenario } from "./scenario";
 import { shapeThought } from "./thought";
 
@@ -174,4 +175,15 @@ export const mockEngine: Engine = {
     return makeFromThought(brand, thought, photos.map((photo) => photo.id));
   },
 
+  async pictureIdea({ brand, thought, count }) {
+    return standInWishes(brand, thought, count);
+  },
+
+  async makeImage({ prompt }) {
+    return standInImage(prompt);
+  },
+
+  async findStock({ query, count }) {
+    return standInStock(query, count);
+  },
 };

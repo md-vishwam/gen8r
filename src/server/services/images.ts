@@ -44,7 +44,8 @@ export async function lookImage(lookId: string): Promise<Buffer> {
   if (!look) throw new AppError("not_found", "No such look");
   const piece = await loadPiece(look.pieceId);
   const photo = await photoBytes(piece.photoId);
-  return cached({ spec: look.spec, photo: photo.key, mark: piece.hasGen8rMark }, () => renderLook(photo.bytes, look.spec, piece.hasGen8rMark));
+  const tall = piece.kind === "story";
+  return cached({ spec: look.spec, photo: photo.key, mark: piece.hasGen8rMark, tall }, () => renderLook(photo.bytes, look.spec, piece.hasGen8rMark, tall));
 }
 
 export async function slideImage(pieceId: string, index: number): Promise<Buffer> {

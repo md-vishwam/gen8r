@@ -5,6 +5,7 @@ import { getDb, type Db } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { newId } from "@/core/ids";
 import { brands, deliveries, looks, pieces, renders, runs } from "@/core/schema";
+import { hasFrames } from "@/core/storyboard";
 import { TREATMENTS } from "@/core/vocabulary";
 import { engine, publisher } from "@/engine";
 import type { PieceDraft } from "@/engine/port";
@@ -17,6 +18,7 @@ import { storyboardFrom } from "./frames";
 import { listPhotos } from "./photos";
 import { settleDeliveries } from "./publishing";
 import { settleReel, videoView } from "./reels";
+import { canFindPictures, LEAST_REEL_PICTURES, ownUsable, picturesForLot, picturesWanted } from "./sourcing";
 import { giveTimes, rememberTimeZone } from "./times";
 
 type BrandRow = typeof brands.$inferSelect;
@@ -51,7 +53,7 @@ async function toViews(db: Db, rows: PieceRow[]): Promise<PieceRecord[]> {
     const version = `${row.updatedAt.getTime()}${row.hasGen8rMark ? "m" : ""}`;
     const frames = row.storyboard?.length ?? 0;
     const slideCount = row.kind !== "carousel" ? frames : row.storyboard ? frames + CAROUSEL_ENDS : CAROUSEL_SLIDES;
-    const slideUrls = isReady && row.kind !== "photo_post" ? Array.from({ length: slideCount }, (_, index) => `/api/v1/pieces/${row.id}/slides/${index}?v=${version}`) : [];
+    const slideUrls = isReady && hasFrames(row.kind) ? Array.from({ length: slideCount }, (_, index) => `/api/v1/pieces/${row.id}/slides/${index}?v=${version}`) : [];
     const video = videoView(row, allRenders.filter((render) => render.pieceId === row.id), now);
     const imageUrl = !isReady ? null : row.kind === "reel" ? (slideUrls[0] ?? null) : (picked?.imageUrl ?? null);
     const canPost = row.kind !== "reel" || publisher().postsVideo;
@@ -95,10 +97,10 @@ const RETRY_AFTER_MS = 30_000;
 // Only one request may make a given lot, however many arrive at once. Making
 // takes as long as the art director does, so it runs after the response and
 // the screens keep reading until the posts are there.
-async function makeLotOnce(db: Db, brandId: string, runNumber: number, make: () => Promise<void>): Promise<PieceRecord[]> {
+async function makeLotOnce(db: Db, brandId: string, runNumber: number, make: () => Promise<void>, eventDay: string | null = null): Promise<PieceRecord[]> {
   const lot = and(eq(runs.brandId, brandId), eq(runs.runNumber, runNumber));
   await db.delete(runs).where(and(lot, lt(runs.failedAt, new Date(Date.now() - RETRY_AFTER_MS))));
-  const claimed = await db.insert(runs).values({ id: newId("run"), brandId, runNumber }).onConflictDoNothing().returning({ id: runs.id });
+  const claimed = await db.insert(runs).values({ id: newId("run"), brandId, runNumber, eventDay }).onConflictDoNothing().returning({ id: runs.id });
   if (claimed.length > 0) {
     after(async () => {
       try {
@@ -120,9 +122,9 @@ export async function makeSet(brandId: string, runNumber: number): Promise<Piece
   if (existing.length > 0) return existing;
   return makeLotOnce(db, brandId, runNumber, async () => {
     const brand = await loadBrand(brandId);
-    const usable = (await listPhotos(brandId)).filter((photo) => photo.verdict === "usable");
-    const drafts = await engine.makeSet({ brand: briefFor(brand), photos: photoBriefs(usable), runNumber, said: await alreadySaid(db, brandId) });
-    await saveDrafts(db, brand, { runNumber, drafts, photos: usable, thought: null });
+    const pictures = await picturesForLot(brand, { runNumber, thought: null, photoIds: [], wanted: picturesWanted("set") });
+    const drafts = await engine.makeSet({ brand: briefFor(brand), photos: photoBriefs(pictures), runNumber, said: await alreadySaid(db, brandId) });
+    await saveDrafts(db, brand, { runNumber, drafts, photos: pictures, thought: null });
     if (runNumber === 1) await logStep(db, brandId, "first_set_shown", { pieces: drafts.length });
   });
 }
@@ -165,7 +167,8 @@ async function sameIdeaJustNow(db: Db, brandId: string, thought: string): Promis
 
 // Posts made from what the customer typed, on the photos they picked. With no
 // photos picked the engine gets the library, starting from a different photo
-// each time so two ideas do not open on the same picture.
+// each time so two ideas do not open on the same picture, topped up with
+// found pictures when the owner's packages allow it.
 export async function makeFromIdea(brandId: string, input: IdeaInput): Promise<PieceRecord[]> {
   const db = await getDb();
   const repeat = await sameIdeaJustNow(db, brandId, input.thought);
@@ -175,18 +178,24 @@ export async function makeFromIdea(brandId: string, input: IdeaInput): Promise<P
   const runNumber = (latest?.runNumber ?? 0) + 1;
   if (runNumber > entitlementsFor(brand.plan).runsIncluded) throw new AppError("plan_required", "More posts are part of the plan");
 
-  const usable = (await listPhotos(brandId)).filter((photo) => photo.verdict === "usable");
-  const picked = input.photoIds.flatMap((id) => usable.filter((photo) => photo.id === id));
-  const start = (runNumber - 1) % Math.max(usable.length, 1);
-  const photos = picked.length > 0 ? picked : [...usable.slice(start), ...usable.slice(0, start)];
-  if (photos.length === 0) throw new AppError("invalid_input", "A photo is needed", "photoIds");
+  const own = brand.imagePackages.includes("own") ? ownUsable(await listPhotos(brandId)) : [];
+  const hasPictures = input.photoIds.length > 0 || own.length > 0 || canFindPictures(brand);
+  if (!hasPictures) throw new AppError("invalid_input", "A photo is needed", "photoIds");
+  const forReel = input.photoIds.length > 0 ? input.photoIds.length : canFindPictures(brand) ? LEAST_REEL_PICTURES : own.length;
+  if (input.make === "reel" && forReel < LEAST_REEL_PICTURES) throw new AppError("invalid_input", `A reel needs ${LEAST_REEL_PICTURES} photos`, "photoIds");
+  const only = input.make === "set" ? null : input.make;
 
   // A second tap of the same idea lands on the same lot number.
   return makeLotOnce(db, brandId, runNumber, async () => {
-    const drafts = await engine.makeFromThought({ brand: briefFor(brand), thought: input.thought, photos: photoBriefs(photos), said: await alreadySaid(db, brandId) });
+    const photos = await picturesForLot(brand, { runNumber, thought: input.thought, photoIds: input.photoIds, wanted: picturesWanted(input.make) });
+    if (photos.length === 0) throw new Error("No pictures could be found for this idea");
+    const planned = await engine.makeFromThought({ brand: briefFor(brand), thought: input.thought, photos: photoBriefs(photos), said: await alreadySaid(db, brandId), only });
+    // A story is the photo post's words and picture, shown full screen.
+    const drafts = only === "story" ? planned.filter((draft) => draft.kind === "photo_post").map((draft) => ({ ...draft, kind: "story" as const })) : only ? planned.filter((draft) => draft.kind === only) : planned;
+    if (drafts.length === 0) throw new Error(`No ${only} could be made from these pictures`);
     await saveDrafts(db, brand, { runNumber, drafts, photos, thought: input.thought });
-    await logStep(db, brandId, "idea_given", { photos: picked.length, pieces: drafts.length });
-  });
+    await logStep(db, brandId, "idea_given", { photos: input.photoIds.length, pieces: drafts.length, hasDay: Boolean(input.eventDay) });
+  }, input.eventDay ?? null);
 }
 
 // A post that is going out or has gone out stays as it was sent.

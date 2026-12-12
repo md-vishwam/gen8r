@@ -4,6 +4,7 @@ import { letteringOf } from "@/core/lettering";
 import { placementForRoom } from "@/core/lookSvg";
 import { REEL_FRAME_SECONDS } from "@/core/storyboard";
 import type { LookSpec, PhotoNotes, StoryboardFrame } from "@/core/shapes";
+import type { PieceKind } from "@/core/vocabulary";
 import { WRITERS } from "../ai/models";
 import { askJson } from "../ai/openrouter";
 import { mockEngine } from "../mock";
@@ -133,11 +134,11 @@ export function toDrafts(plan: Plan, brand: BrandBrief, photos: PhotoBrief[]): P
   return drafts;
 }
 
-async function direct(brand: BrandBrief, photos: PhotoBrief[], said: string[], thought: string | null): Promise<PieceDraft[] | null> {
+async function direct(brand: BrandBrief, photos: PhotoBrief[], said: string[], thought: string | null, only: PieceKind | null = null): Promise<PieceDraft[] | null> {
   if (photos.length === 0) return null;
   try {
     const withReel = photos.length >= MIN_REEL_PHOTOS;
-    const prompt = buildPlanPrompt(brand, photos, said, thought, withReel);
+    const prompt = buildPlanPrompt(brand, photos, said, thought, withReel, only);
     const { value, usage } = await askJson(WRITERS, { system: SYSTEM, user: prompt, maxTokens: 6000, temperature: 0.7, effort: "low" }, (raw) => complete(planSchema.parse(raw), withReel));
     console.log(`[director] planned a set for ${brand.name}: ${usage.model}, ${usage.promptTokens}+${usage.completionTokens} tokens, US$${usage.costUsd ?? "?"}`);
     return toDrafts(value, brand, photos);
@@ -151,6 +152,6 @@ export async function directSet(input: { brand: BrandBrief; photos: PhotoBrief[]
   return (await direct(input.brand, input.photos, input.said, null)) ?? mockEngine.makeSet(input);
 }
 
-export async function directThought(input: { brand: BrandBrief; thought: string; photos: PhotoBrief[]; said: string[] }): Promise<PieceDraft[]> {
-  return (await direct(input.brand, input.photos, input.said, input.thought)) ?? mockEngine.makeFromThought(input);
+export async function directThought(input: { brand: BrandBrief; thought: string; photos: PhotoBrief[]; said: string[]; only: PieceKind | null }): Promise<PieceDraft[]> {
+  return (await direct(input.brand, input.photos, input.said, input.thought, input.only)) ?? mockEngine.makeFromThought(input);
 }

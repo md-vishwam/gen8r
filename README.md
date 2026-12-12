@@ -199,7 +199,9 @@ Local work needs nothing: the database runs in-process and files go to
 | `APP_URL` | The site's own address, used in emailed links. Required in production. With `https://`, the session cookie is sent over https only. |
 | `RESEND_API_KEY`, `EMAIL_ALLOWLIST` | Send email through Resend, to the allowlisted addresses only (`*` for anyone). `EMAIL_FROM` changes the sender. |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | The Cloudflare Turnstile widget's keys, for the bot check on the two email forms. Required in production once `EMAIL_ALLOWLIST` is `*`. The site key is read at build time. |
-| `POSTPROXY_API_KEY`, `POSTPROXY_PROFILES` | Publish for real through Postproxy. `POSTPROXY_PROFILES` lists the only accounts this copy may post to, as `instagram=<profile id>`. Without both, publishing is pretend. |
+| `POSTPROXY_API_KEY`, `POSTPROXY_PROFILES` | Publish for real through Postproxy, for development and test. `POSTPROXY_PROFILES` lists the only accounts this copy may post to, as `instagram=<profile id>,facebook=<profile id>`, and links them without a sign-in. |
+| `POSTPROXY_CONNECT` | `hosted` (production, with no `POSTPROXY_PROFILES`): each brand gets its own Postproxy profile group, and owners connect their accounts by signing in on the platform. Needs a Postproxy key with full account access. Without a key and one of these two, publishing is pretend. |
+| `PEXELS_API_KEY`, `PIXABAY_API_KEY` | Stock photos for brands that turn the Stock photos package on. Pexels is asked first. Without either, no stock photos are found. |
 | `REEL_RUNNER` | `local` renders reels on this machine with ffmpeg; `pretend` shows a countdown instead. Left out: local when ffmpeg is installed, pretend in production. |
 | `GEN8R_DEV_TOOLS` | `on` shows the Mock panel and the step counts in a production build. Off by default there. |
 | `CRON_SECRET` | Turns on scheduled posting. The host's scheduler calls `/api/v1/jobs/post-due` every few minutes with `Authorization: Bearer <CRON_SECRET>`. Without it the route answers 404 and approved posts wait. |

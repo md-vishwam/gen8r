@@ -1,7 +1,9 @@
 "use client";
 
+import { useId } from "react";
 import { Check, Palette } from "lucide-react";
 import { cn } from "cn";
+import { Switch } from "@/components/ui/switch";
 
 type Option<Value extends string> = { value: Value; label: string };
 
@@ -75,5 +77,20 @@ export function ColourPick({ id, label, value, onChange }: { id: string; label: 
       <span className="text-muted-foreground">{value.toUpperCase()}</span>
       <input id={id} type="color" value={value} onChange={(event) => onChange(event.target.value.toUpperCase())} className="absolute inset-0 size-full cursor-pointer opacity-0" />
     </label>
+  );
+}
+
+// One thing the owner turns on or off, with a line saying what it does. The
+// whole row is the label, so a tap anywhere on it flips the switch.
+export function ToggleRow({ title, note, checked, onChange }: { title: string; note: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  const id = useId();
+  return (
+    <div className="flex min-h-16 items-center justify-between gap-3 rounded-panel bg-muted px-4 py-3">
+      <label htmlFor={id} className="flex flex-1 cursor-pointer flex-col">
+        <span className="type-label">{title}</span>
+        <span className="type-caption text-muted-foreground">{note}</span>
+      </label>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+    </div>
   );
 }

@@ -10,8 +10,9 @@ export function secondsUntil(moment: string | null): number {
 // swipe for a carousel or a reel storyboard.
 export function PieceMedia({ piece }: { piece: Piece }) {
   const alt = words.kinds[piece.kind];
-  if (!piece.isReady) return <PieceImage src={null} alt={alt} pendingLabel={words.making.pending} />;
-  if (piece.kind === "photo_post") return <PieceImage src={piece.imageUrl} alt={alt} pendingLabel={words.making.pending} />;
+  const tall = piece.kind === "story";
+  if (!piece.isReady) return <PieceImage src={null} alt={alt} pendingLabel={words.making.pending} tall={tall} />;
+  if (piece.kind === "photo_post" || tall) return <PieceImage src={piece.imageUrl} alt={alt} pendingLabel={words.making.pending} tall={tall} />;
   if (piece.videoUrl) return <PieceVideo src={piece.videoUrl} label={alt} />;
   if (piece.kind === "reel" && piece.videoStatus === "rendering") return <VideoBeingMade src={piece.slideUrls[0] ?? null} label={words.set.makingVideo(piece.isVideoUpdate)} />;
   return (

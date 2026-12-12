@@ -5,6 +5,9 @@ import { postproxyPublisher } from "./postproxy/publisher";
 import type { Publisher } from "./publisher";
 import { directSet, directThought } from "./director/plan";
 import { seeForReal } from "./director/see";
+import { makeImageForReal } from "./imagery/make";
+import { pictureForReal } from "./imagery/picture";
+import { findStockForReal } from "./imagery/stock";
 import { readSite } from "./site/readSite";
 import { refineForReal, understandForReal } from "./understand";
 
@@ -17,6 +20,9 @@ const realEngine: Engine = {
   checkPhoto: seeForReal,
   makeSet: directSet,
   makeFromThought: directThought,
+  pictureIdea: pictureForReal,
+  makeImage: makeImageForReal,
+  findStock: findStockForReal,
   readLook: async (websiteUrl) => {
     const reading = await readSite(websiteUrl).catch(() => null);
     return reading ? { logoUrl: reading.logoUrl, colours: reading.colours, fonts: reading.fonts } : null;
@@ -24,8 +30,9 @@ const realEngine: Engine = {
 };
 export const engine: Engine = process.env.OPENROUTER_API_KEY ? realEngine : mockEngine;
 
-// Real posting needs a key and at least one allowed account; without both,
-// nothing can leave the app.
+// Real posting needs a key, and either a list of allowed accounts or hosted
+// connecting turned on; without both, nothing can leave the app.
 export function publisher(): Publisher {
-  return process.env.POSTPROXY_API_KEY && process.env.POSTPROXY_PROFILES ? postproxyPublisher : mockPublisher;
+  const allowed = process.env.POSTPROXY_PROFILES || process.env.POSTPROXY_CONNECT === "hosted";
+  return process.env.POSTPROXY_API_KEY && allowed ? postproxyPublisher : mockPublisher;
 }

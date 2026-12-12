@@ -39,6 +39,29 @@ function dayKey(at: Date, timeZone: string): string {
   return `${wall.year}-${wall.month}-${wall.day}`;
 }
 
+function wallDay(day: string, hour: number, timeZone: string): Date {
+  const [year, month, date] = day.split("-").map(Number);
+  return fromWallTime({ year, month, day: date, hour, minute: 0 }, timeZone);
+}
+
+// Spreads posts over the days from tomorrow up to the day before an event,
+// the last one on that eve. With more posts than days, a day carries a second
+// post three hours later. Empty when the event is tomorrow or past.
+export function slotsBefore(count: number, eventDay: string, timeZone: string, now: Date): Date[] {
+  const today = wallTime(now, timeZone);
+  const [year, month, date] = eventDay.split("-").map(Number);
+  const daysLeft = Math.round((Date.UTC(year, month - 1, date) - Date.UTC(today.year, today.month - 1, today.day)) / 86_400_000) - 1;
+  if (daysLeft < 1 || count === 0) return [];
+  const used = new Map<number, number>();
+  return Array.from({ length: count }, (_, index) => {
+    const ahead = daysLeft - Math.floor(((count - 1 - index) * daysLeft) / count);
+    const repeat = used.get(ahead) ?? 0;
+    used.set(ahead, repeat + 1);
+    const day = new Date(Date.UTC(today.year, today.month - 1, today.day + ahead));
+    return wallDay(`${day.getUTCFullYear()}-${day.getUTCMonth() + 1}-${day.getUTCDate()}`, POSTING_HOUR + repeat * 3, timeZone);
+  });
+}
+
 // One post a day at the posting hour, from tomorrow, on days nothing else is
 // already going out.
 export function nextSlots(count: number, taken: Date[], timeZone: string, now: Date): Date[] {

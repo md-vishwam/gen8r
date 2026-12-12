@@ -4,6 +4,8 @@ import {
   CHANNELS,
   DELIVERY_STATUSES,
   FOCUSES,
+  IMAGE_PACKAGES,
+  IMAGE_STYLES,
   PHOTO_VERDICTS,
   PIECE_KINDS,
   LETTERINGS,
@@ -66,6 +68,11 @@ export const brands = pgTable("brands", {
   // website's font; an empty logo key falls back to the logo the website showed.
   lettering: text({ enum: LETTERINGS }),
   logoKey: text(),
+  imagePackages: jsonb().$type<(typeof IMAGE_PACKAGES)[number][]>().notNull().default(["own"]),
+  imageStyle: text({ enum: IMAGE_STYLES }).notNull().default("photo"),
+  // The publishing provider's container for this brand's accounts, made the
+  // first time an account is connected.
+  providerGroupKey: text(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -80,6 +87,12 @@ export const photos = pgTable("photos", {
   verdict: text({ enum: PHOTO_VERDICTS }).notNull(),
   rejectReason: text(),
   notes: jsonb().$type<PhotoNotes>(),
+  // "own" is a photo the owner added; "ai" and "stock" were found for one lot.
+  source: text({ enum: IMAGE_PACKAGES }).notNull().default("own"),
+  // Who took a stock photo, as the library asks to be credited.
+  credit: text(),
+  // The one photo AI images are built around. At most one per brand.
+  isAnchor: boolean().notNull().default(false),
   createdAt: createdAt(),
 });
 
@@ -122,6 +135,10 @@ export const channels = pgTable("channels", {
   handle: text().notNull(),
   // The publishing provider's own id for the account. Empty for pretend links.
   providerProfileKey: text(),
+  // Where on the account posts land: a Page, a board, a location or a company
+  // page. Empty until chosen, for platforms that have them.
+  placementKey: text(),
+  placementName: text(),
   createdAt: createdAt(),
 });
 
@@ -172,6 +189,11 @@ export const runs = pgTable(
     runNumber: integer().notNull(),
     // Set when making the lot failed; the lot can be claimed again later.
     failedAt: moment(),
+    // The day an idea builds up to, such as a departure, as YYYY-MM-DD in the
+    // owner's time zone. Its posts go out in the days before it.
+    eventDay: text(),
+    // When the owner stopped the idea; its posts still to go out were dropped.
+    stoppedAt: moment(),
     createdAt: createdAt(),
   },
   (table) => [uniqueIndex("runs_one_per_number").on(table.brandId, table.runNumber)],

@@ -3,19 +3,23 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/client/api";
+import { finishReturnedLink, startLinking } from "@/client/linking";
 import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
+import { needsPlacement, PLACED } from "@/core/destinations";
 import type { Channel } from "@/core/vocabulary";
 import { Button, Notice, Row, Screen, Spinner, Stack, Surface, Text } from "@/ui";
+import { PlacementPick } from "./PlacementPick";
 import { TOTAL_STEPS, useIds, WhenLoaded } from "./shared";
 
 // The first post goes to a platform it can be posted to, so only those are
 // offered here. Every platform is in Settings.
 async function loadConnect(brandId: string) {
+  const notReturned = await finishReturnedLink(brandId);
   const [channels, pieces, platforms] = await Promise.all([api.channels(brandId), api.pieces(brandId, 1), api.platforms(brandId)]);
   const offered = platforms.filter((platform) => platform.canPost && platform.canConnect).map((platform) => platform.channel);
-  return { channels, first: pieces[0] ?? null, offered };
+  return { channels, first: pieces[0] ?? null, offered, notReturned };
 }
 
 export function ConnectScreen() {
@@ -28,12 +32,14 @@ export function ConnectScreen() {
 
   return (
     <WhenLoaded state={state}>
-      {({ channels, first, offered }) => {
-        const connected = channels.length > 0;
+      {({ channels, first, offered, notReturned }) => {
+        const connected = channels.some((link) => !needsPlacement(link.channel) || link.placementKey);
+        const replaceLinks = (next: typeof channels) => state.replace({ channels: next, first, offered, notReturned: null });
 
         async function connect(channel: Channel) {
           setConnecting(channel);
-          state.replace({ channels: await api.connect(brandId, channel), first, offered });
+          const next = await startLinking(brandId, channel, paths.connect(brandId)).catch(() => null);
+          if (next) replaceLinks(next);
           setConnecting(null);
         }
 
@@ -87,9 +93,11 @@ export function ConnectScreen() {
                         </Button>
                       )}
                     </Row>
+                    {link && PLACED.includes(channel) && <PlacementPick brandId={brandId} link={link} onChosen={replaceLinks} />}
                   </Surface>
                 );
               })}
+              {notReturned && <Notice tone="caution">{words.settings.linked.returnFailed(copy.channels[notReturned])}</Notice>}
               <Text role="caption" tone="muted">
                 {copy.privacy}
               </Text>
