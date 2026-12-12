@@ -19,6 +19,8 @@ export const homeWords = {
   filters: { all: "All", photo_post: "Photo posts", carousel: "Carousels", reel: "Reels" },
   noneOfKind: (kinds: string) => `No ${kinds.toLowerCase()} here.`,
   postNow: "Post now",
+  download: "Download",
+  downloadToPost: "Approved. Download it and post it from your phone.",
   toPlan: "See the plan",
   ask: "What do you want to post about?",
   newIdea: "New idea",

@@ -7,12 +7,13 @@ import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import { Button, Notice, Screen, Stack, Surface, Text, Tick } from "@/ui";
-import { useIds, WhenLoaded } from "./shared";
+import { useCameFrom, useIds, WhenLoaded } from "./shared";
 
 export function PlanScreen() {
   const router = useRouter();
   const { brandId } = useIds();
   const state = useLoaded(() => api.brand(brandId));
+  const back = useCameFrom(brandId);
   const [busy, setBusy] = useState(false);
   const copy = words.plan;
 
@@ -35,7 +36,7 @@ export function PlanScreen() {
           <Screen
             title={copy.title}
             lead={copy.lead}
-            back={{ href: paths.set(brandId), label: words.common.backToSet }}
+            back={{ href: back.href, label: back.label }}
             next={paid ? undefined : copy.next}
             action={
               paid ? (
@@ -47,7 +48,7 @@ export function PlanScreen() {
                   <Button size="touch" disabled={busy} onClick={subscribe}>
                     {copy.action}
                   </Button>
-                  <Button size="touch" variant="ghost" onClick={() => router.push(paths.set(brandId))}>
+                  <Button size="touch" variant="ghost" onClick={() => router.push(back.href)}>
                     {copy.later}
                   </Button>
                 </Stack>

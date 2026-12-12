@@ -128,7 +128,7 @@ function HomeBody({ brand, pieces, onChange }: HomeBodyProps) {
         {locked ? (
           <Notice
             action={
-              <Button size="touch-inline" render={<Link href={paths.plan(brandId)} />}>
+              <Button size="touch-inline" render={<Link href={paths.plan(brandId, "home")} />}>
                 {copy.toPlan}
               </Button>
             }
