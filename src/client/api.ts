@@ -11,6 +11,8 @@ import type {
   HelpRequest,
   HelpRequestInput,
   IdeaInput,
+  ImageSettings,
+  ImageSettingsInput,
   Photo,
   Piece,
   Platform,
@@ -103,6 +105,8 @@ export const api = {
   disconnect: (brandId: string, channel: Channel) => send<ChannelLink[]>("DELETE", `/brands/${brandId}/channels`, { channel }),
   platforms: (brandId: string) => call<Platform[]>(`/brands/${brandId}/platforms`),
   updateBrandKit: (brandId: string, input: BrandKitInput) => send<Brand>("PATCH", `/brands/${brandId}/kit`, input),
+  imageSettings: (brandId: string) => call<ImageSettings>(`/brands/${brandId}/images`),
+  updateImageSettings: (brandId: string, input: ImageSettingsInput) => send<ImageSettings>("PATCH", `/brands/${brandId}/images`, input),
   uploadLogo: (brandId: string, file: File) => {
     const form = new FormData();
     form.append("file", file);

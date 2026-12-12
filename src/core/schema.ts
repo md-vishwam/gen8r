@@ -4,6 +4,8 @@ import {
   CHANNELS,
   DELIVERY_STATUSES,
   FOCUSES,
+  IMAGE_PACKAGES,
+  IMAGE_STYLES,
   PHOTO_VERDICTS,
   PIECE_KINDS,
   LETTERINGS,
@@ -66,6 +68,8 @@ export const brands = pgTable("brands", {
   // website's font; an empty logo key falls back to the logo the website showed.
   lettering: text({ enum: LETTERINGS }),
   logoKey: text(),
+  imagePackages: jsonb().$type<(typeof IMAGE_PACKAGES)[number][]>().notNull().default(["own"]),
+  imageStyle: text({ enum: IMAGE_STYLES }).notNull().default("photo"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -80,6 +84,12 @@ export const photos = pgTable("photos", {
   verdict: text({ enum: PHOTO_VERDICTS }).notNull(),
   rejectReason: text(),
   notes: jsonb().$type<PhotoNotes>(),
+  // "own" is a photo the owner added; "ai" and "stock" were found for one lot.
+  source: text({ enum: IMAGE_PACKAGES }).notNull().default("own"),
+  // Who took a stock photo, as the library asks to be credited.
+  credit: text(),
+  // The one photo AI images are built around. At most one per brand.
+  isAnchor: boolean().notNull().default(false),
   createdAt: createdAt(),
 });
 

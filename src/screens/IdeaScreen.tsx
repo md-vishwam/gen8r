@@ -92,7 +92,8 @@ export function IdeaScreen() {
           );
         }
 
-        const usable = photos.filter((photo) => photo.verdict === "usable");
+        const usable = photos.filter((photo) => photo.verdict === "usable" && photo.source === "own");
+        const findsPictures = brand.imagePackages.includes("ai") || brand.imagePackages.includes("stock");
         const working = checking.length > 0;
         return (
           <Screen
@@ -102,7 +103,7 @@ export function IdeaScreen() {
             back={back}
             next={copy.next}
             action={
-              <Button size="touch" disabled={thought.trim().length < SHORTEST_IDEA || usable.length === 0 || working || busy} onClick={make}>
+              <Button size="touch" disabled={thought.trim().length < SHORTEST_IDEA || (usable.length === 0 && !findsPictures) || working || busy} onClick={make}>
                 {busy && <Spinner className="text-primary-foreground" />}
                 {copy.action}
               </Button>
@@ -117,7 +118,7 @@ export function IdeaScreen() {
                   <Text role="heading" as="h2">
                     {copy.photos}
                   </Text>
-                  <Text tone="muted">{usable.length > 0 ? copy.photosHint : copy.noPhotos}</Text>
+                  <Text tone="muted">{usable.length > 0 ? copy.photosHint : findsPictures ? copy.noPhotosNeeded : copy.noPhotos}</Text>
                 </Stack>
                 <Grid columns={4}>
                   {usable.map((photo) => (

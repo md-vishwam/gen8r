@@ -5,6 +5,9 @@ import { postproxyPublisher } from "./postproxy/publisher";
 import type { Publisher } from "./publisher";
 import { directSet, directThought } from "./director/plan";
 import { seeForReal } from "./director/see";
+import { makeImageForReal } from "./imagery/make";
+import { pictureForReal } from "./imagery/picture";
+import { findStockForReal } from "./imagery/stock";
 import { readSite } from "./site/readSite";
 import { refineForReal, understandForReal } from "./understand";
 
@@ -17,6 +20,9 @@ const realEngine: Engine = {
   checkPhoto: seeForReal,
   makeSet: directSet,
   makeFromThought: directThought,
+  pictureIdea: pictureForReal,
+  makeImage: makeImageForReal,
+  findStock: findStockForReal,
   readLook: async (websiteUrl) => {
     const reading = await readSite(websiteUrl).catch(() => null);
     return reading ? { logoUrl: reading.logoUrl, colours: reading.colours, fonts: reading.fonts } : null;

@@ -6,3 +6,6 @@ export const WRITERS = ["anthropic/claude-sonnet-5.5", "anthropic/claude-sonnet-
 
 // Looking at photos: cheap, quick and able to see.
 export const SEERS = ["anthropic/claude-haiku-5.5", "google/gemini-3.1-flash-lite", "openai/gpt-4o-mini"] as const;
+
+// Making pictures: quality first, then a cheaper model when the first fails.
+export const IMAGE_MAKERS = ["google/gemini-3.1-flash-image", "google/gemini-2.5-flash-image"] as const;

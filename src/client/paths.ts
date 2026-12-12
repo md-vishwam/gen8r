@@ -21,6 +21,7 @@ export const paths = {
   help: (brandId: string, from?: CameFrom) => `/b/${brandId}/help${from ? `?from=${from}` : ""}`,
   settings: (brandId: string) => `/b/${brandId}/settings`,
   brandKit: (brandId: string) => `/b/${brandId}/brand-kit`,
+  pictures: (brandId: string) => `/b/${brandId}/pictures`,
   connections: (brandId: string) => `/b/${brandId}/connections`,
   idea: (brandId: string) => `/b/${brandId}/idea`,
   steps: () => "/dev/steps",

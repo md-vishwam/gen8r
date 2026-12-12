@@ -1,7 +1,7 @@
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { brands, channels, deliveries, helpRequests, looks, photos, pieces, stepEvents } from "./schema";
-import { CHANNELS, FOCUSES, LETTERINGS, REVIEW_MODES, UNDERSTOOD_KEYS } from "./vocabulary";
+import { CHANNELS, FOCUSES, IMAGE_PACKAGES, IMAGE_STYLES, LETTERINGS, REVIEW_MODES, UNDERSTOOD_KEYS, type ImagePackage, type ImageStyle } from "./vocabulary";
 import { hashtagsFrom, MOST_HASHTAGS } from "./hashtags";
 
 // API inputs are picked from the table definitions, so a field is validated
@@ -77,6 +77,18 @@ export const brandKitInput = z.object({
   accentColor: colour.optional(),
   lettering: z.enum(LETTERINGS).nullable().optional(),
 });
+
+// Packages are kept in the order they are used, whatever order they came in.
+export const imageSettingsInput = z.object({
+  packages: z
+    .array(z.enum(IMAGE_PACKAGES))
+    .max(IMAGE_PACKAGES.length)
+    .transform((list) => IMAGE_PACKAGES.filter((item) => list.includes(item))),
+  style: z.enum(IMAGE_STYLES),
+  anchorPhotoId: z.string().max(40).nullable(),
+});
+export type ImageSettingsInput = z.infer<typeof imageSettingsInput>;
+export type ImageSettings = { packages: ImagePackage[]; style: ImageStyle; anchorPhotoId: string | null; aiUsed: number; aiLimit: number };
 
 export const publishInput = z.object({ channel: z.enum(CHANNELS) });
 

@@ -65,6 +65,14 @@ export type UnderstandingSource = (typeof UNDERSTANDING_SOURCES)[number];
 export const PHOTO_VERDICTS = ["usable", "rejected"] as const;
 export type PhotoVerdict = (typeof PHOTO_VERDICTS)[number];
 
+// Where a lot's pictures come from, in the order they are used: the owner's
+// own photos, then AI images, then stock. Each is a package the owner turns on.
+export const IMAGE_PACKAGES = ["own", "ai", "stock"] as const;
+export type ImagePackage = (typeof IMAGE_PACKAGES)[number];
+
+export const IMAGE_STYLES = ["photo", "illustration", "auto"] as const;
+export type ImageStyle = (typeof IMAGE_STYLES)[number];
+
 export const FOCUSES = ["launch", "event", "best_work", "stay_visible"] as const;
 export type Focus = (typeof FOCUSES)[number];
 
@@ -88,5 +96,6 @@ export const STEPS = [
   "all_approved",
   "question_answered",
   "idea_given",
+  "images_sourced",
 ] as const;
 export type Step = (typeof STEPS)[number];

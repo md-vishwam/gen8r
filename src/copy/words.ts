@@ -272,6 +272,7 @@ export const words = {
     photos: "Photos to use",
     photosHint: "Pick the ones that go with it, or leave it to us.",
     noPhotos: "Add a photo so there is something to post.",
+    noPhotosNeeded: "No photos needed: we make pictures for this idea. Add your own to use them instead.",
     addPhotos: "Add photos",
     rejected: (count: number) => (count === 1 ? "1 photo will not look good in a post, so we left it out." : `${count} photos will not look good in a post, so we left them out.`),
     locked: "Posts from your own ideas are part of the plan.",

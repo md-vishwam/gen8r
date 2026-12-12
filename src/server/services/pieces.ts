@@ -17,6 +17,7 @@ import { storyboardFrom } from "./frames";
 import { listPhotos } from "./photos";
 import { settleDeliveries } from "./publishing";
 import { settleReel, videoView } from "./reels";
+import { canFindPictures, ownUsable, picturesForLot } from "./sourcing";
 import { giveTimes, rememberTimeZone } from "./times";
 
 type BrandRow = typeof brands.$inferSelect;
@@ -120,9 +121,9 @@ export async function makeSet(brandId: string, runNumber: number): Promise<Piece
   if (existing.length > 0) return existing;
   return makeLotOnce(db, brandId, runNumber, async () => {
     const brand = await loadBrand(brandId);
-    const usable = (await listPhotos(brandId)).filter((photo) => photo.verdict === "usable");
-    const drafts = await engine.makeSet({ brand: briefFor(brand), photos: photoBriefs(usable), runNumber, said: await alreadySaid(db, brandId) });
-    await saveDrafts(db, brand, { runNumber, drafts, photos: usable, thought: null });
+    const pictures = await picturesForLot(brand, { runNumber, thought: null, photoIds: [] });
+    const drafts = await engine.makeSet({ brand: briefFor(brand), photos: photoBriefs(pictures), runNumber, said: await alreadySaid(db, brandId) });
+    await saveDrafts(db, brand, { runNumber, drafts, photos: pictures, thought: null });
     if (runNumber === 1) await logStep(db, brandId, "first_set_shown", { pieces: drafts.length });
   });
 }
@@ -165,7 +166,8 @@ async function sameIdeaJustNow(db: Db, brandId: string, thought: string): Promis
 
 // Posts made from what the customer typed, on the photos they picked. With no
 // photos picked the engine gets the library, starting from a different photo
-// each time so two ideas do not open on the same picture.
+// each time so two ideas do not open on the same picture, topped up with
+// found pictures when the owner's packages allow it.
 export async function makeFromIdea(brandId: string, input: IdeaInput): Promise<PieceRecord[]> {
   const db = await getDb();
   const repeat = await sameIdeaJustNow(db, brandId, input.thought);
@@ -175,17 +177,17 @@ export async function makeFromIdea(brandId: string, input: IdeaInput): Promise<P
   const runNumber = (latest?.runNumber ?? 0) + 1;
   if (runNumber > entitlementsFor(brand.plan).runsIncluded) throw new AppError("plan_required", "More posts are part of the plan");
 
-  const usable = (await listPhotos(brandId)).filter((photo) => photo.verdict === "usable");
-  const picked = input.photoIds.flatMap((id) => usable.filter((photo) => photo.id === id));
-  const start = (runNumber - 1) % Math.max(usable.length, 1);
-  const photos = picked.length > 0 ? picked : [...usable.slice(start), ...usable.slice(0, start)];
-  if (photos.length === 0) throw new AppError("invalid_input", "A photo is needed", "photoIds");
+  const own = brand.imagePackages.includes("own") ? ownUsable(await listPhotos(brandId)) : [];
+  const hasPictures = input.photoIds.length > 0 || own.length > 0 || canFindPictures(brand);
+  if (!hasPictures) throw new AppError("invalid_input", "A photo is needed", "photoIds");
 
   // A second tap of the same idea lands on the same lot number.
   return makeLotOnce(db, brandId, runNumber, async () => {
+    const photos = await picturesForLot(brand, { runNumber, thought: input.thought, photoIds: input.photoIds });
+    if (photos.length === 0) throw new Error("No pictures could be found for this idea");
     const drafts = await engine.makeFromThought({ brand: briefFor(brand), thought: input.thought, photos: photoBriefs(photos), said: await alreadySaid(db, brandId) });
     await saveDrafts(db, brand, { runNumber, drafts, photos, thought: input.thought });
-    await logStep(db, brandId, "idea_given", { photos: picked.length, pieces: drafts.length });
+    await logStep(db, brandId, "idea_given", { photos: input.photoIds.length, pieces: drafts.length });
   });
 }
 
