@@ -7,6 +7,10 @@ export const CANVAS = { width: 1080, height: 1350 } as const;
 export const REEL_CANVAS = { width: 1080, height: 1920 } as const;
 // Instagram lays its own name, caption and buttons over the bottom of a reel.
 const REEL_SAFE_BOTTOM = 430;
+// A story's top carries the account name and progress bars, its bottom the
+// reply box, so words keep clear of both.
+const STORY_SAFE = { top: 270, bottom: 400 } as const;
+const POST_SAFE = { top: 108, bottom: 110 } as const;
 
 type Canvas = { width: number; height: number };
 
@@ -132,9 +136,9 @@ function stackedBlock(spec: LookSpec, tone: "dark" | "light", accent: string): B
   };
 }
 
-function markPill(atTop: boolean): string {
-  const y = atTop ? 44 : CANVAS.height - 92;
-  return `<g><rect x="${CANVAS.width - 318}" y="${y}" width="274" height="48" rx="24" fill="#FFFFFF" fill-opacity="0.92"/><text x="${CANVAS.width - 181}" y="${y + 32}" text-anchor="middle" font-family="${FAMILY.sans}" font-weight="500" font-size="22" fill="#221B2B">Made with Gen8r</text></g>`;
+function markPill(atTop: boolean, canvas: Canvas = CANVAS, safe: { top: number; bottom: number } = { top: 44, bottom: 92 }): string {
+  const y = atTop ? safe.top : canvas.height - safe.bottom;
+  return `<g><rect x="${canvas.width - 318}" y="${y}" width="274" height="48" rx="24" fill="#FFFFFF" fill-opacity="0.92"/><text x="${canvas.width - 181}" y="${y + 32}" text-anchor="middle" font-family="${FAMILY.sans}" font-weight="500" font-size="22" fill="#221B2B">Made with Gen8r</text></g>`;
 }
 
 // Where words go on a photo: wherever the art director saw room for them.
@@ -154,18 +158,22 @@ export function slideLook(cover: LookSpec, line: string, room: PhotoNotes["textR
   return { ...cover, label: "", headline: line, emphasis: "", subline: "", placement };
 }
 
-export function lookSvg(spec: LookSpec, options: { withMark: boolean }): string {
+// "tall" draws for a 9 by 16 story, keeping words clear of the story's own
+// name bar and reply box.
+export function lookSvg(spec: LookSpec, options: { withMark: boolean; tall?: boolean }): string {
+  const canvas = options.tall ? REEL_CANVAS : CANVAS;
+  const safe = options.tall ? STORY_SAFE : POST_SAFE;
   const atTop = spec.placement === "top";
   const tone = atTop ? "dark" : "light";
   const accent = atTop ? mix(spec.accentColor, 0, 0.18) : mix(spec.accentColor, 255, 0.5);
   const block = spec.treatment === "statement" ? statementBlock(spec, tone, accent) : stackedBlock(spec, tone, accent);
-  const top = atTop ? 108 : CANVAS.height - 110 - block.height;
-  const fadeHeight = Math.min(CANVAS.height * 0.62, block.height + 260);
+  const top = atTop ? safe.top : canvas.height - safe.bottom - block.height;
+  const fadeHeight = Math.min(canvas.height * 0.62, block.height + 260 + (options.tall ? safe.top : 0));
   const fade = atTop
-    ? `<rect x="0" y="0" width="${CANVAS.width}" height="${fadeHeight}" fill="url(#topFade)"/>`
-    : `<rect x="0" y="${CANVAS.height - fadeHeight}" width="${CANVAS.width}" height="${fadeHeight}" fill="url(#floorFade)"/>`;
-  const mark = options.withMark ? markPill(!atTop) : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${CANVAS.width}" height="${CANVAS.height}" viewBox="0 0 ${CANVAS.width} ${CANVAS.height}">${DEFS}${fade}<g filter="url(#${INK[tone].filter})">${block.draw(top)}</g>${mark}</svg>`;
+    ? `<rect x="0" y="0" width="${canvas.width}" height="${fadeHeight}" fill="url(#topFade)"/>`
+    : `<rect x="0" y="${canvas.height - fadeHeight}" width="${canvas.width}" height="${fadeHeight}" fill="url(#floorFade)"/>`;
+  const mark = options.withMark ? (options.tall ? markPill(!atTop, canvas, { top: safe.top - 70, bottom: safe.bottom - 30 }) : markPill(!atTop)) : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}" viewBox="0 0 ${canvas.width} ${canvas.height}">${DEFS}${fade}<g filter="url(#${INK[tone].filter})">${block.draw(top)}</g>${mark}</svg>`;
 }
 
 export function captionStripSvg(line: string, chip: string, options: { withMark: boolean }): string {

@@ -25,17 +25,17 @@ function rasterise(svg: string, width: number = CANVAS.width): Buffer {
   return Buffer.from(resvg.render().asPng());
 }
 
-async function onPhoto(photo: Buffer, overlaySvg: string): Promise<Buffer> {
+async function onPhoto(photo: Buffer, overlaySvg: string, canvas: { width: number; height: number } = CANVAS): Promise<Buffer> {
   return sharp(photo)
     .rotate()
-    .resize(CANVAS.width, CANVAS.height, { fit: "cover", position: "centre" })
+    .resize(canvas.width, canvas.height, { fit: "cover", position: canvas === CANVAS ? "centre" : "attention" })
     .composite([{ input: rasterise(overlaySvg) }])
     .jpeg({ quality: 86 })
     .toBuffer();
 }
 
-export function renderLook(photo: Buffer, spec: LookSpec, withMark: boolean): Promise<Buffer> {
-  return onPhoto(photo, lookSvg(spec, { withMark }));
+export function renderLook(photo: Buffer, spec: LookSpec, withMark: boolean, tall = false): Promise<Buffer> {
+  return onPhoto(photo, lookSvg(spec, { withMark, tall }), tall ? REEL_CANVAS : CANVAS);
 }
 
 export function renderCaptioned(photo: Buffer, line: string, chip: string, withMark: boolean): Promise<Buffer> {

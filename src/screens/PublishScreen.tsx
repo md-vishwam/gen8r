@@ -153,7 +153,7 @@ export function PublishScreen() {
               {problem && <Notice tone="caution">{problem}</Notice>}
               <PieceMedia piece={piece} />
               <Text tone="muted" className="whitespace-pre-line">
-                {fullCaption(piece.caption, piece.hashtags, piece.hasGen8rMark ? [copy.tag] : [])}
+                {piece.kind === "story" ? copy.storyNoCaption : fullCaption(piece.caption, piece.hashtags, piece.hasGen8rMark ? [copy.tag] : [])}
               </Text>
               {channels.length > 1 && status !== "published" && status !== "publishing" && (
                 <Stack gap="sm">

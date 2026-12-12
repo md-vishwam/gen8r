@@ -73,7 +73,7 @@ const RULES = `Rules:
 - Every piece has its own "hashtags": 3 to 5 that real customers would search, mixing the place, the occasion and the service, each without the # sign.
 - Do not repeat what earlier posts said.`;
 
-const ONLY_NAME: Record<PieceKind, string> = { photo_post: "photo post", carousel: "carousel", reel: "reel" };
+const ONLY_NAME: Record<PieceKind, string> = { photo_post: "photo post", carousel: "carousel", reel: "reel", story: "photo post, shown full screen as a story" };
 
 export function buildPlanPrompt(brand: BrandBrief, photos: PhotoBrief[], said: string[], thought: string | null, withReel: boolean, only: PieceKind | null = null): string {
   const parts = [`The brief:\n${brandBlock(brand)}`, `Their photos:\n${photoBlock(photos)}`];

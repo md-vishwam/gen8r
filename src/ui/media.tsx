@@ -5,11 +5,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "./states";
 import { Text } from "./text";
 
-// Customer content is always shown at the shape it publishes in, 4 by 5.
-export function PieceImage({ src, alt, pendingLabel, className }: { src: string | null; alt: string; pendingLabel: string; className?: string }) {
+// Customer content is always shown at the shape it publishes in: 4 by 5, or
+// 9 by 16 for a story.
+export function PieceImage({ src, alt, pendingLabel, className, tall = false }: { src: string | null; alt: string; pendingLabel: string; className?: string; tall?: boolean }) {
+  const shape = tall ? "aspect-[9/16]" : "aspect-[4/5]";
   if (!src) {
     return (
-      <div className={cn("relative aspect-[4/5] w-full overflow-hidden rounded-picture", className)}>
+      <div className={cn("relative w-full overflow-hidden rounded-picture", shape, className)}>
         <Skeleton className="absolute inset-0 rounded-picture" />
         <div className="absolute inset-0 flex items-center justify-center">
           <Text role="label" tone="muted">
@@ -19,7 +21,7 @@ export function PieceImage({ src, alt, pendingLabel, className }: { src: string 
       </div>
     );
   }
-  return <img src={src} alt={alt} className={cn("aspect-[4/5] w-full rounded-picture bg-muted object-cover", className)} />;
+  return <img src={src} alt={alt} className={cn("w-full rounded-picture bg-muted object-cover", shape, className)} />;
 }
 
 // A reel plays at the shape it publishes in, 9 by 16, and starts silent. The
@@ -129,9 +131,9 @@ export function Tick({ done, children }: { done: boolean; children: ReactNode })
 
 // The live preview: the photo with the look drawn over it by the same code
 // the renderer uses, so an edit shows without a server round trip.
-export function LookPreview({ photoUrl, overlaySvg, alt }: { photoUrl: string; overlaySvg: string; alt: string }) {
+export function LookPreview({ photoUrl, overlaySvg, alt, tall = false }: { photoUrl: string; overlaySvg: string; alt: string; tall?: boolean }) {
   return (
-    <div className="relative aspect-[4/5] w-full overflow-hidden rounded-picture bg-muted">
+    <div className={cn("relative w-full overflow-hidden rounded-picture bg-muted", tall ? "aspect-[9/16]" : "aspect-[4/5]")}>
       <img src={photoUrl} alt={alt} className="absolute inset-0 size-full object-cover" />
       <div className="absolute inset-0 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: overlaySvg }} />
     </div>

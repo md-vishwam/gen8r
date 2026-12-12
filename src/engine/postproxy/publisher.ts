@@ -38,7 +38,7 @@ function mediaFits(channel: Channel, media: Media): Media {
 function formFor(input: PublishInput, profileKey: string): FormData {
   const media = mediaFits(input.channel, input.media);
   const form = new FormData();
-  form.append("post[body]", captionFits(input.channel, input.caption));
+  if (input.caption) form.append("post[body]", captionFits(input.channel, input.caption));
   form.append("profiles[]", profileKey);
   form.append("platforms", JSON.stringify({ [input.channel]: platformParams(input) }));
   if (media.video) form.append("media[]", new Blob([new Uint8Array(media.video.bytes)], { type: "video/mp4" }), media.video.fileName);

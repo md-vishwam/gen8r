@@ -16,7 +16,7 @@ export const homeWords = {
   postedOn: (iso: string) => `Posted ${new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}`,
   fromPhotos: "From your photos",
   show: "Show",
-  filters: { all: "All", photo_post: "Photo posts", carousel: "Carousels", reel: "Reels" },
+  filters: { all: "All", photo_post: "Photo posts", carousel: "Carousels", reel: "Reels", story: "Stories" },
   noneOfKind: (kinds: string) => `No ${kinds.toLowerCase()} here.`,
   postNow: "Post now",
   download: "Download",

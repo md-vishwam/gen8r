@@ -13,11 +13,12 @@ function shortTitle(title: string): string {
 export function platformParams(input: Pick<PublishInput, "channel" | "kind" | "placementKey" | "title" | "isMadeWithAi">): Record<string, unknown> {
   const isReel = input.kind === "reel";
   const placement = input.placementKey;
+  const format = input.kind === "story" ? "story" : isReel ? "reel" : "post";
   switch (input.channel) {
     case "instagram":
-      return { format: isReel ? "reel" : "post" };
+      return { format };
     case "facebook":
-      return { format: isReel ? "reel" : "post", page_id: placement };
+      return { format, page_id: placement };
     case "linkedin":
       return placement && placement !== OWN_PROFILE ? { organization_id: placement } : {};
     case "tiktok":

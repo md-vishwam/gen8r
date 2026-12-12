@@ -44,7 +44,7 @@ export function LooksScreen() {
               const picked = look.id === piece.pickedLookId;
               return (
                 <PickTile key={look.id} picked={picked} label={copy.names[look.treatment]} onPick={() => pick(look.id)}>
-                  <PieceImage src={look.imageUrl} alt={copy.names[look.treatment]} pendingLabel={words.making.pending} />
+                  <PieceImage src={look.imageUrl} alt={copy.names[look.treatment]} pendingLabel={words.making.pending} tall={piece.kind === "story"} />
                   <Stack gap="xs" className="px-1 pb-1">
                     <Text role="label">{picked ? `${copy.names[look.treatment]} · ${copy.picked}` : copy.names[look.treatment]}</Text>
                     <Text role="caption" tone="muted">

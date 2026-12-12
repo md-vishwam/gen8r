@@ -6,7 +6,7 @@ import { reelVideo } from "./reels";
 
 // A reel goes up as the video the owner last saw, never one still being made.
 export async function mediaFor(piece: PieceRecord): Promise<Media> {
-  if (piece.kind === "photo_post") {
+  if (piece.kind === "photo_post" || piece.kind === "story") {
     const lookId = piece.pickedLookId ?? piece.looks[0]?.id;
     if (!lookId) throw new AppError("not_ready", "This post has no picture yet");
     return { pictures: [{ bytes: await lookImage(lookId), fileName: "post.jpg" }], video: null };

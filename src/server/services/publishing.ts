@@ -81,7 +81,9 @@ export async function settleDeliveries(db: Db, pieceId: string): Promise<void> {
   if (piece?.status === "publishing") await settlePiece(db, pieceId, piece.brandId, now);
 }
 
+// Stories carry no caption on Instagram or Facebook; the words are on the picture.
 function captionFor(piece: PieceRecord): string {
+  if (piece.kind === "story") return "";
   return fullCaption(piece.caption, piece.hashtags, piece.hasGen8rMark ? [postWords.tag] : []);
 }
 

@@ -65,7 +65,7 @@ function Editor({ brand, piece, photos, photoUrl }: { brand: Brand; piece: Piece
       }
     >
       <Stack gap="lg">
-        {spec && photoUrl ? <LookPreview photoUrl={photoUrl} overlaySvg={lookSvg(spec, { withMark: piece.hasGen8rMark })} alt={words.kinds[piece.kind]} /> : <PieceMedia piece={piece} />}
+        {spec && photoUrl ? <LookPreview photoUrl={photoUrl} overlaySvg={lookSvg(spec, { withMark: piece.hasGen8rMark, tall: piece.kind === "story" })} alt={words.kinds[piece.kind]} tall={piece.kind === "story"} /> : <PieceMedia piece={piece} />}
         {spec && (
           <Button size="sm" variant="link" className="justify-start self-start px-0" render={<Link href={paths.looks(brand.id, piece.id, back.from)} />}>
             {copy.otherDesigns}

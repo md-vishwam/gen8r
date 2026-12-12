@@ -24,7 +24,7 @@ async function loadHome(brandId: string): Promise<{ brand: Brand; pieces: Piece[
 }
 
 type Filter = "all" | PieceKind;
-const FILTERS: Filter[] = ["all", "photo_post", "carousel", "reel"];
+const FILTERS: Filter[] = ["all", "photo_post", "carousel", "reel", "story"];
 const STAGES: Stage[] = ["ready", "coming", "posted"];
 
 // Home opens on the stage that needs the owner: anything waiting, then

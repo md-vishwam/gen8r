@@ -5,6 +5,7 @@ import { getDb, type Db } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { newId } from "@/core/ids";
 import { brands, deliveries, looks, pieces, renders, runs } from "@/core/schema";
+import { hasFrames } from "@/core/storyboard";
 import { TREATMENTS } from "@/core/vocabulary";
 import { engine, publisher } from "@/engine";
 import type { PieceDraft } from "@/engine/port";
@@ -52,7 +53,7 @@ async function toViews(db: Db, rows: PieceRow[]): Promise<PieceRecord[]> {
     const version = `${row.updatedAt.getTime()}${row.hasGen8rMark ? "m" : ""}`;
     const frames = row.storyboard?.length ?? 0;
     const slideCount = row.kind !== "carousel" ? frames : row.storyboard ? frames + CAROUSEL_ENDS : CAROUSEL_SLIDES;
-    const slideUrls = isReady && row.kind !== "photo_post" ? Array.from({ length: slideCount }, (_, index) => `/api/v1/pieces/${row.id}/slides/${index}?v=${version}`) : [];
+    const slideUrls = isReady && hasFrames(row.kind) ? Array.from({ length: slideCount }, (_, index) => `/api/v1/pieces/${row.id}/slides/${index}?v=${version}`) : [];
     const video = videoView(row, allRenders.filter((render) => render.pieceId === row.id), now);
     const imageUrl = !isReady ? null : row.kind === "reel" ? (slideUrls[0] ?? null) : (picked?.imageUrl ?? null);
     const canPost = row.kind !== "reel" || publisher().postsVideo;
@@ -189,7 +190,8 @@ export async function makeFromIdea(brandId: string, input: IdeaInput): Promise<P
     const photos = await picturesForLot(brand, { runNumber, thought: input.thought, photoIds: input.photoIds, wanted: picturesWanted(input.make) });
     if (photos.length === 0) throw new Error("No pictures could be found for this idea");
     const planned = await engine.makeFromThought({ brand: briefFor(brand), thought: input.thought, photos: photoBriefs(photos), said: await alreadySaid(db, brandId), only });
-    const drafts = only ? planned.filter((draft) => draft.kind === only) : planned;
+    // A story is the photo post's words and picture, shown full screen.
+    const drafts = only === "story" ? planned.filter((draft) => draft.kind === "photo_post").map((draft) => ({ ...draft, kind: "story" as const })) : only ? planned.filter((draft) => draft.kind === only) : planned;
     if (drafts.length === 0) throw new Error(`No ${only} could be made from these pictures`);
     await saveDrafts(db, brand, { runNumber, drafts, photos, thought: input.thought });
     await logStep(db, brandId, "idea_given", { photos: input.photoIds.length, pieces: drafts.length });

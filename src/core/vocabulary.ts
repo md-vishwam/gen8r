@@ -1,6 +1,6 @@
 // The closed lists every layer shares. A value is spelled once, here.
 
-export const PIECE_KINDS = ["photo_post", "carousel", "reel"] as const;
+export const PIECE_KINDS = ["photo_post", "carousel", "reel", "story"] as const;
 export type PieceKind = (typeof PIECE_KINDS)[number];
 
 // What an idea makes: a whole set, or one kind of post on its own.

@@ -4,8 +4,8 @@ import type { Channel, PieceKind } from "./vocabulary";
 // lands. Read by the server and by the screens that say where a post goes.
 
 const FITS: Record<Channel, readonly PieceKind[]> = {
-  instagram: ["photo_post", "carousel", "reel"],
-  facebook: ["photo_post", "carousel", "reel"],
+  instagram: ["photo_post", "carousel", "reel", "story"],
+  facebook: ["photo_post", "carousel", "reel", "story"],
   linkedin: ["photo_post", "carousel", "reel"],
   tiktok: ["photo_post", "carousel", "reel"],
   youtube: ["reel"],

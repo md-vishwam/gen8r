@@ -17,7 +17,7 @@ type BrandRow = typeof brands.$inferSelect;
 
 // Enough pictures for what is being made: a reel needs four, a carousel a
 // cover and two slides, a photo post one.
-const PICTURES_FOR: Record<IdeaMake, number> = { set: 4, photo_post: 1, carousel: 3, reel: 4 };
+const PICTURES_FOR: Record<IdeaMake, number> = { set: 4, photo_post: 1, carousel: 3, reel: 4, story: 1 };
 export const LEAST_REEL_PICTURES = PICTURES_FOR.reel;
 
 export function picturesWanted(make: IdeaMake): number {
