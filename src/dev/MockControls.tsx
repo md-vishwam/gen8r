@@ -40,7 +40,7 @@ export function MockControls() {
   // Does what the host's scheduler does about once an hour, for every brand.
   async function makeDue(aheadDays: number) {
     const round = await api.makeDue(aheadDays);
-    toast(`Made ${round.made} sets, ${round.waiting} brands not due or waiting on the owner`);
+    toast(`Read numbers for ${round.resultsRead} posts. Made ${round.made} sets; ${round.waiting} brands not due or waiting on the owner`);
   }
 
   async function change(key: GroupKey, value: string) {

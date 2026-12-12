@@ -12,6 +12,17 @@ import { captionFits, platformParams } from "./params";
 // own post, so one platform refusing never hides another's answer.
 
 type PlatformEntry = { status?: string; permalink?: string | null };
+type StatsBody = Record<string, { platforms?: { records?: { stats?: Record<string, unknown> }[] }[] }>;
+// Postproxy takes at most this many posts in one stats call.
+const STATS_BATCH = 50;
+
+// The newest snapshot's numbers; anything that is not a number is dropped.
+function latestNumbers(entry: StatsBody[string] | undefined): Record<string, number> | null {
+  const stats = entry?.platforms?.[0]?.records?.at(-1)?.stats;
+  if (!stats) return null;
+  const numbers = Object.entries(stats).filter((pair): pair is [string, number] => typeof pair[1] === "number" && Number.isFinite(pair[1]));
+  return numbers.length > 0 ? Object.fromEntries(numbers) : null;
+}
 type PostBody = { id?: string; status?: string; platforms?: PlatformEntry[] };
 
 const POSTPROXY_CHANNELS: readonly Channel[] = ["instagram", "facebook", "linkedin", "tiktok", "youtube", "pinterest", "google_business"];
@@ -71,5 +82,20 @@ export const postproxyPublisher: Publisher = {
     if (!response.ok) throw new Error(`Postproxy answered ${response.status} when asked about post ${postKey}`);
     const post = await dataOf<PostBody>(response);
     return outcomeOf(post.platforms?.[0] ?? {}, post);
+  },
+
+  async results(postKeys) {
+    const found = new Map<string, Record<string, number>>();
+    for (let start = 0; start < postKeys.length; start += STATS_BATCH) {
+      const batch = postKeys.slice(start, start + STATS_BATCH);
+      const response = await call(`/api/posts/stats?post_ids=${batch.map(encodeURIComponent).join(",")}`, {}, CHECK_WAIT_MS);
+      if (!response.ok) throw new Error(`Postproxy answered ${response.status} when asked for post stats`);
+      const body = await dataOf<StatsBody>(response);
+      for (const key of batch) {
+        const numbers = latestNumbers(body[key]);
+        if (numbers) found.set(key, numbers);
+      }
+    }
+    return found;
   },
 };

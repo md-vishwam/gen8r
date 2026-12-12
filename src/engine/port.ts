@@ -70,6 +70,8 @@ export type BrandBrief = {
   answers: { question: string; answer: string }[];
   profile: BusinessProfile | null;
   steer: string | null;
+  // The brand's best recent posts and their numbers, newest results first.
+  worked: string[];
 };
 
 export interface Engine {

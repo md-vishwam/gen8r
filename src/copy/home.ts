@@ -13,6 +13,11 @@ export const homeWords = {
   nothingComing: "Nothing approved yet.",
   posted: "Posted",
   nothingPosted: "Nothing posted yet.",
+  // A platform's own words for its numbers, in the owner's words. A number the
+  // platform does not report is not shown.
+  metricNames: { impressions: "seen", likes: "likes", comments: "comments", saved: "saves", shares: "shares", clicks: "clicks", outbound_clicks: "link clicks", profile_visits: "profile visits", follows: "follows", replies: "replies", reposts: "reposts", quotes: "quotes", retweets: "reposts" } as Record<string, string>,
+  metricOne: { likes: "like", comments: "comment", saved: "save", shares: "share", clicks: "click", outbound_clicks: "link click", profile_visits: "profile visit", follows: "follow", replies: "reply", reposts: "repost", quotes: "quote", retweets: "repost" } as Record<string, string>,
+  resultsOn: (channel: string, numbers: string) => `${channel}: ${numbers}`,
   postedOn: (iso: string) => `Posted ${new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}`,
   fromPhotos: "From your photos",
   show: "Show",

@@ -79,6 +79,30 @@ export function PieceSection({ stage, empty, pieces, top, ...actions }: SectionP
   );
 }
 
+const SHOWN_FIRST = ["impressions", "likes", "comments", "saved", "shares", "follows"];
+
+// What each platform reported for a live post, most telling numbers first.
+function ResultsLines({ piece }: { piece: Piece }) {
+  const copy = words.home;
+  const live = piece.deliveries.filter((delivery) => delivery.status === "confirmed" && delivery.metrics);
+  if (live.length === 0) return null;
+  return (
+    <Stack gap="xs">
+      {live.map((delivery) => {
+        const metrics = delivery.metrics ?? {};
+        const order = [...SHOWN_FIRST.filter((key) => key in metrics), ...Object.keys(metrics).filter((key) => !SHOWN_FIRST.includes(key) && copy.metricNames[key])];
+        const name = (key: string) => (metrics[key] === 1 ? copy.metricOne[key] : undefined) ?? copy.metricNames[key] ?? key;
+        const numbers = order.map((key) => `${metrics[key].toLocaleString("en-AU")} ${name(key)}`).join(" · ");
+        return (
+          <Text key={delivery.id} role="caption" tone="muted">
+            {copy.resultsOn(words.connect.channels[delivery.channel], numbers)}
+          </Text>
+        );
+      })}
+    </Stack>
+  );
+}
+
 export function HomeCard({ piece, stage, onApprove, onReject, onChanged }: Actions & { piece: Piece; stage: Stage }) {
   const confirmed = piece.deliveries.filter((delivery) => delivery.status === "confirmed").at(-1);
   const status = statusOf(piece, confirmed?.createdAt);
@@ -86,6 +110,7 @@ export function HomeCard({ piece, stage, onApprove, onReject, onChanged }: Actio
     <PieceCard id={pieceAnchor(piece.id)} kind={words.kinds[piece.kind]} status={status?.label} statusTone={status?.tone} media={<PieceMedia piece={piece} />} caption={piece.kind === "story" ? words.publish.storyNoCaption : piece.caption} hashtags={piece.kind === "story" ? [] : piece.hashtags}>
       {stage === "ready" && <WaitingActions piece={piece} onApprove={onApprove} onReject={onReject} />}
       {stage === "coming" && <ReadyActions piece={piece} onReject={onReject} onChanged={onChanged} />}
+      {stage === "posted" && <ResultsLines piece={piece} />}
       {stage === "posted" && confirmed?.permalink && (
         <Button size="sm" variant="link" className="justify-start px-0" render={<a href={confirmed.permalink} target="_blank" rel="noopener noreferrer" />}>
           {words.publish.seeIt(words.connect.channels[confirmed.channel])}

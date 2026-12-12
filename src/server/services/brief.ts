@@ -38,6 +38,7 @@ export function briefFor(brand: BrandRow): BrandBrief {
     answers,
     profile: brand.profile,
     steer: steerOf(brand),
+    worked: [],
   };
 }
 

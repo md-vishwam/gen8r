@@ -136,5 +136,5 @@ export const api = {
   scenario: () => call<Scenario>("/mock/scenario"),
   setScenario: (patch: Partial<Scenario>) => send<Scenario>("POST", "/mock/scenario", patch),
   postDue: () => send<{ posted: number; failed: number; waiting: number }>("POST", "/dev/post-due", {}),
-  makeDue: (aheadDays = 0) => send<{ made: number; waiting: number }>("POST", "/dev/make-due", { aheadDays }),
+  makeDue: (aheadDays = 0) => send<{ made: number; waiting: number; resultsRead: number }>("POST", "/dev/make-due", { aheadDays }),
 };

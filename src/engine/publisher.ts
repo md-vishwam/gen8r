@@ -1,9 +1,8 @@
 import type { Channel, PieceKind } from "@/core/vocabulary";
 
-// The seam to whatever puts a post on a platform; the pretend and real
-// publishers share it. A hand-off is not publishing: only the platform's own
-// answer (check) moves a post to live or refused. publish is never retried,
-// as the provider cannot tell a repeat from a new post.
+// The seam to whatever puts a post on a platform, shared by the pretend and
+// real publishers. Only the platform's answer (check) moves a post to live or
+// refused, and publish is never retried: a repeat would post twice.
 
 export type Picture = { bytes: Buffer; fileName: string };
 export type Media = { pictures: Picture[]; video: Picture | null };
@@ -38,4 +37,6 @@ export interface Publisher {
   placements(input: { channel: Channel; profileKey: string | null }): Promise<Placement[]>;
   publish(input: PublishInput): Promise<{ postKey: string }>;
   check(postKey: string): Promise<Outcome>;
+  // Live posts' latest numbers by post key; a post with none yet is left out.
+  results(postKeys: string[]): Promise<Map<string, Record<string, number>>>;
 }
