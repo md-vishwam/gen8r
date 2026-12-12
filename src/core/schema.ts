@@ -189,6 +189,11 @@ export const runs = pgTable(
     runNumber: integer().notNull(),
     // Set when making the lot failed; the lot can be claimed again later.
     failedAt: moment(),
+    // The day an idea builds up to, such as a departure, as YYYY-MM-DD in the
+    // owner's time zone. Its posts go out in the days before it.
+    eventDay: text(),
+    // When the owner stopped the idea; its posts still to go out were dropped.
+    stoppedAt: moment(),
     createdAt: createdAt(),
   },
   (table) => [uniqueIndex("runs_one_per_number").on(table.brandId, table.runNumber)],

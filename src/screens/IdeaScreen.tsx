@@ -11,7 +11,7 @@ import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import type { Brand, Photo } from "@/core/contracts";
 import { IDEA_MAKES, type IdeaMake } from "@/core/vocabulary";
-import { Button, Choices, Field, Grid, Notice, PhotoPick, PhotoTile, Screen, Spinner, Stack, Text, TextArea } from "@/ui";
+import { Button, Choices, Field, Grid, Notice, PhotoPick, PhotoTile, Screen, Spinner, Stack, Text, TextArea, TextInput } from "@/ui";
 import { PhotoFailureNotices } from "./PhotoFailureNotices";
 import { useIds, WhenLoaded } from "./shared";
 
@@ -19,6 +19,12 @@ const SHORTEST_IDEA = 3;
 const LONGEST_IDEA = 280;
 const UPLOAD_BUDGET_MS = 60_000;
 const REEL_PHOTOS = 4;
+
+// The earliest day an idea can build up to, in the owner's own calendar.
+function tomorrow(): string {
+  const day = new Date(Date.now() + 86_400_000);
+  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+}
 
 async function loadIdea(brandId: string): Promise<{ brand: Brand; photos: Photo[] }> {
   const [brand, photos] = await Promise.all([api.brand(brandId), api.photos(brandId)]);
@@ -35,6 +41,7 @@ export function IdeaScreen() {
   const [thought, setThought] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [makeWhat, setMakeWhat] = useState<IdeaMake>("set");
+  const [eventDay, setEventDay] = useState("");
   const [checking, setChecking] = useState<string[]>([]);
   const [failures, setFailures] = useState<PhotoFailures>(NO_FAILURES);
   const [rejected, setRejected] = useState(0);
@@ -67,7 +74,7 @@ export function IdeaScreen() {
     setBusy(true);
     setFailed(false);
     try {
-      await api.makeFromIdea(brandId, { thought: thought.trim(), photoIds: picked, make: makeWhat });
+      await api.makeFromIdea(brandId, { thought: thought.trim(), photoIds: picked, make: makeWhat, eventDay: eventDay || null });
       router.push(paths.home(brandId));
     } catch {
       setFailed(true);
@@ -116,6 +123,9 @@ export function IdeaScreen() {
             <Stack gap="lg">
               <Field label={copy.field} example={copy.example} htmlFor="idea">
                 <TextArea id="idea" autoFocus maxLength={LONGEST_IDEA} value={thought} onChange={(event) => setThought(event.target.value)} />
+              </Field>
+              <Field label={copy.day} example={copy.dayExample} htmlFor="day">
+                <TextInput id="day" type="date" min={tomorrow()} value={eventDay} onChange={(event) => setEventDay(event.target.value)} />
               </Field>
               <Stack gap="sm">
                 <Text role="heading" as="h2">

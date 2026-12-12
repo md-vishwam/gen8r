@@ -97,10 +97,10 @@ const RETRY_AFTER_MS = 30_000;
 // Only one request may make a given lot, however many arrive at once. Making
 // takes as long as the art director does, so it runs after the response and
 // the screens keep reading until the posts are there.
-async function makeLotOnce(db: Db, brandId: string, runNumber: number, make: () => Promise<void>): Promise<PieceRecord[]> {
+async function makeLotOnce(db: Db, brandId: string, runNumber: number, make: () => Promise<void>, eventDay: string | null = null): Promise<PieceRecord[]> {
   const lot = and(eq(runs.brandId, brandId), eq(runs.runNumber, runNumber));
   await db.delete(runs).where(and(lot, lt(runs.failedAt, new Date(Date.now() - RETRY_AFTER_MS))));
-  const claimed = await db.insert(runs).values({ id: newId("run"), brandId, runNumber }).onConflictDoNothing().returning({ id: runs.id });
+  const claimed = await db.insert(runs).values({ id: newId("run"), brandId, runNumber, eventDay }).onConflictDoNothing().returning({ id: runs.id });
   if (claimed.length > 0) {
     after(async () => {
       try {
@@ -194,8 +194,8 @@ export async function makeFromIdea(brandId: string, input: IdeaInput): Promise<P
     const drafts = only === "story" ? planned.filter((draft) => draft.kind === "photo_post").map((draft) => ({ ...draft, kind: "story" as const })) : only ? planned.filter((draft) => draft.kind === only) : planned;
     if (drafts.length === 0) throw new Error(`No ${only} could be made from these pictures`);
     await saveDrafts(db, brand, { runNumber, drafts, photos, thought: input.thought });
-    await logStep(db, brandId, "idea_given", { photos: input.photoIds.length, pieces: drafts.length });
-  });
+    await logStep(db, brandId, "idea_given", { photos: input.photoIds.length, pieces: drafts.length, hasDay: Boolean(input.eventDay) });
+  }, input.eventDay ?? null);
 }
 
 // A post that is going out or has gone out stays as it was sent.

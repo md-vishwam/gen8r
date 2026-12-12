@@ -101,5 +101,6 @@ export const STEPS = [
   "question_answered",
   "idea_given",
   "images_sourced",
+  "idea_stopped",
 ] as const;
 export type Step = (typeof STEPS)[number];

@@ -52,4 +52,18 @@ export const homeWords = {
   rejected: "Taken out of your posts.",
   undo: "Undo",
   readyNote: "You can still change a post until it goes out.",
+  groupBy: "Group your posts",
+  groupings: { next: "What's next", idea: "By idea" },
+  noIdeas: "No ideas yet. Tap New idea to start one.",
+  ideaStatus: { stopped: "Stopped", done: "All out", going: "Going out", waiting: "Waiting on you" },
+  ideaCounts: (posted: number, coming: number, waiting: number) =>
+    [posted && `${posted} posted`, coming && `${coming} coming up`, waiting && `${waiting} waiting on you`].filter(Boolean).join(" · ") || "Nothing left to go out",
+  buildsUpTo: (day: string) => `Builds up to ${new Date(`${day}T12:00:00`).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}`,
+  seePosts: "See its posts",
+  hidePosts: "Hide its posts",
+  stop: "Stop this idea",
+  stopConfirm: (count: number) => (count === 1 ? "Stop it? The 1 post that hasn't gone out will be dropped." : `Stop it? The ${count} posts that haven't gone out will be dropped.`),
+  stopYes: "Stop it",
+  stopNo: "Keep it",
+  stoppedToast: "Idea stopped.",
 };

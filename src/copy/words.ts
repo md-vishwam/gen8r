@@ -274,6 +274,8 @@ export const words = {
     lead: "Say it in your own words. One line is enough.",
     field: "Your idea",
     example: "For example: 20% off bookings made this month",
+    day: "A date it builds up to (optional)",
+    dayExample: "Like a departure or an event. Its posts go out in the days before.",
     make: "What to make",
     makes: { set: "Post, carousel and reel", photo_post: "Just a post", carousel: "Just a carousel", reel: "Just a reel", story: "Just a story" },
     reelNeeds: "A reel needs 4 photos. Pick more, or add some.",

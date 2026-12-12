@@ -107,7 +107,15 @@ export const ideaInput = z.object({
   thought: z.string().trim().min(3).max(280),
   photoIds: z.array(z.string().max(40)).max(10),
   make: z.enum(IDEA_MAKES).default("set"),
+  // A day the posts build up to, such as a departure.
+  eventDay: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "A date like 2027-03-15")
+    .nullable()
+    .optional(),
 });
+
+export const stopIdeaInput = z.object({ runNumber: z.number().int().min(1) });
 
 export const helpRequestInput = createInsertSchema(helpRequests, { note: (field) => field.trim().min(1).max(500) }).pick({ note: true, isCallRequested: true });
 export type HelpRequestInput = z.infer<typeof helpRequestInput>;
@@ -147,6 +155,7 @@ export type PieceRecord = typeof pieces.$inferSelect & {
   deliveries: DeliveryRecord[];
 };
 export type FunnelRecord = { step: string; brands: number }[];
+export type IdeaRecord = { runNumber: number; eventDay: string | null; stoppedAt: Date | null; createdAt: Date };
 
 // What travels over the wire: the same shapes with dates as ISO strings.
 export type Wire<Value> = Value extends Date
@@ -167,3 +176,4 @@ export type Delivery = Wire<DeliveryRecord>;
 export type StepEvent = Wire<StepEventRecord>;
 export type Piece = Wire<PieceRecord>;
 export type Funnel = Wire<FunnelRecord>;
+export type Idea = Wire<IdeaRecord>;

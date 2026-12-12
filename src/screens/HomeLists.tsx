@@ -47,7 +47,7 @@ function bySet(pieces: Piece[]): Group[] {
   return groups;
 }
 
-type Actions = { onApprove: (pieceId: string) => void; onReject: (piece: Piece) => void; onChanged: (piece: Piece) => void };
+export type Actions = { onApprove: (pieceId: string) => void; onReject: (piece: Piece) => void; onChanged: (piece: Piece) => void };
 type SectionProps = Actions & { stage: Stage; empty: string; pieces: Piece[]; top?: ReactNode };
 
 // One stage of home, with its posts grouped under the idea, or the photos,
@@ -79,7 +79,7 @@ export function PieceSection({ stage, empty, pieces, top, ...actions }: SectionP
   );
 }
 
-function HomeCard({ piece, stage, onApprove, onReject, onChanged }: Actions & { piece: Piece; stage: Stage }) {
+export function HomeCard({ piece, stage, onApprove, onReject, onChanged }: Actions & { piece: Piece; stage: Stage }) {
   const confirmed = piece.deliveries.filter((delivery) => delivery.status === "confirmed").at(-1);
   const status = statusOf(piece, confirmed?.createdAt);
   return (
