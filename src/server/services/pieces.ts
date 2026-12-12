@@ -116,7 +116,7 @@ async function makeLotOnce(db: Db, brandId: string, runNumber: number, make: () 
 
 // Makes the posts for one run. Calling it again for the same run returns the
 // posts that exist, so a double tap or a reload never makes a second lot.
-export async function makeSet(brandId: string, runNumber: number): Promise<PieceRecord[]> {
+export async function makeSet(brandId: string, runNumber: number, eventDay: string | null = null): Promise<PieceRecord[]> {
   const db = await getDb();
   const existing = await listPieces(brandId, runNumber);
   if (existing.length > 0) return existing;
@@ -126,7 +126,7 @@ export async function makeSet(brandId: string, runNumber: number): Promise<Piece
     const drafts = await engine.makeSet({ brand: briefFor(brand), photos: photoBriefs(pictures), runNumber, said: await alreadySaid(db, brandId) });
     await saveDrafts(db, brand, { runNumber, drafts, photos: pictures, thought: null });
     if (runNumber === 1) await logStep(db, brandId, "first_set_shown", { pieces: drafts.length });
-  });
+  }, eventDay);
 }
 
 // Each draft is stored with the moment it becomes visible, one after another,

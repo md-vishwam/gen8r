@@ -1,7 +1,7 @@
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { brands, channels, deliveries, helpRequests, looks, photos, pieces, stepEvents } from "./schema";
-import { CHANNELS, FOCUSES, IDEA_MAKES, IMAGE_PACKAGES, IMAGE_STYLES, LETTERINGS, REVIEW_MODES, UNDERSTOOD_KEYS, type ImagePackage, type ImageStyle } from "./vocabulary";
+import { CADENCES, CHANNELS, FOCUSES, IDEA_MAKES, IMAGE_PACKAGES, IMAGE_STYLES, LETTERINGS, REVIEW_MODES, UNDERSTOOD_KEYS, type ImagePackage, type ImageStyle } from "./vocabulary";
 import { hashtagsFrom, MOST_HASHTAGS } from "./hashtags";
 
 // API inputs are picked from the table definitions, so a field is validated
@@ -96,9 +96,13 @@ export type ImageSettings = { packages: ImagePackage[]; style: ImageStyle; ancho
 // The accounts to post to; empty means every linked account the post fits.
 export const publishInput = z.object({ channels: z.array(z.enum(CHANNELS)).max(CHANNELS.length).default([]) });
 
+const dayText = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "A date like 2027-03-15");
+
 export const focusInput = z.object({
   focus: z.enum(FOCUSES),
   focusNote: z.string().trim().max(200).optional(),
+  focusDay: dayText.nullable().optional(),
+  cadence: z.enum(CADENCES).optional(),
 });
 
 export const reviewModeInput = z.object({ reviewMode: z.enum(REVIEW_MODES) });
@@ -108,11 +112,7 @@ export const ideaInput = z.object({
   photoIds: z.array(z.string().max(40)).max(10),
   make: z.enum(IDEA_MAKES).default("set"),
   // A day the posts build up to, such as a departure.
-  eventDay: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "A date like 2027-03-15")
-    .nullable()
-    .optional(),
+  eventDay: dayText.nullable().optional(),
 });
 
 export const stopIdeaInput = z.object({ runNumber: z.number().int().min(1) });
@@ -155,6 +155,7 @@ export type PieceRecord = typeof pieces.$inferSelect & {
   deliveries: DeliveryRecord[];
 };
 export type FunnelRecord = { step: string; brands: number }[];
+export type LoopRecord = { cadence: (typeof CADENCES)[number]; focus: (typeof FOCUSES)[number] | null; focusNote: string | null; focusDay: string | null; isWaiting: boolean; nextSetAt: Date | null };
 export type IdeaRecord = { runNumber: number; eventDay: string | null; stoppedAt: Date | null; createdAt: Date };
 
 // What travels over the wire: the same shapes with dates as ISO strings.
@@ -177,3 +178,4 @@ export type StepEvent = Wire<StepEventRecord>;
 export type Piece = Wire<PieceRecord>;
 export type Funnel = Wire<FunnelRecord>;
 export type Idea = Wire<IdeaRecord>;
+export type Loop = Wire<LoopRecord>;

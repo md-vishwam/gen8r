@@ -69,6 +69,7 @@ export type BrandBrief = {
   understood: UnderstoodItem[];
   answers: { question: string; answer: string }[];
   profile: BusinessProfile | null;
+  steer: string | null;
 };
 
 export interface Engine {

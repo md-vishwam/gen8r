@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import {
+  CADENCES,
   CHANNELS,
   DELIVERY_STATUSES,
   FOCUSES,
@@ -61,6 +62,9 @@ export const brands = pgTable("brands", {
   reviewMode: text({ enum: REVIEW_MODES }).notNull().default("each_post"),
   focus: text({ enum: FOCUSES }),
   focusNote: text(),
+  // The day an event focus builds up to, as YYYY-MM-DD in the owner's time zone.
+  focusDay: text(),
+  cadence: text({ enum: CADENCES }).notNull().default("weekly"),
   // The owner's time zone, taken from their device, so suggested posting
   // times land at a sensible hour for them.
   timeZone: text(),

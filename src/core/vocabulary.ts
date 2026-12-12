@@ -80,6 +80,10 @@ export type ImageStyle = (typeof IMAGE_STYLES)[number];
 export const FOCUSES = ["launch", "event", "best_work", "stay_visible"] as const;
 export type Focus = (typeof FOCUSES)[number];
 
+// How often a new set of posts arrives on its own. The owner's setting.
+export const CADENCES = ["few_a_week", "weekly", "fortnightly"] as const;
+export type Cadence = (typeof CADENCES)[number];
+
 // Funnel steps, in path order. The drop-off report reads this order.
 export const STEPS = [
   "run_started",
@@ -102,5 +106,6 @@ export const STEPS = [
   "idea_given",
   "images_sourced",
   "idea_stopped",
+  "set_made_on_schedule",
 ] as const;
 export type Step = (typeof STEPS)[number];

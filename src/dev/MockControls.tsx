@@ -37,6 +37,12 @@ export function MockControls() {
     toast(`Posted ${round.posted}, failed ${round.failed}, still waiting ${round.waiting}`);
   }
 
+  // Does what the host's scheduler does about once an hour, for every brand.
+  async function makeDue(aheadDays: number) {
+    const round = await api.makeDue(aheadDays);
+    toast(`Made ${round.made} sets, ${round.waiting} brands not due or waiting on the owner`);
+  }
+
   async function change(key: GroupKey, value: string) {
     setScenario(await api.setScenario({ [key]: value }));
   }
@@ -85,6 +91,12 @@ export function MockControls() {
             </Button>
             <Button variant="outline" size="touch-inline" onClick={postDue}>
               Post what is due
+            </Button>
+            <Button variant="outline" size="touch-inline" onClick={() => makeDue(0)}>
+              Make what is due
+            </Button>
+            <Button variant="outline" size="touch-inline" onClick={() => makeDue(14)}>
+              Make what is due in 2 weeks
             </Button>
           </div>
         </Stack>

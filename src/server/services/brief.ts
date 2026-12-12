@@ -9,6 +9,17 @@ type BrandRow = typeof brands.$inferSelect;
 // How many earlier posts the engine is shown so a new lot does not repeat them.
 const EARLIER_POSTS = 12;
 
+const STEERS = { launch: "something new they are launching", event: "an event or a date", best_work: "their best work", stay_visible: null } as const;
+
+// What the owner said they want to promote next, in words for the art director.
+// Staying visible, or no answer, leaves the art director free.
+function steerOf(brand: BrandRow): string | null {
+  const kind = brand.focus ? STEERS[brand.focus] : null;
+  if (!kind) return brand.focusNote;
+  const day = brand.focus === "event" && brand.focusDay ? ` on ${brand.focusDay}` : "";
+  return brand.focusNote ? `${kind}${day}: ${brand.focusNote}` : `${kind}${day}`;
+}
+
 // Everything the engine knows about a brand when it makes posts.
 export function briefFor(brand: BrandRow): BrandBrief {
   const offers = brand.understood.find((item) => item.key === "offers")?.value ?? "";
@@ -26,6 +37,7 @@ export function briefFor(brand: BrandRow): BrandBrief {
     understood: brand.understood,
     answers,
     profile: brand.profile,
+    steer: steerOf(brand),
   };
 }
 
