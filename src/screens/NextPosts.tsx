@@ -6,7 +6,7 @@ import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import { CADENCES, FOCUSES, type Cadence, type Focus } from "@/core/vocabulary";
 import type { Loop } from "@/core/contracts";
-import { Button, Choices, Field, Row, Stack, Surface, Text, TextInput, toast } from "@/ui";
+import { Button, Choices, Field, Row, Stack, Surface, Text, TextInput, toast, ToggleRow } from "@/ui";
 
 function LoopEditor({ brandId, loop, onSaved, onCancel }: { brandId: string; loop: Loop; onSaved: () => void; onCancel: () => void }) {
   const copy = words.home;
@@ -14,12 +14,13 @@ function LoopEditor({ brandId, loop, onSaved, onCancel }: { brandId: string; loo
   const [focus, setFocus] = useState<Focus>(loop.focus ?? "stay_visible");
   const [note, setNote] = useState(loop.focusNote ?? "");
   const [day, setDay] = useState(loop.focusDay ?? "");
+  const [emails, setEmails] = useState(loop.hasReadyEmails);
   const [busy, setBusy] = useState(false);
 
   async function save() {
     setBusy(true);
     try {
-      await api.answerFocus(brandId, { focus, focusNote: note.trim() || undefined, focusDay: focus === "event" && day ? day : null, cadence });
+      await api.answerFocus(brandId, { focus, focusNote: note.trim() || undefined, focusDay: focus === "event" && day ? day : null, cadence, hasReadyEmails: emails });
       toast(copy.loopSaved);
       onSaved();
     } finally {
@@ -41,6 +42,7 @@ function LoopEditor({ brandId, loop, onSaved, onCancel }: { brandId: string; loo
       )}
       <Text role="label">{copy.howOften}</Text>
       <Choices label={copy.howOften} size="compact" options={CADENCES.map((value) => ({ value, label: copy.cadences[value] }))} value={cadence} onChange={setCadence} />
+      <ToggleRow title={copy.readyEmails} note={copy.readyEmailsNote} checked={emails} onChange={setEmails} />
       <Row wrap>
         <Button size="touch-inline" disabled={busy} onClick={save}>
           {copy.saveLoop}
@@ -67,7 +69,7 @@ export function NextPosts({ brandId }: { brandId: string }) {
   const about = loop.focus && loop.focus !== "stay_visible" ? copy.about(copy.focuses[loop.focus], loop.focusNote) : loop.focusNote ? copy.about(copy.focuses.stay_visible, loop.focusNote) : copy.aboutDefault;
 
   return (
-    <Surface tone="soft">
+    <Surface tone={editing ? "card" : "soft"}>
       {editing ? (
         <LoopEditor
           brandId={brandId}
@@ -91,6 +93,11 @@ export function NextPosts({ brandId }: { brandId: string }) {
           <Text role="caption" tone="muted">
             {when}
           </Text>
+          {!loop.hasReadyEmails && (
+            <Text role="caption" tone="muted">
+              {copy.noEmails}
+            </Text>
+          )}
         </Stack>
       )}
     </Surface>

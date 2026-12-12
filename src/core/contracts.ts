@@ -103,6 +103,7 @@ export const focusInput = z.object({
   focusNote: z.string().trim().max(200).optional(),
   focusDay: dayText.nullable().optional(),
   cadence: z.enum(CADENCES).optional(),
+  hasReadyEmails: z.boolean().optional(),
 });
 
 export const reviewModeInput = z.object({ reviewMode: z.enum(REVIEW_MODES) });
@@ -132,7 +133,7 @@ export type IdeaInput = z.infer<typeof ideaInput>;
 
 // Server shapes: the stored row plus what the server works out on read.
 // isMaking is only worked out when a brand is read on its own.
-export type BrandRecord = typeof brands.$inferSelect & { isLearned: boolean; isMaking?: boolean; logoUrl: string | null };
+export type BrandRecord = Omit<typeof brands.$inferSelect, "emailStopKey"> & { isLearned: boolean; isMaking?: boolean; logoUrl: string | null };
 export type PhotoRecord = typeof photos.$inferSelect & { url: string };
 export type LookRecord = typeof looks.$inferSelect & { imageUrl: string };
 export type ChannelRecord = typeof channels.$inferSelect;
@@ -155,7 +156,7 @@ export type PieceRecord = typeof pieces.$inferSelect & {
   deliveries: DeliveryRecord[];
 };
 export type FunnelRecord = { step: string; brands: number }[];
-export type LoopRecord = { cadence: (typeof CADENCES)[number]; focus: (typeof FOCUSES)[number] | null; focusNote: string | null; focusDay: string | null; isWaiting: boolean; nextSetAt: Date | null };
+export type LoopRecord = { cadence: (typeof CADENCES)[number]; focus: (typeof FOCUSES)[number] | null; focusNote: string | null; focusDay: string | null; hasReadyEmails: boolean; isWaiting: boolean; nextSetAt: Date | null };
 export type IdeaRecord = { runNumber: number; eventDay: string | null; stoppedAt: Date | null; createdAt: Date };
 
 // What travels over the wire: the same shapes with dates as ISO strings.

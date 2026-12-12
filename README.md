@@ -196,6 +196,8 @@ Local work needs nothing: the database runs in-process and files go to
 | --- | --- |
 | `DATABASE_URL` | Address of a hosted Postgres. The build brings it up to date before the app is built. |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Send files to Cloudflare R2. All four or none; they win over Vercel Blob. |
+| `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` | Either one sends files to Vercel Blob storage. Vercel sets them when a Blob store is connected. |
+| `BLOB_ACCESS` | Optional: `private` or `public`, matching how the store was created. Left out, the app finds out by trying. |
 | `APP_URL` | The site's own address, used in emailed links. Required in production. With `https://`, the session cookie is sent over https only. |
 | `RESEND_API_KEY`, `EMAIL_ALLOWLIST` | Send email through Resend, to the allowlisted addresses only (`*` for anyone). `EMAIL_FROM` changes the sender. |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | The Cloudflare Turnstile widget's keys, for the bot check on the two email forms. Required in production once `EMAIL_ALLOWLIST` is `*`. The site key is read at build time. |
@@ -232,10 +234,15 @@ Cloud Scheduler calls `/api/v1/jobs/make-due` about once an hour. Locally, "Make
 what is due" in the Mock panel does the same, and "Make what is due in 2
 weeks" asks as if two weeks had passed.
 
+When a set is ready, the owner gets an email with how their best recent post
+did and a link to review it. They can turn these emails off in the same card on
+Home, or with the stop link in any of them, which needs no sign-in and turns
+off nothing else. Mail apps that offer one-click unsubscribe post to
+`/api/v1/stop-emails` directly. Locally the email lands in `.data/outbox`, with
+an `.html` copy to open in a browser.
+
 Behind a proxy, set `X-Real-IP` to the visitor's address and overwrite any
 value the visitor sent. The sign-in limits count requests by that address.
-| `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` | Either one sends files to Vercel Blob storage. Vercel sets them when a Blob store is connected. |
-| `BLOB_ACCESS` | Optional: `private` or `public`, matching how the store was created. Left out, the app finds out by trying. |
 
 The pretend engine's settings (the Mock panel) are kept in memory, so on a
 host that runs several copies of the app they may not stick.

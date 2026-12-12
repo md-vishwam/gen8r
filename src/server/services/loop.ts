@@ -7,6 +7,7 @@ import { entitlementsFor } from "../entitlements";
 import { logStep } from "../steps";
 import { loadBrand } from "./brands";
 import { makeSet } from "./pieces";
+import { sendReadyEmail } from "../readyEmail";
 import { refreshResults } from "./results";
 
 // The steady routine after the first set: a new set arrives on the owner's
@@ -41,7 +42,7 @@ export async function loopState(brandId: string): Promise<LoopRecord> {
   const db = await getDb();
   const brand = await loadBrand(brandId);
   const last = await latestRun(db, brandId);
-  return { cadence: brand.cadence, focus: brand.focus, focusNote: brand.focusNote, focusDay: brand.focusDay, isWaiting: await isWaiting(db, brandId), nextSetAt: nextSetAt(brand, last?.createdAt ?? null) };
+  return { cadence: brand.cadence, focus: brand.focus, focusNote: brand.focusNote, focusDay: brand.focusDay, hasReadyEmails: brand.hasReadyEmails, isWaiting: await isWaiting(db, brandId), nextSetAt: nextSetAt(brand, last?.createdAt ?? null) };
 }
 
 // An event the owner named, still ahead, is the day the set builds up to.
@@ -61,7 +62,7 @@ export async function makeNextSet(brandId: string, now: Date, rightAway = false)
   if (runNumber > entitlementsFor(brand.plan).runsIncluded) return false;
   const due = nextSetAt(brand, last?.createdAt ?? null);
   if (!rightAway && due && due > now) return false;
-  await makeSet(brandId, runNumber, eventDayFor(brand, now));
+  await makeSet(brandId, runNumber, eventDayFor(brand, now), () => sendReadyEmail(brandId, runNumber));
   await logStep(db, brandId, "set_made_on_schedule", { runNumber, cadence: brand.cadence, focus: brand.focus ?? "none" });
   return true;
 }
