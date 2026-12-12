@@ -157,6 +157,10 @@ export const deliveries = pgTable("deliveries", {
   providerPostKey: text(),
   permalink: text(),
   checkedAt: moment(),
+  // The platform's latest numbers for a live post, only those it measures:
+  // a number it does not report is left out, never shown as 0.
+  metrics: jsonb().$type<Record<string, number>>(),
+  metricsAt: moment(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

@@ -7,6 +7,7 @@ import { entitlementsFor } from "../entitlements";
 import { logStep } from "../steps";
 import { loadBrand } from "./brands";
 import { makeSet } from "./pieces";
+import { refreshResults } from "./results";
 
 // The steady routine after the first set: a new set arrives on the owner's
 // rhythm, about what they said they want to promote. A set still waiting on
@@ -65,11 +66,13 @@ export async function makeNextSet(brandId: string, now: Date, rightAway = false)
   return true;
 }
 
-// Called by the host's scheduler. Each brand is looked at once a round.
-export async function makeDueSets(now = new Date()): Promise<{ made: number; waiting: number }> {
+// Called by the host's scheduler. Post numbers are read first, so a set made
+// in the same round learns from them. Each brand is looked at once a round.
+export async function makeDueSets(now = new Date()): Promise<{ made: number; waiting: number; resultsRead: number }> {
+  const resultsRead = await refreshResults(now);
   const db = await getDb();
   const paying = await db.select({ id: brands.id }).from(brands).where(and(eq(brands.plan, "paid"), isNotNull(brands.accountId)));
-  const round = { made: 0, waiting: 0 };
+  const round = { made: 0, waiting: 0, resultsRead };
   for (const brand of paying) {
     try {
       if (await makeNextSet(brand.id, now)) round.made += 1;

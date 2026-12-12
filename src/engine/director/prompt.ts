@@ -80,6 +80,7 @@ export function buildPlanPrompt(brand: BrandBrief, photos: PhotoBrief[], said: s
   if (thought) parts.push(`The owner wants to post about: "${thought}". Every piece is about this. Photo 1 is the one they chose first; lead with it.`);
   else if (brand.steer) parts.push(`The owner wants their next posts to promote ${brand.steer}. Every piece serves that, each from a different angle.`);
   if (said.length > 0) parts.push(`Earlier posts already said:\n${said.map((line) => `- ${line}`).join("\n")}`);
+  if (brand.worked.length > 0) parts.push(`What did best lately:\n${brand.worked.map((line) => `- ${line}`).join("\n")}\nLean into what made these work, in new words.`);
   parts.push(`Plan one set: a photo post, a carousel${withReel ? " and a reel" : ""}.`);
   if (only) parts.push(`The owner will only use the ${ONLY_NAME[only]}, so it gets your best photos and words. Still return the whole JSON.`);
   return `${parts.join("\n\n")}\n\n${RULES}\n\n${shape(withReel)}`;

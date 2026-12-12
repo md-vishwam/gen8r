@@ -43,6 +43,21 @@ export const mockPublisher: Publisher = {
     const answer = getScenario().publish === "rejected" ? "refused" : "live";
     return { postKey: `mock.${readyAt(SETTLES_SECONDS).getTime()}.${answer}` };
   },
+  // Pretend numbers that grow for a day after a post goes live, the same
+  // every time they are read, shaped like Instagram's.
+  async results(postKeys) {
+    const found = new Map<string, Record<string, number>>();
+    for (const key of postKeys) {
+      const [, settlesAt, answer] = key.split(".");
+      const hours = (Date.now() - Number(settlesAt)) / 3_600_000;
+      if (answer !== "live" || !(hours > 0)) continue;
+      const grown = Math.min(0.15 + hours / 24, 1);
+      const seed = [...key].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 40;
+      found.set(key, { impressions: Math.round((300 + seed * 20) * grown), likes: Math.round((12 + seed) * grown), comments: Math.round((seed % 7) * grown), saved: Math.round((seed % 5) * grown) });
+    }
+    return found;
+  },
+
   async check(postKey) {
     const [, settlesAt, answer] = postKey.split(".");
     if (Date.now() < Number(settlesAt)) return { state: "waiting", permalink: null };

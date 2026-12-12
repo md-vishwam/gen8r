@@ -18,6 +18,7 @@ import { storyboardFrom } from "./frames";
 import { listPhotos } from "./photos";
 import { settleDeliveries } from "./publishing";
 import { settleReel, videoView } from "./reels";
+import { whatWorked } from "./results";
 import { canFindPictures, LEAST_REEL_PICTURES, ownUsable, picturesForLot, picturesWanted } from "./sourcing";
 import { giveTimes, rememberTimeZone } from "./times";
 
@@ -123,7 +124,7 @@ export async function makeSet(brandId: string, runNumber: number, eventDay: stri
   return makeLotOnce(db, brandId, runNumber, async () => {
     const brand = await loadBrand(brandId);
     const pictures = await picturesForLot(brand, { runNumber, thought: null, photoIds: [], wanted: picturesWanted("set") });
-    const drafts = await engine.makeSet({ brand: briefFor(brand), photos: photoBriefs(pictures), runNumber, said: await alreadySaid(db, brandId) });
+    const drafts = await engine.makeSet({ brand: { ...briefFor(brand), worked: await whatWorked(db, brandId) }, photos: photoBriefs(pictures), runNumber, said: await alreadySaid(db, brandId) });
     await saveDrafts(db, brand, { runNumber, drafts, photos: pictures, thought: null });
     if (runNumber === 1) await logStep(db, brandId, "first_set_shown", { pieces: drafts.length });
   }, eventDay);
@@ -189,7 +190,7 @@ export async function makeFromIdea(brandId: string, input: IdeaInput): Promise<P
   return makeLotOnce(db, brandId, runNumber, async () => {
     const photos = await picturesForLot(brand, { runNumber, thought: input.thought, photoIds: input.photoIds, wanted: picturesWanted(input.make) });
     if (photos.length === 0) throw new Error("No pictures could be found for this idea");
-    const planned = await engine.makeFromThought({ brand: briefFor(brand), thought: input.thought, photos: photoBriefs(photos), said: await alreadySaid(db, brandId), only });
+    const planned = await engine.makeFromThought({ brand: { ...briefFor(brand), worked: await whatWorked(db, brandId) }, thought: input.thought, photos: photoBriefs(photos), said: await alreadySaid(db, brandId), only });
     // A story is the photo post's words and picture, shown full screen.
     const drafts = only === "story" ? planned.filter((draft) => draft.kind === "photo_post").map((draft) => ({ ...draft, kind: "story" as const })) : only ? planned.filter((draft) => draft.kind === only) : planned;
     if (drafts.length === 0) throw new Error(`No ${only} could be made from these pictures`);
