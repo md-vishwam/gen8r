@@ -13,6 +13,7 @@ import type {
   HelpRequestInput,
   Idea,
   IdeaInput,
+  Loop,
   ImageSettings,
   ImageSettingsInput,
   Photo,
@@ -124,6 +125,7 @@ export const api = {
   download: (pieceId: string) => send<Piece>("POST", `/pieces/${pieceId}/download`),
   subscribe: (brandId: string) => send<Brand>("POST", `/brands/${brandId}/subscribe`),
   answerFocus: (brandId: string, input: FocusInput) => send<Brand>("POST", `/brands/${brandId}/focus`, input),
+  loop: (brandId: string) => call<Loop>(`/brands/${brandId}/loop`),
   setReviewMode: (brandId: string, reviewMode: ReviewMode) => send<Brand>("POST", `/brands/${brandId}/review-mode`, { reviewMode }),
   approve: (brandId: string, pieceId?: string) => send<Piece[]>("POST", `/brands/${brandId}/approve`, { pieceId, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
   setTime: (pieceId: string, at: string) => send<Piece>("POST", `/pieces/${pieceId}/time`, { at }),
@@ -134,4 +136,5 @@ export const api = {
   scenario: () => call<Scenario>("/mock/scenario"),
   setScenario: (patch: Partial<Scenario>) => send<Scenario>("POST", "/mock/scenario", patch),
   postDue: () => send<{ posted: number; failed: number; waiting: number }>("POST", "/dev/post-due", {}),
+  makeDue: (aheadDays = 0) => send<{ made: number; waiting: number }>("POST", "/dev/make-due", { aheadDays }),
 };

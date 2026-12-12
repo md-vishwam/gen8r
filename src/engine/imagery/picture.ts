@@ -20,7 +20,8 @@ function place(brand: BrandBrief): string {
 }
 
 function ask(brand: BrandBrief, thought: string | null, count: number): string {
-  const topic = thought ? `The posts are about: "${thought}"` : "No topic was given: picture what this business would post about this week, from what it sells.";
+  const about = thought ?? (brand.steer ? `promoting ${brand.steer}` : null);
+  const topic = about ? `The posts are about: "${about}"` : "No topic was given: picture what this business would post about next, from what it sells.";
   return `Business: ${brand.name}, ${brand.category}.
 What they sell: ${brand.offers || "not said"}.
 Who it is for: ${brand.audience ?? "not said"}.

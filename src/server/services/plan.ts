@@ -6,6 +6,7 @@ import { STEPS, type ReviewMode } from "@/core/vocabulary";
 import { logStep } from "../steps";
 import { updateBrand } from "./brands";
 import { removeMark } from "./pieces";
+import { makeNextSet } from "./loop";
 
 // Paying removes the Gen8r mark from every piece, including ones already made.
 export async function subscribe(brandId: string): Promise<BrandRecord> {
@@ -13,12 +14,13 @@ export async function subscribe(brandId: string): Promise<BrandRecord> {
   const brand = await updateBrand(brandId, { plan: "paid" });
   await removeMark(db, brandId);
   await logStep(db, brandId, "subscribed");
+  await makeNextSet(brandId, new Date(), true);
   return brand;
 }
 
 export async function answerFocus(brandId: string, input: FocusInput): Promise<BrandRecord> {
   const db = await getDb();
-  const brand = await updateBrand(brandId, { focus: input.focus, focusNote: input.focusNote ?? null });
+  const brand = await updateBrand(brandId, { focus: input.focus, focusNote: input.focusNote ?? null, focusDay: input.focus === "event" ? (input.focusDay ?? null) : null, ...(input.cadence ? { cadence: input.cadence } : {}) });
   await logStep(db, brandId, "question_answered", { focus: input.focus });
   return brand;
 }

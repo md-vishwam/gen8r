@@ -12,18 +12,14 @@ import type { PieceKind } from "@/core/vocabulary";
 import { AskLink, Button, Choices, CountTabs, Notice, Row, Screen, Spinner, Stack, Surface, Text, toast } from "@/ui";
 import { CalendarView } from "./HomeCalendar";
 import { IdeasView } from "./HomeIdeas";
+import { NextPosts } from "./NextPosts";
 import { newestFirst, PieceSection, type Stage, stageOf } from "./HomeLists";
 import { pieceAnchor, useIds, WhenLoaded } from "./shared";
-
-// The mock makes a second lot of posts for a paying brand so home has
-// something waiting. The real engine decides when to make more.
-const NEXT_RUN = 2;
 
 type Home = { brand: Brand; pieces: Piece[]; ideas: Idea[] };
 
 async function loadHome(brandId: string): Promise<Home> {
   const brand = await api.brand(brandId);
-  if (brand.plan === "paid") await api.makeSet(brandId, NEXT_RUN);
   const [pieces, ideas] = await Promise.all([api.pieces(brandId), api.ideas(brandId)]);
   return { brand, pieces, ideas };
 }
@@ -157,6 +153,7 @@ function HomeBody({ brand, pieces, ideas, onChange }: HomeBodyProps) {
         ) : (
           <AskLink href={paths.idea(brandId)}>{copy.ask}</AskLink>
         )}
+        {!locked && <NextPosts brandId={brandId} />}
         {brand.isMaking && (
           <Surface tone="soft">
             <Row>

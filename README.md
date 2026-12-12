@@ -204,7 +204,7 @@ Local work needs nothing: the database runs in-process and files go to
 | `PEXELS_API_KEY`, `PIXABAY_API_KEY` | Stock photos for brands that turn the Stock photos package on. Pexels is asked first. Without either, no stock photos are found. |
 | `REEL_RUNNER` | `local` renders reels on this machine with ffmpeg; `pretend` shows a countdown instead. Left out: local when ffmpeg is installed, pretend in production. |
 | `GEN8R_DEV_TOOLS` | `on` shows the Mock panel and the step counts in a production build. Off by default there. |
-| `CRON_SECRET` | Turns on scheduled posting. The host's scheduler calls `/api/v1/jobs/post-due` every few minutes with `Authorization: Bearer <CRON_SECRET>`. Without it the route answers 404 and approved posts wait. |
+| `CRON_SECRET` | Turns on the two scheduled jobs. The host's scheduler calls `/api/v1/jobs/post-due` every minute and `/api/v1/jobs/make-due` about once an hour, each with `Authorization: Bearer <CRON_SECRET>`. Without it both routes answer 404: approved posts wait and no new sets are made. |
 
 ### Scheduled posting
 
@@ -219,8 +219,18 @@ curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/v1/jobs/
 ```
 
 In production that caller is Google Cloud Scheduler, the same platform that
-renders reels, calling the app on the OCI box every minute. Locally, "Post
-what is due" in the Mock panel does the same thing once.
+renders reels, calling the app every minute. Locally, "Post what is due" in
+the Mock panel does the same thing once.
+
+### New sets on the owner's rhythm
+
+A paying brand gets a new set on its rhythm: a few times a week (every 3
+days), weekly or every two weeks, counted from its last set. The set is about
+what the owner said they want to promote next, on Home. A brand with posts
+still waiting for the owner's yes gets nothing new until they are dealt with.
+Cloud Scheduler calls `/api/v1/jobs/make-due` about once an hour. Locally, "Make
+what is due" in the Mock panel does the same, and "Make what is due in 2
+weeks" asks as if two weeks had passed.
 
 Behind a proxy, set `X-Real-IP` to the visitor's address and overwrite any
 value the visitor sent. The sign-in limits count requests by that address.
