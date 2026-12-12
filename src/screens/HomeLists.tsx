@@ -5,7 +5,7 @@ import { words } from "@/copy/words";
 import type { Piece } from "@/core/contracts";
 import { Button, PieceCard, Stack, Surface, Text } from "@/ui";
 import { PieceMedia, pieceStatus } from "./PieceMedia";
-import { ReadyActions, WaitingActions } from "./CardActions";
+import { isDownloadOnly, ReadyActions, WaitingActions } from "./CardActions";
 import { pieceAnchor } from "./shared";
 
 export type Stage = "ready" | "coming" | "posted";
@@ -31,6 +31,7 @@ function statusOf(piece: Piece, confirmedAt: string | undefined): ReturnType<typ
   const copy = words.home;
   if (piece.status === "published") return { label: copy.postedOn(confirmedAt ?? piece.updatedAt), tone: "positive" };
   if (piece.status === "approved" && piece.goesOutAt) return { label: Date.parse(piece.goesOutAt) <= Date.now() ? copy.dueNow : copy.goesOut(piece.goesOutAt), tone: "positive" };
+  if (piece.status === "approved" && isDownloadOnly(piece)) return { label: copy.downloadToPost, tone: "positive" };
   return pieceStatus(piece);
 }
 

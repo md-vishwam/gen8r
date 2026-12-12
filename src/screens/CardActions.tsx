@@ -37,6 +37,12 @@ export function WaitingActions({ piece, onApprove, onReject }: { piece: Piece; o
   );
 }
 
+// A reel is given no posting time while reels cannot be posted for the owner,
+// so it is downloaded and posted from their phone instead.
+export function isDownloadOnly(piece: Piece): boolean {
+  return piece.kind === "reel" && piece.status === "approved" && !piece.goesOutAt;
+}
+
 type ReadyProps = { piece: Piece; onReject: (piece: Piece) => void; onChanged: (piece: Piece) => void };
 
 // An approved post: when it goes out is what matters now, so the time and
@@ -54,9 +60,15 @@ export function ReadyActions({ piece, onReject, onChanged }: ReadyProps) {
               {piece.goesOutAt ? copy.changeTime : copy.pickTime}
             </Button>
           )}
-          <Button size="touch-inline" variant="secondary" render={<Link href={paths.publish(piece.brandId, piece.id, "home")} />}>
-            {piece.status === "publish_failed" ? words.publish.retry : copy.postNow}
-          </Button>
+          {isDownloadOnly(piece) && piece.videoUrl ? (
+            <Button size="touch-inline" variant="secondary" render={<a href={`${piece.videoUrl}&download`} download />}>
+              {copy.download}
+            </Button>
+          ) : (
+            <Button size="touch-inline" variant="secondary" render={<Link href={paths.publish(piece.brandId, piece.id, "home")} />}>
+              {piece.status === "publish_failed" ? words.publish.retry : copy.postNow}
+            </Button>
+          )}
         </Row>
       )}
       {isTiming && <PostTime piece={piece} onSaved={onChanged} onClose={() => setIsTiming(false)} />}

@@ -6,12 +6,38 @@ import { paths } from "@/client/paths";
 import { useLoaded } from "@/client/useLoaded";
 import { words } from "@/copy/words";
 import type { Channel } from "@/core/vocabulary";
+import { BOOK_A_CALL_URL, SUPPORT_EMAIL } from "@/core/contact";
 import { Button, Notice, Row, Screen, Spinner, Stack, Surface, Text, toast } from "@/ui";
 import { useIds, WhenLoaded } from "./shared";
 
 async function loadConnections(brandId: string) {
-  const [links, platforms] = await Promise.all([api.channels(brandId), api.platforms(brandId)]);
-  return { links, platforms };
+  const [links, platforms, brand] = await Promise.all([api.channels(brandId), api.platforms(brandId), api.brand(brandId)]);
+  return { links, platforms, business: brand.name };
+}
+
+// A person to help, right where people get stuck: a call booked straight
+// into the calendar, or an email.
+function StuckHelp({ business }: { business: string }) {
+  const copy = words.settings.linked;
+  const email = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(copy.emailSubject(business))}`;
+  return (
+    <Surface tone="soft">
+      <Stack gap="sm">
+        <Text role="label">{copy.stuckTitle}</Text>
+        <Text role="caption" tone="muted">
+          {copy.stuckNote}
+        </Text>
+        <Row wrap>
+          <Button size="touch-inline" render={<a href={BOOK_A_CALL_URL} target="_blank" rel="noopener noreferrer" />}>
+            {copy.bookCall}
+          </Button>
+          <Button size="touch-inline" variant="outline" render={<a href={email} />}>
+            {copy.emailUs}
+          </Button>
+        </Row>
+      </Stack>
+    </Surface>
+  );
 }
 
 // Every platform, with the account linked there if any. A platform that can
@@ -26,13 +52,13 @@ export function ConnectionsScreen() {
 
   return (
     <WhenLoaded state={state}>
-      {({ links, platforms }) => {
+      {({ links, platforms, business }) => {
         async function change(channel: Channel, linked: boolean) {
           setBusy(channel);
           setFailed(null);
           try {
             const next = linked ? await api.disconnect(brandId, channel) : await api.connect(brandId, channel);
-            state.replace({ links: next, platforms });
+            state.replace({ links: next, platforms, business });
             if (linked) toast(copy.disconnected(names[channel]));
           } catch {
             setFailed(channel);
@@ -44,7 +70,12 @@ export function ConnectionsScreen() {
         return (
           <Screen title={copy.title} lead={copy.lead} back={{ href: paths.settings(brandId), label: words.settings.back }}>
             <Stack gap="sm">
-              {failed && <Notice tone="caution">{copy.failed(names[failed])}</Notice>}
+              {failed && (
+                <Stack gap="sm">
+                  <Notice tone="caution">{copy.failed(names[failed])}</Notice>
+                  <StuckHelp business={business} />
+                </Stack>
+              )}
               {platforms.map(({ channel, canConnect, canPost }) => {
                 const link = links.find((item) => item.channel === channel);
                 const status = link ? copy.connected(link.handle) : canConnect ? copy.notConnected : copy.comingSoon;
@@ -61,6 +92,11 @@ export function ConnectionsScreen() {
                             {copy.postingLater}
                           </Text>
                         )}
+                        {!link && canConnect && copy.accounts[channel] && (
+                          <Text role="caption" tone="muted">
+                            {copy.accounts[channel]}
+                          </Text>
+                        )}
                       </Stack>
                       {(link || canConnect) && (
                         <Button size="touch-inline" variant={link ? "outline" : "default"} className="shrink-0" disabled={busy !== null} onClick={() => change(channel, Boolean(link))}>
@@ -72,6 +108,7 @@ export function ConnectionsScreen() {
                   </Surface>
                 );
               })}
+              {!failed && <StuckHelp business={business} />}
             </Stack>
           </Screen>
         );

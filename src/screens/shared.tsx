@@ -25,6 +25,16 @@ export function useReturn(brandId: string, pieceId: string) {
   };
 }
 
+// A screen reached from several places goes back to the one it came from:
+// Home, Settings or Connections, and otherwise the first set.
+export function useCameFrom(brandId: string) {
+  const from = useSearchParams().get("from");
+  if (from === "home") return { from, href: paths.home(brandId), label: words.common.backToHome };
+  if (from === "settings") return { from, href: paths.settings(brandId), label: words.settings.back };
+  if (from === "connections") return { from, href: paths.connections(brandId), label: words.settings.linked.title };
+  return { from: undefined, href: paths.set(brandId), label: words.common.backToSet };
+}
+
 export function pieceAnchor(pieceId: string): string {
   return `post-${pieceId}`;
 }

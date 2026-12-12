@@ -45,8 +45,8 @@ export function SettingsScreen() {
           <Stack gap="sm">
             <SettingsRow href={paths.brandKit(brandId)} title={copy.brandKit} note={copy.brandKitNote} />
             <SettingsRow href={paths.connections(brandId)} title={copy.connections} note={copy.connectionsNote(links.length)} />
-            <SettingsRow href={paths.plan(brandId)} title={copy.plan} note={copy.planNote} />
-            <SettingsRow href={paths.help(brandId)} title={copy.help} note={copy.helpNote} />
+            <SettingsRow href={paths.plan(brandId, "settings")} title={copy.plan} note={copy.planNote} />
+            <SettingsRow href={paths.help(brandId, "settings")} title={copy.help} note={copy.helpNote} />
           </Stack>
           <Button variant="link" size="sm" className="self-start px-0" onClick={signOut}>
             {copy.signOut}
