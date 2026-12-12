@@ -53,7 +53,17 @@ export const homeWords = {
   undo: "Undo",
   readyNote: "You can still change a post until it goes out.",
   groupBy: "Group your posts",
-  groupings: { next: "What's next", idea: "By idea" },
+  groupings: { next: "What's next", idea: "By idea", calendar: "Calendar" },
+  calendar: {
+    weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    back: "Previous month",
+    on: "Next month",
+    posted: "Posted",
+    going: "Going out now",
+    goesOut: "Goes out",
+    nothingThisMonth: "Nothing went out or is set to go out this month.",
+    nothingThatDay: "Nothing on this day.",
+  },
   noIdeas: "No ideas yet. Tap New idea to start one.",
   ideaStatus: { stopped: "Stopped", done: "All out", going: "Going out", waiting: "Waiting on you" },
   ideaCounts: (posted: number, coming: number, waiting: number) =>

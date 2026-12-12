@@ -6,6 +6,7 @@ export { Skeleton } from "@/components/ui/skeleton";
 export { Toaster } from "@/components/ui/sonner";
 export { Switch } from "@/components/ui/switch";
 export { toast } from "sonner";
+export { DayEntry, MonthGrid, type CalendarDay } from "./calendar";
 export { Choices, ColourPick, Swatches, ToggleRow } from "./choices";
 export { AskLink, Field, TextArea, TextInput } from "./field";
 export { Grid, Row, Stack, Surface } from "./layout";

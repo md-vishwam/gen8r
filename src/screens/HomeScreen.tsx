@@ -10,6 +10,7 @@ import { words } from "@/copy/words";
 import type { Brand, Idea, Piece } from "@/core/contracts";
 import type { PieceKind } from "@/core/vocabulary";
 import { AskLink, Button, Choices, CountTabs, Notice, Row, Screen, Spinner, Stack, Surface, Text, toast } from "@/ui";
+import { CalendarView } from "./HomeCalendar";
 import { IdeasView } from "./HomeIdeas";
 import { newestFirst, PieceSection, type Stage, stageOf } from "./HomeLists";
 import { pieceAnchor, useIds, WhenLoaded } from "./shared";
@@ -27,8 +28,8 @@ async function loadHome(brandId: string): Promise<Home> {
   return { brand, pieces, ideas };
 }
 
-type Grouping = "next" | "idea";
-const GROUPINGS: Grouping[] = ["next", "idea"];
+type Grouping = "next" | "idea" | "calendar";
+const GROUPINGS: Grouping[] = ["next", "idea", "calendar"];
 
 type Filter = "all" | PieceKind;
 const FILTERS: Filter[] = ["all", "photo_post", "carousel", "reel", "story"];
@@ -113,6 +114,12 @@ function HomeBody({ brand, pieces, ideas, onChange }: HomeBodyProps) {
     toast(copy.stoppedToast);
   }
 
+  // Opening a post from the calendar shows it in its stage, as returning does.
+  function open(piece: Piece) {
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#${pieceAnchor(piece.id)}`);
+    setGrouping("next");
+  }
+
   const changed = (next: Piece) => onChange({ brand, ideas, pieces: pieces.map((piece) => (piece.id === next.id ? next : piece)) });
 
   return (
@@ -159,9 +166,9 @@ function HomeBody({ brand, pieces, ideas, onChange }: HomeBodyProps) {
           </Surface>
         )}
         {pieces.length > 0 && <Choices size="compact" label={copy.groupBy} options={GROUPINGS.map((value) => ({ value, label: copy.groupings[value] }))} value={grouping} onChange={setGrouping} />}
-        {grouping === "idea" ? (
-          <IdeasView ideas={ideas} pieces={pieces} onStop={stopIdea} onApprove={approve} onReject={reject} onChanged={changed} />
-        ) : (
+        {grouping === "calendar" && <CalendarView pieces={pieces} onOpen={open} />}
+        {grouping === "idea" && <IdeasView ideas={ideas} pieces={pieces} onStop={stopIdea} onApprove={approve} onReject={reject} onChanged={changed} />}
+        {grouping === "next" && (
           <CountTabs label={copy.stages} tabs={tabs} value={stage} onChange={choose}>
             <Stack gap="lg">
               {pieces.length > 0 && (
