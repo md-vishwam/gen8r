@@ -37,10 +37,10 @@ export function WaitingActions({ piece, onApprove, onReject }: { piece: Piece; o
   );
 }
 
-// A reel is given no posting time while reels cannot be posted for the owner,
-// so it is downloaded and posted from their phone instead.
+// A post the publisher cannot send, such as a reel where video is not wired,
+// is downloaded and posted from the owner's phone instead.
 export function isDownloadOnly(piece: Piece): boolean {
-  return piece.kind === "reel" && piece.status === "approved" && !piece.goesOutAt;
+  return piece.status === "approved" && !piece.canPost;
 }
 
 type ReadyProps = { piece: Piece; onReject: (piece: Piece) => void; onChanged: (piece: Piece) => void };
@@ -50,7 +50,7 @@ type ReadyProps = { piece: Piece; onReject: (piece: Piece) => void; onChanged: (
 export function ReadyActions({ piece, onReject, onChanged }: ReadyProps) {
   const copy = words.home;
   const [isTiming, setIsTiming] = useState(false);
-  const canTime = piece.status === "approved" && (piece.kind !== "reel" || piece.goesOutAt !== null);
+  const canTime = piece.status === "approved" && piece.canPost;
   return (
     <Stack gap="sm">
       {piece.isReady && (

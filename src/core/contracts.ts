@@ -116,6 +116,8 @@ export type DeliveryRecord = typeof deliveries.$inferSelect;
 export type StepEventRecord = typeof stepEvents.$inferSelect;
 export type PieceRecord = typeof pieces.$inferSelect & {
   isReady: boolean;
+  // False for a reel while the publisher cannot post video: it is downloaded instead.
+  canPost: boolean;
   videoStatus: "none" | "rendering" | "ready" | "failed";
   isVideoUpdate: boolean;
   videoUrl: string | null;
