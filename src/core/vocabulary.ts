@@ -60,7 +60,7 @@ export type Industry = (typeof INDUSTRIES)[number];
 
 // What the Learn screen shows back, in this order. The last two appear only
 // when the business says something specific enough to show.
-export const UNDERSTOOD_KEYS = ["name", "category", "offers", "place", "difference", "moments"] as const;
+export const UNDERSTOOD_KEYS = ["name", "category", "offers", "customers", "place", "difference", "moments"] as const;
 export type UnderstoodKey = (typeof UNDERSTOOD_KEYS)[number];
 
 export const UNDERSTANDING_SOURCES = ["website", "one_line", "similar_businesses"] as const;

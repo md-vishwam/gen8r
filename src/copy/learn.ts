@@ -28,6 +28,7 @@ export const learnWords = {
     name: { label: "Business name", example: "The name your customers know you by" },
     category: { label: "What you do", example: "For example: event decorator" },
     offers: { label: "What you sell", example: "For example: wedding styling, floral arches, themed setups" },
+    customers: { label: "Your customers", example: "For example: Indian-Australian families and couples planning a wedding" },
     place: { label: "Where", example: "For example: Western Sydney, or Australia-wide" },
     difference: { label: "What sets you apart", example: "For example: we handle everything from design to pack-down" },
     moments: { label: "When customers need you", example: "For example: weddings, baby showers, Diwali" },

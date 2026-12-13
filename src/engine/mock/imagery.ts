@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { BrandBrief, FoundImage, ImageWish } from "../port";
+import type { BrandBrief, FoundImage, PhotoBrief, PicturePlan } from "../port";
 
 // Stand-in pictures: the sample photos shipped with the app, picked by the
 // words asked for, so a lot made without a model still has varied pictures.
@@ -16,9 +16,16 @@ async function sample(name: string): Promise<Buffer> {
   return readFile(join(process.cwd(), "public", "samples", `${name}.jpg`));
 }
 
-export function standInWishes(brand: BrandBrief, thought: string | null, count: number): ImageWish[] {
+// A named landmark in the idea stands in for the real place-spotting, and an
+// own photo "fits" when its description names it.
+const LANDMARK = /\b(?:Mount|Lake|Fort|Temple)\s+[A-Z][a-z]+/;
+
+export function standInPlan(brand: BrandBrief, thought: string | null, count: number, own: PhotoBrief[]): PicturePlan {
   const about = thought ?? (brand.offers || brand.category);
-  return Array.from({ length: count }, (_, index) => ({ aiPrompt: `${about}, scene ${index + 1}`, stockQuery: `${brand.category} ${index + 1}` }));
+  const place = thought ? (LANDMARK.exec(thought)?.[0] ?? null) : null;
+  const ownFits = place ? own.filter((photo) => photo.notes?.description.includes(place)).map((photo) => photo.id) : [];
+  const wishes = Array.from({ length: count }, (_, index) => ({ aiPrompt: `${about}, scene ${index + 1}`, stockQuery: place ? `${place} ${index + 1}` : `${brand.category} ${index + 1}` }));
+  return { place, ownFits, wishes };
 }
 
 export async function standInImage(prompt: string): Promise<Buffer> {

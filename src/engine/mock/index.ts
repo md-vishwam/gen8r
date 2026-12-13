@@ -3,7 +3,7 @@ import { TREATMENTS, type Treatment } from "@/core/vocabulary";
 import { spent } from "../ai/meter";
 import type { BrandBrief, BusinessUnderstanding, Engine, PieceDraft } from "../port";
 import { categoryByLabel, findCategory, type CategoryEntry } from "./catalogue";
-import { standInImage, standInStock, standInWishes } from "./imagery";
+import { standInImage, standInStock, standInPlan } from "./imagery";
 import { getScenario } from "./scenario";
 import { shapeThought } from "./thought";
 
@@ -39,6 +39,7 @@ function understood(name: string, category: CategoryEntry, basis: Record<"name" 
     { key: "name", label: "Business name", value: name, basis: basis.name },
     { key: "category", label: "What you do", value: category.label, basis: basis.category },
     { key: "offers", label: "What you sell", value: category.offers, basis: basis.offers },
+    { key: "customers", label: "Your customers", value: "Families and couples across Sydney", basis: "assumed" },
     { key: "place", label: "Where", value: "Sydney", basis: basis.place },
   ];
 }
@@ -185,8 +186,8 @@ export const mockEngine: Engine = {
     return makeFromThought(brand, thought, photos.map((photo) => photo.id));
   },
 
-  async pictureIdea({ brand, thought, count }) {
-    return standInWishes(brand, thought, count);
+  async pictureIdea({ brand, thought, count, own }) {
+    return standInPlan(brand, thought, count, own);
   },
 
   async makeImage({ prompt }) {
