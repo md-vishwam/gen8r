@@ -139,7 +139,7 @@ async function direct(brand: BrandBrief, photos: PhotoBrief[], said: string[], t
   try {
     const withReel = photos.length >= MIN_REEL_PHOTOS;
     const prompt = buildPlanPrompt(brand, photos, said, thought, withReel, only);
-    const { value, usage } = await askJson(WRITERS, { system: SYSTEM, user: prompt, maxTokens: 6000, temperature: 0.7, effort: "low" }, (raw) => complete(planSchema.parse(raw), withReel));
+    const { value, usage } = await askJson(WRITERS, { task: thought ? "plan_idea" : "plan_set", system: SYSTEM, user: prompt, maxTokens: 6000, temperature: 0.7, effort: "low" }, (raw) => complete(planSchema.parse(raw), withReel));
     console.log(`[director] planned a set for ${brand.name}: ${usage.model}, ${usage.promptTokens}+${usage.completionTokens} tokens, US$${usage.costUsd ?? "?"}`);
     return toDrafts(value, brand, photos);
   } catch (error) {

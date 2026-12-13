@@ -17,7 +17,7 @@ export function LoadingState({ label }: { label: string }) {
   );
 }
 
-export function ErrorState({ title, body, retryLabel, onRetry }: { title: string; body: string; retryLabel: string; onRetry: () => void }) {
+export function ErrorState({ title, body, retryLabel, onRetry }: { title: string; body: string; retryLabel?: string; onRetry?: () => void }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-8 text-center">
       <CircleAlert className="size-8 text-destructive" />
@@ -25,9 +25,11 @@ export function ErrorState({ title, body, retryLabel, onRetry }: { title: string
       <Text tone="muted" align="center">
         {body}
       </Text>
-      <Button size="touch-inline" variant="outline" onClick={onRetry}>
-        {retryLabel}
-      </Button>
+      {onRetry && retryLabel ? (
+        <Button size="touch-inline" variant="outline" onClick={onRetry}>
+          {retryLabel}
+        </Button>
+      ) : null}
     </div>
   );
 }

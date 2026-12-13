@@ -60,7 +60,7 @@ export async function seeForReal(input: { width: number; height: number; bytes: 
   try {
     const small = await sharp(input.bytes).resize(SEEN_SIDE, SEEN_SIDE, { fit: "inside" }).jpeg({ quality: 80 }).toBuffer();
     const image = `data:image/jpeg;base64,${small.toString("base64")}`;
-    const { value, usage } = await askJson(SEERS, { system: SYSTEM, user: ASK, images: [image], maxTokens: 1500, temperature: 0.1, effort: "low" }, (raw) => seenSchema.parse(raw));
+    const { value, usage } = await askJson(SEERS, { task: "check_photo", system: SYSTEM, user: ASK, images: [image], maxTokens: 1500, temperature: 0.1, effort: "low" }, (raw) => seenSchema.parse(raw));
     console.log(`[director] saw a photo: ${usage.model}, US$${usage.costUsd ?? "?"}`);
     const { problem, ...seen } = value;
     const notes: PhotoNotes = seen;

@@ -37,6 +37,6 @@ Rules:
 }
 
 export async function pictureForReal(input: { brand: BrandBrief; thought: string | null; count: number }): Promise<ImageWish[]> {
-  const asked = await askJson(WRITERS, { system: SYSTEM, user: ask(input.brand, input.thought, input.count), maxTokens: 1500, temperature: 0.7, effort: "low" }, (raw) => wishSchema.parse(raw));
+  const asked = await askJson(WRITERS, { task: "picture_ideas", system: SYSTEM, user: ask(input.brand, input.thought, input.count), maxTokens: 1500, temperature: 0.7, effort: "low" }, (raw) => wishSchema.parse(raw));
   return asked.value.pictures.slice(0, input.count).map((picture) => ({ aiPrompt: picture.ai, stockQuery: picture.stock }));
 }

@@ -8,6 +8,7 @@ import { sendEmail } from "../mail";
 import { loadBrand } from "../services/brands";
 import { appUrl } from "../settings";
 import { logStep } from "../steps";
+import { isAdminEmail } from "./admin";
 import { keepEmail, signInEmail } from "./emails";
 import { confirmHuman } from "./human";
 import { startSession } from "./session";
@@ -21,7 +22,7 @@ const MINUTE_MS = 60_000;
 // cannot be tried one after another.
 const PER_EMAIL = { most: 3, minutes: 15 };
 const PER_REQUESTER = { most: 10, minutes: 60 };
-const RETURN_PATH = /^\/b\/brd_[a-z0-9]+(\/[a-z0-9_/-]*)?$/;
+const RETURN_PATH = /^\/(b\/brd_[a-z0-9]+|admin)(\/[a-z0-9_/-]*)?$/;
 
 function since(minutes: number): Date {
   return new Date(Date.now() - minutes * MINUTE_MS);
@@ -46,7 +47,7 @@ function linkUrl(token: string): string {
 }
 
 // The same answer for every address, so the form cannot be used to learn who
-// has an account. Only an existing account is emailed.
+// has an account. Only an existing account, or an admin, is emailed.
 export async function requestSignIn(rawEmail: string, returnTo: string | undefined, from: string, humanToken?: string): Promise<{ sentTo: string }> {
   await confirmHuman(humanToken, from);
   const db = await getDb();
@@ -61,7 +62,7 @@ export async function requestSignIn(rawEmail: string, returnTo: string | undefin
     requestedFrom: from,
     expiresAt: new Date(Date.now() + SIGN_IN_MINUTES * MINUTE_MS),
   });
-  if (account && mayAsk) after(() => sendEmail(signInEmail(email, linkUrl(token), SIGN_IN_MINUTES)));
+  if ((account || isAdminEmail(email)) && mayAsk) after(() => sendEmail(signInEmail(email, linkUrl(token), SIGN_IN_MINUTES)));
   return { sentTo: email };
 }
 
@@ -129,10 +130,10 @@ export async function confirmLink(token: string): Promise<{ next: string }> {
     accountId = await keep(db, link.brandId, link.email);
   } else {
     const [account] = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.email, link.email));
-    if (!account) throw new AppError("link_invalid", "This link has expired or was already used");
-    accountId = account.id;
+    if (!account && !isAdminEmail(link.email)) throw new AppError("link_invalid", "This link has expired or was already used");
+    accountId = account?.id ?? (await accountFor(db, link.email));
   }
   await db.update(accounts).set({ lastSignedInAt: now }).where(eq(accounts.id, accountId));
   await startSession({ accountId });
-  return { next: link.returnTo ?? (await homeOf(db, accountId)) };
+  return { next: link.returnTo ?? (isAdminEmail(link.email) ? "/admin" : await homeOf(db, accountId)) };
 }

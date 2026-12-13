@@ -1,4 +1,5 @@
 import type { ImageStyle } from "@/core/vocabulary";
+import { spent } from "../ai/meter";
 import { IMAGE_MAKERS } from "../ai/models";
 
 // Makes one picture with an image model through OpenRouter. With an anchor
@@ -15,7 +16,7 @@ const STYLE_WORDS: Record<ImageStyle, string> = {
 const ALWAYS = "Portrait 4:5 framing. No words, letters, numbers, logos or watermarks anywhere in the picture. Leave a calm area at the top or bottom where a headline can sit.";
 const AROUND_ANCHOR = "The attached photo is the subject. Keep it recognisable, exactly as it really looks, and build the scene around it.";
 
-type Answer = { choices?: { message?: { images?: { image_url?: { url?: string } }[]; content?: unknown } }[] };
+type Answer = { choices?: { message?: { images?: { image_url?: { url?: string } }[]; content?: unknown } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number } };
 
 // Image models put the picture in "images", or sometimes among content parts.
 function pictureIn(body: Answer): string | null {
@@ -38,11 +39,13 @@ async function makeWith(model: string, text: string, anchor: Buffer | null): Pro
   const response = await fetch(ENDPOINT, {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json", "X-Title": "Gen8r" },
-    body: JSON.stringify({ model, modalities: ["image", "text"], messages: [{ role: "user", content }], image_config: { aspect_ratio: "4:5" } }),
+    body: JSON.stringify({ model, modalities: ["image", "text"], messages: [{ role: "user", content }], image_config: { aspect_ratio: "4:5" }, usage: { include: true } }),
     signal: AbortSignal.timeout(WAIT_MS),
   });
   if (!response.ok) throw new Error(`${model} answered ${response.status}: ${(await response.text().catch(() => "")).slice(0, 200)}`);
-  const url = pictureIn((await response.json()) as Answer);
+  const body = (await response.json()) as Answer;
+  spent({ task: "make_picture", model, promptTokens: body.usage?.prompt_tokens ?? 0, completionTokens: body.usage?.completion_tokens ?? 0, costUsd: body.usage?.cost ?? null });
+  const url = pictureIn(body);
   if (!url) throw new Error(`${model} answered without a picture`);
   return bytesOf(url);
 }

@@ -24,6 +24,12 @@ export const paths = {
   pictures: (brandId: string) => `/b/${brandId}/pictures`,
   connections: (brandId: string) => `/b/${brandId}/connections`,
   idea: (brandId: string) => `/b/${brandId}/idea`,
+  admin: () => "/admin",
+  adminBrands: () => "/admin/brands",
+  adminBrand: (brandId: string) => `/admin/brands/${brandId}`,
+  adminDeliveries: () => "/admin/deliveries",
+  adminHelp: () => "/admin/help",
+  adminCosts: () => "/admin/costs",
   steps: () => "/dev/steps",
   gallery: () => "/dev/gallery",
 };

@@ -13,6 +13,8 @@ const PREFIXES = {
   run: "run",
   stepEvent: "stp",
   helpRequest: "hlp",
+  aiCall: "aic",
+  adminAction: "adm",
 } as const;
 
 export type IdKind = keyof typeof PREFIXES;

@@ -212,6 +212,30 @@ export const helpRequests = pgTable("help_requests", {
   brandId: text().notNull().references(() => brands.id),
   note: text().notNull(),
   isCallRequested: boolean().notNull().default(false),
+  // Set when someone at Gen8r has dealt with it.
+  answeredAt: moment(),
+  createdAt: createdAt(),
+});
+
+// Every call to an AI model, priced by the provider. The brand is empty for a
+// call made before a brand existed or outside any brand's work.
+export const aiCalls = pgTable("ai_calls", {
+  id: id(),
+  brandId: text().references(() => brands.id, { onDelete: "set null" }),
+  task: text().notNull(),
+  model: text().notNull(),
+  promptTokens: integer().notNull(),
+  completionTokens: integer().notNull(),
+  costUsd: real(),
+  createdAt: createdAt(),
+});
+
+// What a Gen8r admin changed while working inside a customer's brand.
+export const adminActions = pgTable("admin_actions", {
+  id: id(),
+  accountId: text().notNull().references(() => accounts.id),
+  brandId: text().notNull().references(() => brands.id, { onDelete: "cascade" }),
+  action: text().notNull(),
   createdAt: createdAt(),
 });
 

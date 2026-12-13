@@ -55,6 +55,7 @@ type WhenLoadedProps<Value> = {
 
 // Gives every screen the same loading and error states before its content.
 export function WhenLoaded<Value>({ state, children }: WhenLoadedProps<Value>) {
+  if (state.error?.code === "not_found" && state.value === null) return <ErrorState title={words.common.missingTitle} body={words.common.missingBody} />;
   if (state.error && state.value === null) {
     return <ErrorState title={words.common.errorTitle} body={words.common.errorBody} retryLabel={words.common.retry} onRetry={state.reload} />;
   }
