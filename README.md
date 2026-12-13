@@ -132,6 +132,21 @@ The **Mock** button at the top of each screen changes how fast the pretend
 engine works and turns failures on: an unreadable website, rejected photos, a
 rejected publish.
 
+### Admin
+
+Gen8r's own people use `/admin`. An admin is anyone whose email is in
+`ADMIN_EMAILS` (comma separated), and signs in with the same emailed link as an
+owner; an admin email needs no brand of its own. The admin pages show every
+brand and how far it got, its posts and steps, deliveries with a retry for a
+refused post, help requests, the AI cost of every model call, and a way to set
+a brand's plan without charging it. "Open as owner" goes into the brand's own
+app with full access: a bar across the top says so, and every change made
+there is logged on the brand's admin page.
+
+```bash
+ADMIN_EMAILS=you@example.com
+```
+
 ## The ground rules, and what enforces each
 
 ```bash
@@ -197,6 +212,7 @@ Local work needs nothing: the database runs in-process and files go to
 | `DATABASE_URL` | Address of a hosted Postgres. The build brings it up to date before the app is built. |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Send files to Cloudflare R2. All four or none; they win over Vercel Blob. |
 | `APP_URL` | The site's own address, used in emailed links. Required in production. With `https://`, the session cookie is sent over https only. |
+| `ADMIN_EMAILS` | The emails that may use `/admin`, comma separated. Each still needs to be on `EMAIL_ALLOWLIST` until that is `*`. |
 | `RESEND_API_KEY`, `EMAIL_ALLOWLIST` | Send email through Resend, to the allowlisted addresses only (`*` for anyone). `EMAIL_FROM` changes the sender. |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | The Cloudflare Turnstile widget's keys, for the bot check on the two email forms. Required in production once `EMAIL_ALLOWLIST` is `*`. The site key is read at build time. |
 | `POSTPROXY_API_KEY`, `POSTPROXY_PROFILES` | Publish for real through Postproxy, for development and test. `POSTPROXY_PROFILES` lists the only accounts this copy may post to, as `instagram=<profile id>,facebook=<profile id>`, and links them without a sign-in. |

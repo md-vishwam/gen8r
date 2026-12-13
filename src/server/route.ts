@@ -3,8 +3,10 @@ import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import type { z } from "zod";
 import { AppError, ERROR_CODES, type ErrorCode } from "@/core/errors";
-import { requireBrand } from "./auth/access";
+import { noteAdminAction, routeAction } from "./adminLog";
+import { requireAdmin, requireBrand, type BrandRole } from "./auth/access";
 import { currentSession, type Session } from "./auth/session";
+import { forBrand } from "./meter";
 import { devToolsOn } from "./settings";
 
 // The only way a route is defined. It gives every route the same input check,
@@ -20,12 +22,15 @@ type HandlerArgs<Input> = {
   request: Request;
   session: Session | null;
   requester: string;
+  // On a brand's route: whether the caller is its owner or an admin.
+  role: BrandRole | null;
 };
 
 // "public": anyone. "dev": only where the dev tools are on. "job": only the
-// host's scheduler, which sends the job secret. A function names the brand the
-// request touches, and only that brand's people get through.
-type Access = "public" | "dev" | "job" | ((params: Params) => string | Promise<string>);
+// host's scheduler, which sends the job secret. "admin": Gen8r's admins. A
+// function names the brand the request touches, and only that brand's people,
+// or an admin, get through.
+type Access = "public" | "dev" | "job" | "admin" | ((params: Params) => string | Promise<string>);
 
 type RouteOptions<Input> = {
   access: Access;
@@ -94,9 +99,13 @@ export function defineRoute<Input = undefined>(options: RouteOptions<Input>) {
       if (options.access === "dev" && !devToolsOn()) throw new AppError("not_found", "Not found");
       if (options.access === "job" && !fromScheduler(request)) throw new AppError("not_found", "Not found");
       const session = await currentSession();
-      if (typeof options.access === "function") await requireBrand(session, await options.access(params));
+      if (options.access === "admin") requireAdmin(session);
+      const brandId = typeof options.access === "function" ? await options.access(params) : null;
+      const role = brandId ? await requireBrand(session, brandId) : null;
       const input = options.input ? await readInput(request, options.input) : (undefined as Input);
-      const result = await options.handler({ input, params, request, session, requester: requesterOf(request) });
+      const run = () => options.handler({ input, params, request, session, requester: requesterOf(request), role });
+      const result = brandId ? await forBrand(brandId, run) : await run();
+      if (brandId && role === "admin" && session?.accountId && request.method !== "GET") await noteAdminAction(session.accountId, brandId, routeAction(request));
       return result instanceof Response ? result : Response.json({ data: result ?? null });
     } catch (error) {
       // Next.js pauses a route by throwing; that is not a failure.

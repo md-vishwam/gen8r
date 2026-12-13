@@ -1,5 +1,6 @@
 import type { LookSpec, StoryboardFrame, UnderstoodItem } from "@/core/shapes";
 import { TREATMENTS, type Treatment } from "@/core/vocabulary";
+import { spent } from "../ai/meter";
 import type { BrandBrief, BusinessUnderstanding, Engine, PieceDraft } from "../port";
 import { categoryByLabel, findCategory, type CategoryEntry } from "./catalogue";
 import { standInImage, standInStock, standInWishes } from "./imagery";
@@ -141,8 +142,15 @@ const FOLLOW_UPS = [
   { id: "q2", question: "How far will you travel for a job?", multi: false, options: ["Just my area", "Across the city", "Anywhere in the state"], answer: null },
 ];
 
+// The stand-in reports its work as free calls, so the cost record and its
+// brand attribution can be seen working without a model key.
+function standInCall(task: string): void {
+  spent({ task, model: "stand-in", promptTokens: 0, completionTokens: 0, costUsd: 0 });
+}
+
 export const mockEngine: Engine = {
   async understandBusiness({ websiteUrl, oneLine }) {
+    standInCall("read_business");
     const usableSite = getScenario().website === "none" ? null : websiteUrl;
     const suggested = { audience: null, nextAction: null, voice: null };
     return { value: { ...understand(usableSite, oneLine), profile: null, suggested, followUps: FOLLOW_UPS }, takesSeconds: SECONDS.understand };
@@ -157,6 +165,7 @@ export const mockEngine: Engine = {
   },
 
   async checkPhoto({ width, height, position }) {
+    standInCall("check_photo");
     if (Math.min(width, height) < MIN_PHOTO_SIDE) {
       return { value: { verdict: "rejected", rejectReason: "Too small to look sharp", notes: null }, takesSeconds: SECONDS.checkPhoto };
     }
@@ -168,6 +177,7 @@ export const mockEngine: Engine = {
   },
 
   async makeSet({ brand, photos, runNumber }) {
+    standInCall("plan_set");
     return makeSet(brand, photos.map((photo) => photo.id), runNumber);
   },
 

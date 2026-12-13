@@ -46,7 +46,7 @@ function toSignIn(): void {
   window.location.replace(signIn);
 }
 
-async function call<Data>(path: string, init?: RequestInit): Promise<Data> {
+export async function call<Data>(path: string, init?: RequestInit): Promise<Data> {
   const response = await fetch(`/api/v1${path}`, init);
   const body = await response.json().catch(() => null);
   if (body?.error?.code === "signed_out") toSignIn();
@@ -58,7 +58,7 @@ async function call<Data>(path: string, init?: RequestInit): Promise<Data> {
   return body.data as Data;
 }
 
-function send<Data>(method: "POST" | "PATCH" | "DELETE", path: string, payload?: unknown): Promise<Data> {
+export function send<Data>(method: "POST" | "PATCH" | "DELETE", path: string, payload?: unknown): Promise<Data> {
   return call<Data>(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload ?? {}) });
 }
 

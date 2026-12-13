@@ -7,6 +7,7 @@ import { newId } from "@/core/ids";
 import { brands, pieces, runs } from "@/core/schema";
 import { engine } from "@/engine";
 import { readyAt } from "@/engine/pace";
+import { forBrand } from "../meter";
 import { logStep } from "../steps";
 import { fileUrl } from "../storage";
 
@@ -58,7 +59,7 @@ export async function startRun(input: StartRunInput, accountId: string | null): 
     })
     .returning();
   await logStep(db, row.id, "run_started", { hasWebsite: Boolean(websiteUrl) });
-  after(() => learn(db, row));
+  after(() => forBrand(row.id, () => learn(db, row)));
   return view(row);
 }
 

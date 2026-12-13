@@ -13,6 +13,8 @@ export const words = {
     loading: "Loading",
     errorTitle: "That did not load",
     errorBody: "Check your connection and try again.",
+    missingTitle: "Nothing here",
+    missingBody: "This page does not exist, or this account cannot open it.",
     retry: "Try again",
     back: "Back",
     backToSet: "Your set",
