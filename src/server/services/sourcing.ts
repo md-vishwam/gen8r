@@ -5,11 +5,11 @@ import { AppError } from "@/core/errors";
 import { brands, photos } from "@/core/schema";
 import { engine } from "@/engine";
 import type { IdeaMake } from "@/core/vocabulary";
-import type { ImageWish } from "@/engine/port";
+import type { ImageWish, PicturePlan } from "@/engine/port";
 import { entitlementsFor } from "../entitlements";
 import { logStep } from "../steps";
 import { getFile } from "../storage";
-import { briefFor } from "./brief";
+import { briefFor, photoBriefs } from "./brief";
 import { loadBrand } from "./brands";
 import { listPhotos, storePicture } from "./photos";
 
@@ -49,9 +49,14 @@ export function canFindPictures(brand: BrandRow): boolean {
 }
 
 // Used when the art director cannot be asked: the idea itself, pictured plainly.
-function plainWishes(brand: BrandRow, thought: string | null, wanted: number): ImageWish[] {
+function plainPlan(brand: BrandRow, thought: string | null, wanted: number): PicturePlan {
   const about = thought ?? brand.category;
-  return Array.from({ length: wanted }, () => ({ aiPrompt: `${about}, for ${brand.name}, a ${brand.category}`, stockQuery: brand.category }));
+  const wishes = Array.from({ length: wanted }, () => ({ aiPrompt: `${about}, for ${brand.name}, a ${brand.category}`, stockQuery: brand.category }));
+  return { place: null, ownFits: [], wishes };
+}
+
+function planPictures(brand: BrandRow, thought: string | null, wanted: number, own: PhotoRecord[]): Promise<PicturePlan> {
+  return engine.pictureIdea({ brand: briefFor(brand), thought, count: wanted, own: photoBriefs(own) }).catch(() => plainPlan(brand, thought, wanted));
 }
 
 async function makeAiPictures(brand: BrandRow, wishes: ImageWish[], anchor: PhotoRecord | undefined): Promise<PhotoRecord[]> {
@@ -67,36 +72,48 @@ async function makeAiPictures(brand: BrandRow, wishes: ImageWish[], anchor: Phot
   return made.filter((photo): photo is PhotoRecord => photo !== null);
 }
 
-async function findStockPictures(brand: BrandRow, wishes: ImageWish[], wanted: number): Promise<PhotoRecord[]> {
+// One stock photo per wish, up to the number wanted, with the wishes that found
+// nothing handed back so another source can try them.
+async function findStockPictures(brand: BrandRow, wishes: ImageWish[], wanted: number): Promise<{ found: PhotoRecord[]; left: ImageWish[] }> {
   const found: PhotoRecord[] = [];
+  const left: ImageWish[] = [];
   for (const [index, wish] of wishes.entries()) {
     if (found.length >= wanted) break;
     const images = await engine.findStock({ query: wish.stockQuery, count: 1 }).catch(() => []);
-    for (const image of images) {
-      const stored = await storePicture(brand.id, `stock-photo-${index + 1}.jpg`, image.bytes, { source: "stock", credit: image.credit }, index).catch(() => null);
-      if (stored?.verdict === "usable") found.push(stored);
-    }
+    const stored = images[0] ? await storePicture(brand.id, `stock-photo-${index + 1}.jpg`, images[0].bytes, { source: "stock", credit: images[0].credit }, index).catch(() => null) : null;
+    if (stored?.verdict === "usable") found.push(stored);
+    else left.push(wish);
   }
+  return { found, left: [...left, ...wishes.slice(found.length + left.length)] };
+}
+
+// Pictures for a lot whose owner's photos run short, as far as the packages
+// the owner turned on allow. AI images come first, then stock; for a real
+// place it is the other way round, since a real photo of it beats a drawing.
+async function findPictures(brand: BrandRow, plan: PicturePlan, wanted: number, all: PhotoRecord[]): Promise<PhotoRecord[]> {
+  if (wanted <= 0 || !canFindPictures(brand)) return [];
+  const ai = brand.imagePackages.includes("ai");
+  const stock = brand.imagePackages.includes("stock");
+  // The anchor is the owner's own subject; a picture of a real place is not built around it.
+  const anchor = plan.place ? undefined : all.find((photo) => photo.isAnchor && photo.verdict === "usable");
+  let found: PhotoRecord[] = [];
+  let wishes = plan.wishes;
+  if (plan.place && stock) ({ found, left: wishes } = await findStockPictures(brand, wishes, wanted));
+  if (ai && found.length < wanted) {
+    const made = await makeAiPictures(brand, wishes.slice(0, wanted - found.length), anchor);
+    found = [...found, ...made];
+    wishes = wishes.slice(made.length);
+  }
+  if (!plan.place && stock && found.length < wanted) found = [...found, ...(await findStockPictures(brand, wishes, wanted - found.length)).found];
+  const db = await getDb();
+  await logStep(db, brand.id, "images_sourced", { ai: found.filter((photo) => photo.source === "ai").length, stock: found.filter((photo) => photo.source === "stock").length });
   return found;
 }
 
-// Pictures for a lot whose owner's photos run short: AI images first, then
-// stock, as far as the packages the owner turned on allow.
-async function findPictures(brand: BrandRow, thought: string | null, wanted: number, all: PhotoRecord[]): Promise<PhotoRecord[]> {
-  if (!canFindPictures(brand)) return [];
-  const wishes = await engine.pictureIdea({ brand: briefFor(brand), thought, count: wanted }).catch(() => plainWishes(brand, thought, wanted));
-  const anchor = all.find((photo) => photo.isAnchor && photo.verdict === "usable");
-  const made = brand.imagePackages.includes("ai") ? await makeAiPictures(brand, wishes, anchor) : [];
-  const rest = wishes.slice(made.length);
-  const stock = brand.imagePackages.includes("stock") ? await findStockPictures(brand, rest, wanted - made.length) : [];
-  const db = await getDb();
-  await logStep(db, brand.id, "images_sourced", { ai: made.length, stock: stock.length });
-  return [...made, ...stock];
-}
-
 // The pictures one lot is made from. Photos the owner picked are used as they
-// are; otherwise their own photos lead, starting from a different one each
-// lot, and found pictures fill the rest.
+// are. Otherwise their own photos lead, starting from a different one each lot,
+// and found pictures fill the rest. An idea about a real place is planned first,
+// so only the owner's photos of that place lead and the rest are found by name.
 export async function picturesForLot(brand: BrandRow, lot: { runNumber: number; thought: string | null; photoIds: string[]; wanted: number }): Promise<PhotoRecord[]> {
   const all = await listPhotos(brand.id);
   const usable = all.filter((photo) => photo.verdict === "usable");
@@ -106,9 +123,17 @@ export async function picturesForLot(brand: BrandRow, lot: { runNumber: number; 
   const own = brand.imagePackages.includes("own") ? ownUsable(all) : [];
   const start = (lot.runNumber - 1) % Math.max(own.length, 1);
   const rotated = [...own.slice(start), ...own.slice(0, start)];
+  const plan = lot.thought && (rotated.length > 0 || canFindPictures(brand)) ? await planPictures(brand, lot.thought, lot.wanted, rotated) : null;
+  if (plan?.place) {
+    const fits = rotated.filter((photo) => plan.ownFits.includes(photo.id)).slice(0, lot.wanted);
+    const chosen = [...fits, ...(await findPictures(brand, plan, lot.wanted - fits.length, all))];
+    // Nothing of the place to be had: the owner's other photos beat none.
+    return chosen.length > 0 ? chosen : rotated;
+  }
   const wanted = lot.wanted - rotated.length;
   if (wanted <= 0) return rotated;
-  return [...rotated, ...(await findPictures(brand, lot.thought, wanted, all))];
+  const fill = plan ? { ...plan, wishes: plan.wishes.slice(0, wanted) } : await planPictures(brand, lot.thought, wanted, []);
+  return [...rotated, ...(await findPictures(brand, fill, wanted, all))];
 }
 
 export async function imageSettings(brandId: string): Promise<ImageSettings> {

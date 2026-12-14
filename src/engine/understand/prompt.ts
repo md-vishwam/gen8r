@@ -17,10 +17,11 @@ const RULES = `Rules:
 - "assumed" means you inferred it from the kind of business. Then "evidence" is "".
 - Never invent facts: no years in business, awards, prices, numbers, locations or reviews the material does not state.
 - "difference" is what genuinely sets them apart, only if the material shows it; otherwise null.
+- "customers" is who the customers are as people, the people who would appear in their photos: community or background, life stage, who comes together (for example "Indian-Australian families and couples in their 50s"). Say it only as the material shows it or as a fair guess from what they sell and to whom; the owner checks it.
 - "moments" are dates on the calendar that bring their customers in: festivals, seasons, holidays (for example Diwali, wedding season, school holidays). Not the kinds of job they do; those belong in "offers". These may be assumed from what they offer.
 - Keep each value short and plain, the way the owner would say it: no marketing fluff.
 - For each choice, pick one of the listed options only when the material clearly points to it; otherwise null.
-- "questions": up to 3 things only the owner can tell you, where the material is silent AND the answer would change what their posts say or show. Good: who books them most, how far they travel, their busiest season, what they never do. Never ask what the material already answers, and never ask who they sell to in general, what customers should do next, or how they want to sound (the owner is asked those separately). Fewer good questions beat three weak ones; [] is fine.
+- "questions": up to 3 things only the owner can tell you, where the material is silent AND the answer would change what their posts say or show. Good: what they are booked for most, how far they travel, their busiest season, what they never do. Never ask what the material already answers, and never ask who they sell to in general or who their customers are, what customers should do next, or how they want to sound (the owner is asked those separately). Fewer good questions beat three weak ones; [] is fine.
 - Each question is under 12 words, in plain words to the owner ("you"), with 2 to 4 likely answers of at most 6 words each, written for this business.
 - "multi" is true when several answers can be true at once (which events they do most, who books them) and false when the question asks for one thing (how far they travel, their single busiest season).`;
 
@@ -29,6 +30,7 @@ const SHAPE = `Return exactly this JSON shape:
   "name": { "value": "the name customers know them by", "basis": "found|assumed", "evidence": "" },
   "category": { "value": "what they do, 2 to 6 words", "industry": one of ${JSON.stringify(INDUSTRIES)} },
   "offers": { "value": "the 3 to 6 main things they sell, most important first, comma separated", "basis": "found|assumed", "evidence": "" },
+  "customers": { "value": "who the customers are as people, 4 to 15 words", "basis": "found|assumed", "evidence": "" } or null,
   "place": { "value": "suburb, city or area they serve", "basis": "found|assumed", "evidence": "" },
   "difference": { "value": "", "basis": "found|assumed", "evidence": "" } or null,
   "moments": { "value": "", "basis": "found|assumed", "evidence": "" } or null,

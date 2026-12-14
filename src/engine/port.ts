@@ -41,6 +41,7 @@ export type PhotoBrief = { id: string; notes: PhotoNotes | null };
 
 // One picture a lot needs, as an image model prompt and a stock search.
 export type ImageWish = { aiPrompt: string; stockQuery: string };
+export type PicturePlan = { place: string | null; ownFits: string[]; wishes: ImageWish[] };
 export type FoundImage = { bytes: Buffer; credit: string | null };
 
 export type PieceDraft = {
@@ -78,7 +79,7 @@ export interface Engine {
   checkPhoto(input: { fileName: string; width: number; height: number; position: number; bytes: Buffer }): Promise<Timed<PhotoCheck>>;
   makeSet(input: { brand: BrandBrief; photos: PhotoBrief[]; runNumber: number; said: string[] }): Promise<PieceDraft[]>;
   makeFromThought(input: { brand: BrandBrief; thought: string; photos: PhotoBrief[]; said: string[]; only: PieceKind | null }): Promise<PieceDraft[]>;
-  pictureIdea(input: { brand: BrandBrief; thought: string | null; count: number }): Promise<ImageWish[]>;
+  pictureIdea(input: { brand: BrandBrief; thought: string | null; count: number; own: PhotoBrief[] }): Promise<PicturePlan>;
   makeImage(input: { prompt: string; style: ImageStyle; anchor: Buffer | null }): Promise<Buffer | null>;
   findStock(input: { query: string; count: number }): Promise<FoundImage[]>;
   // A website's logo, colours and fonts, read without a model. Null when it cannot be read.

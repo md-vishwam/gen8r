@@ -12,7 +12,7 @@ type UnderstoodProps = {
 };
 
 // Always shown, so a business we could not read still gets asked about them.
-const CORE_KEYS = new Set<UnderstoodKey>(["name", "category", "offers", "place"]);
+const CORE_KEYS = new Set<UnderstoodKey>(["name", "category", "offers", "customers", "place"]);
 
 // Shows back what was understood, marks each guess as a guess, and lets every
 // line be fixed in place. A fix is saved as soon as the customer taps Done.

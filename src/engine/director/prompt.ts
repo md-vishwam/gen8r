@@ -19,7 +19,7 @@ function brandBlock(brand: BrandBrief): string {
     item("place") && `Where: ${item("place")}`,
     item("difference") && `Sets them apart: ${item("difference")}`,
     profile?.description && `About: ${profile.description}`,
-    (profile?.audience || brand.audience) && `Customers: ${[profile?.audience, brand.audience && `mostly ${brand.audience}`].filter(Boolean).join("; ")}`,
+    (item("customers") || profile?.audience || brand.audience) && `Customers: ${[item("customers"), profile?.audience, brand.audience && `mostly ${brand.audience}`].filter(Boolean).join("; ")}`,
     (profile?.voice || brand.voice) && `Voice: ${[profile?.voice, brand.voice].filter(Boolean).join("; ")}`,
     profile?.wordsToUse.length && `Words that suit them: ${profile.wordsToUse.join(", ")}`,
     profile?.wordsToAvoid.length && `Never use: ${profile.wordsToAvoid.join(", ")}`,
